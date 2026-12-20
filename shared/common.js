@@ -121,16 +121,30 @@
       'mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px))}';
     document.head.appendChild(st);
 
-    // 戻る履歴に「見えない1ページ」を積んでおき、戻られたら積み直す
-    let guarded = false;
-    function guard() {
-      if (guarded) return;
-      try { history.pushState({ btGuard: Date.now() }, '', location.href); guarded = true; } catch (e) { /* noop */ }
+    // ページ移動は履歴に残さない（location.replace）。戻る先がそもそも無ければ、スワイプしても戻れない。
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest && e.target.closest('a[href]');
+      if (!a || a.classList.contains('bt-hold') || a.target) return;
+      const url = new URL(a.getAttribute('href'), location.href);
+      if (url.origin !== location.origin) return;
+      e.preventDefault();
+      location.replace(url.href);
+    }, true);
+
+    // さらに、戻る履歴に「見えない1ページ」を積んでおき、戻られたら積み直す。
+    // ブラウザはタップ（指を離した瞬間）の中で積んだ履歴しか「戻る」の対象にしないので、
+    // 指を離すたびに、まだタップ中に積んだものが無ければ積む。
+    let activeGuard = false;
+    function push() {
+      try { history.pushState({ btGuard: Date.now() }, '', location.href); } catch (e) { /* noop */ }
     }
-    window.addEventListener('popstate', () => { guarded = false; guard(); });
-    // Chromeはタップのあとに積んだ履歴しか効かないので、触るたびに確認する
-    document.addEventListener('pointerdown', guard, true);
-    guard();
+    function guardOnTap() {
+      if (activeGuard) return;
+      push(); activeGuard = true;
+    }
+    window.addEventListener('popstate', () => { activeGuard = false; push(); });
+    ['touchend', 'pointerup', 'click', 'keydown'].forEach((ev) => document.addEventListener(ev, guardOnTap, true));
+    push();
 
     // 長押しで戻る
     document.querySelectorAll('a[href="../../"], a[href="../"]').forEach((a) => {
@@ -149,7 +163,7 @@
       a.addEventListener('pointerdown', (e) => {
         e.preventDefault(); e.stopPropagation();
         stop(); t0 = performance.now(); step();
-        timer = setTimeout(() => { stop(); location.href = href; }, HOLD_MS);
+        timer = setTimeout(() => { stop(); location.replace(new URL(href, location.href).href); }, HOLD_MS);
       });
       ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => a.addEventListener(ev, stop));
     });

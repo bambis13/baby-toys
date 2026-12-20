@@ -287,7 +287,7 @@ document.addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(1); i
 // Home: long-press 1s so little fingers don't leave the book by accident.
 const home = document.getElementById('home');
 let ht;
-home.addEventListener('pointerdown', e => { e.stopPropagation(); home.classList.add('holding'); ht = setTimeout(() => { location.href = '../../'; }, 1000); });
+home.addEventListener('pointerdown', e => { e.stopPropagation(); home.classList.add('holding'); ht = setTimeout(() => { location.replace(new URL('../../', location.href).href); }, 1000); });
 ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => home.addEventListener(t, () => { home.classList.remove('holding'); clearTimeout(ht); }));
 home.addEventListener('click', e => e.stopPropagation());
 document.addEventListener('contextmenu', e => e.preventDefault());
