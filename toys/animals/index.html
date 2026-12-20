@@ -242,7 +242,7 @@ function realCry(a) {
 }
 function cry(a, withName) {
   const token = ++cryToken;
-  if (!withName) { BT.hush(); realCry(a); return; }
+  if (!withName) { realCry(a); return; }
   BT.sfx('pop');
   let done = false;
   const next = () => { if (done || token !== cryToken || current === null) return; done = true; realCry(a); };
