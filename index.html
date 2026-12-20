@@ -58,6 +58,8 @@
     .toy:active { transform: translateY(5px); }
     .toy .ic { width: 78px; height: 78px; display: block; filter: drop-shadow(0 2px 0 rgba(58,42,28,.18)); }
     .toy .nm { font-size: 19px; font-weight: 800; white-space: nowrap; letter-spacing: .02em; text-shadow: 0 1px 0 rgba(58,42,28,.2); }
+    /* 背の低い画面（iPhone SE など）では タイルを少し詰めて、ロゴのぶん はみ出さないようにする */
+    @media (max-height: 700px) { .toy { padding: 11px 0 10px; } .toy .ic { width: 70px; height: 70px; } }
     .toy:nth-child(2) .nm { font-size: clamp(15px, 4.4vw, 19px); letter-spacing: 0; }
     .toy:nth-child(1) { --paint: var(--paint-red); }    .toy:nth-child(2) { --paint: var(--paint-yellow); }
     .toy:nth-child(3) { --paint: var(--paint-blue); }   .toy:nth-child(4) { --paint: var(--paint-teal); }
@@ -72,13 +74,7 @@
       background: #fff; box-shadow: 0 1px 2px rgba(58,42,28,.3); transition: transform .2s; }
     .snd[aria-pressed="true"] .sw { background: var(--paint-green); }
     .snd[aria-pressed="true"] .sw::after { transform: translateX(22px); }
-    /* おとな用ボタンは長押し（1.2秒）でだけ動く。押しているあいだ ボタンが左から塗られていく */
-    .hold { position: relative; overflow: hidden; isolation: isolate; touch-action: none; }
-    .hold::before { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--paint-yellow) 45%, transparent);
-      transform-origin: left; transform: scaleX(var(--hp, 0)); pointer-events: none; z-index: -1; }
-    .snd .hint { font-size: 11px; font-weight: 700; color: var(--walnut); opacity: .8; }
     .note { font-size: 12px; color: var(--walnut); opacity: .75; text-align: center; margin: 0; }
-    @media (max-height: 700px) { .toy { padding: 11px 0 10px; } .toy .ic { width: 70px; height: 70px; } }
   </style>
 </head>
 <body class="wood">
@@ -108,9 +104,9 @@
       <a class="toy block" href="toys/ehon/"><svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><path class="c" d="M32 16C25 11 15 10 7 12v36c8-2 18-1 25 4z"/><path class="c" d="M32 16c7-5 17-6 25-4v36c-8-2-18-1-25 4z" opacity=".85"/><circle class="d" cx="19" cy="28" r="4.5"/><path class="d" d="M40 34l5-8 6 10z"/><rect class="d" x="31" y="16" width="2" height="36" opacity=".35"/></svg><span class="nm">えほん</span></a>
       <a class="toy block" href="toys/animals/"><svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><circle class="c" cx="32" cy="34" r="20"/><ellipse class="d" cx="13" cy="28" rx="7" ry="13" transform="rotate(15 13 28)"/><ellipse class="d" cx="51" cy="28" rx="7" ry="13" transform="rotate(-15 51 28)"/><circle class="d" cx="25" cy="31" r="2.6"/><circle class="d" cx="39" cy="31" r="2.6"/><ellipse class="d" cx="32" cy="40" rx="4.5" ry="3.2"/><circle class="s" cx="21" cy="39" r="3"/><circle class="s" cx="43" cy="39" r="3"/></svg><span class="nm">どうぶつ</span></a>
     </div>
-    <button class="snd hold" id="snd" type="button" aria-pressed="true"><span class="sw"></span><span id="sndLabel">おと あり</span><span class="hint">ながおし</span></button>
+    <button class="snd" id="snd" type="button" aria-pressed="true"><span class="sw"></span><span id="sndLabel">おと あり</span></button>
     <p class="note">ホーム画面に追加すると、オフラインでも遊べます</p>
-    <button class="upd hold" id="upd" type="button">アップデート <span id="ver"></span></button>
+    <button class="upd" id="upd" type="button">アップデート <span id="ver"></span></button>
   </main>
   <script src="shared/common.js"></script>
   <script>
@@ -130,25 +126,9 @@
       snd.setAttribute('aria-pressed', on);
       document.getElementById('sndLabel').textContent = on ? 'おと あり' : 'おと なし';
     };
-    // こどもが ぺちぺち たたいても うごかないよう、おとな用ボタンは 1.2秒の長押しで うごく
-    const HOLD_MS = 1200;
-    function onHold(el, fn) {
-      let timer = null, raf = null, t0 = 0;
-      const stop = () => { clearTimeout(timer); cancelAnimationFrame(raf); timer = null; el.style.setProperty('--hp', 0); };
-      const step = () => { el.style.setProperty('--hp', Math.min(1, (performance.now() - t0) / HOLD_MS)); raf = requestAnimationFrame(step); };
-      el.addEventListener('pointerdown', (e) => {
-        if (!e.isPrimary) return;
-        e.preventDefault(); stop(); t0 = performance.now(); step();
-        timer = setTimeout(() => { stop(); fn(); }, HOLD_MS);
-      });
-      ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => el.addEventListener(ev, stop));
-      el.addEventListener('click', (e) => e.preventDefault());
-      el.addEventListener('contextmenu', (e) => e.preventDefault());
-    }
-    onHold(snd, () => {
+    snd.addEventListener('click', () => {
       BabyToys.setSound(!BabyToys.soundOn());
       showSnd();
-      BabyToys.vibrate(30);
       BabyToys.sfx('pop');
     });
     showSnd();
@@ -156,7 +136,7 @@
     const showVer = () => BabyToys.version().then((v) => { ver.textContent = v ? '（' + v + '）' : ''; });
     navigator.serviceWorker && navigator.serviceWorker.ready.then(showVer);
     const btn = document.getElementById('upd');
-    onHold(btn, async () => {
+    btn.addEventListener('click', async () => {
       if (btn.disabled) return;
       btn.disabled = true;
       btn.textContent = 'こうしんちゅう…';
