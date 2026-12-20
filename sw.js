@@ -19,6 +19,8 @@ const FILES = [
   'toys/toothbrush/index.html',
   'toys/ehon/',
   'toys/ehon/index.html',
+  'toys/animals/',
+  'toys/animals/index.html',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
