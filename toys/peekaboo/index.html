@@ -3,28 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#ffe9a8">
+<meta name="theme-color" content="#eedeb1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>いないいないばあ</title>
 <link rel="manifest" href="../../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../../shared/theme.css">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
     margin: 0; height: 100%; overflow: hidden;
     user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
     touch-action: manipulation;
-    font-family: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", system-ui, sans-serif;
+    font-family: var(--font);
   }
   body {
-    background: var(--bg, #ffe9a8);
+    background-color: var(--bg, #eedeb1); background-image: var(--grain);
     transition: background .6s ease;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
   }
   #back {
     position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 10px;
     width: 44px; height: 44px; border-radius: 50%;
-    background: rgba(255,255,255,.6); color: #555; text-decoration: none;
+    background: rgba(255,255,255,.6); color: #504943; text-decoration: none;
     display: flex; align-items: center; justify-content: center; font-size: 22px;
     z-index: 10;
   }
@@ -61,7 +62,7 @@
   #word {
     margin-top: 4vh; height: 1.3em;
     font-size: min(10vw, 7vh); font-weight: 900; letter-spacing: .02em; white-space: nowrap;
-    color: #ff6f91; text-shadow: 0 3px 0 #fff;
+    color: var(--paint-red); text-shadow: 0 3px 0 #fbf4e6;
     transition: transform .3s cubic-bezier(.3,1.8,.5,1);
   }
   .revealed #word { transform: scale(1.25); }
@@ -94,11 +95,11 @@
 // Feedback is visual (animation, color, sparkles) plus vibration where supported.
 
 const CHARACTERS = [
-  { name: 'くま', hand: '#ffd2b0',   bg: '#ffe9a8', face: '#c98b5a', inner: '#e8bf95', ears: 'round' },
-  { name: 'ねこ', hand: '#ffe0c2',   bg: '#cfe8ff', face: '#f2a65a', inner: '#ffd6a8', ears: 'pointy' },
-  { name: 'うさぎ', hand: '#ffe4ec', bg: '#ffd6e5', face: '#ffffff', inner: '#ffc2d6', ears: 'long' },
-  { name: 'ぱんだ', hand: '#5a5a5a', bg: '#d7f5d0', face: '#ffffff', inner: '#ffffff', ears: 'panda' },
-  { name: 'ひよこ', hand: '#ffb347', bg: '#e6dcff', face: '#ffd93b', inner: '#ffd93b', ears: 'none' },
+  { name: 'くま', hand: '#efd0b6',   bg: '#eedeb1', face: '#bd9778', inner: '#dac0a3', ears: 'round' },
+  { name: 'ねこ', hand: '#f2dbc2',   bg: '#cfe1f0', face: '#daac7c', inner: '#eed2b1', ears: 'pointy' },
+  { name: 'うさぎ', hand: '#f7dce1', bg: '#f5d3dc', face: '#fbf4e6', inner: '#f2c5d1', ears: 'long' },
+  { name: 'ぱんだ', hand: '#6c6a68', bg: '#d6eacc', face: '#fbf4e6', inner: '#fbf4e6', ears: 'panda' },
+  { name: 'ひよこ', hand: '#e1b370', bg: '#e1d7f1', face: '#dfc868', inner: '#dfc868', ears: 'none' },
 ];
 const SPARKS = ['⭐', '✨', '💖', '🌟', '🎈'];
 
@@ -111,28 +112,28 @@ function earsSvg(c) {
       <path d="M36 80 L48 18 L90 50 Z" fill="${c.face}"/><path d="M48 66 L54 34 L76 52 Z" fill="${c.inner}"/>
       <path d="M164 80 L152 18 L110 50 Z" fill="${c.face}"/><path d="M152 66 L146 34 L124 52 Z" fill="${c.inner}"/>`;
     case 'long': return `
-      <ellipse cx="70" cy="30" rx="16" ry="42" fill="${c.face}" stroke="#f0d0dc" stroke-width="2"/>
+      <ellipse cx="70" cy="30" rx="16" ry="42" fill="${c.face}" stroke="#e7cfd5" stroke-width="2"/>
       <ellipse cx="70" cy="34" rx="8" ry="30" fill="${c.inner}"/>
-      <ellipse cx="130" cy="30" rx="16" ry="42" fill="${c.face}" stroke="#f0d0dc" stroke-width="2"/>
+      <ellipse cx="130" cy="30" rx="16" ry="42" fill="${c.face}" stroke="#e7cfd5" stroke-width="2"/>
       <ellipse cx="130" cy="34" rx="8" ry="30" fill="${c.inner}"/>`;
     case 'panda': return `
-      <circle cx="50" cy="52" r="24" fill="#333"/><circle cx="150" cy="52" r="24" fill="#333"/>`;
+      <circle cx="50" cy="52" r="24" fill="#3d3630"/><circle cx="150" cy="52" r="24" fill="#3d3630"/>`;
     default: return `
-      <path d="M92 26 Q100 4 108 26 Q112 10 116 30" fill="none" stroke="#e8b800" stroke-width="5" stroke-linecap="round"/>`;
+      <path d="M92 26 Q100 4 108 26 Q112 10 116 30" fill="none" stroke="#c6a93b" stroke-width="5" stroke-linecap="round"/>`;
   }
 }
 
 function faceSvg(c) {
-  const stroke = c.face === '#ffffff' ? 'stroke="#eee" stroke-width="2"' : '';
+  const stroke = c.face === '#fbf4e6' ? 'stroke="#eeedea" stroke-width="2"' : '';
   const panda = c.ears === 'panda';
   const chick = c.ears === 'none';
   const eyePatches = panda ? `
-      <ellipse cx="72" cy="104" rx="20" ry="24" fill="#333" transform="rotate(-20 72 104)"/>
-      <ellipse cx="128" cy="104" rx="20" ry="24" fill="#333" transform="rotate(20 128 104)"/>` : '';
-  const eyeColor = panda ? '#fff' : '#333';
+      <ellipse cx="72" cy="104" rx="20" ry="24" fill="#3d3630" transform="rotate(-20 72 104)"/>
+      <ellipse cx="128" cy="104" rx="20" ry="24" fill="#3d3630" transform="rotate(20 128 104)"/>` : '';
+  const eyeColor = panda ? '#fbf4e6' : '#3d3630';
   const nose = chick
-    ? `<path d="M88 124 L112 124 L100 140 Z" fill="#ff9f1c"/>`
-    : `<ellipse cx="100" cy="126" rx="9" ry="6" fill="#333"/>`;
+    ? `<path d="M88 124 L112 124 L100 140 Z" fill="#dba253"/>`
+    : `<ellipse cx="100" cy="126" rx="9" ry="6" fill="#3d3630"/>`;
   const muzzle = (c.ears === 'round' || c.ears === 'pointy')
     ? `<ellipse cx="100" cy="134" rx="30" ry="22" fill="${c.inner}"/>` : '';
   return `
@@ -146,14 +147,14 @@ function faceSvg(c) {
       <path d="M116 104 Q128 112 140 104" fill="none" stroke="${eyeColor}" stroke-width="5" stroke-linecap="round"/>
     </g>
     <g class="eyes-open" style="transition:opacity .2s">
-      <circle cx="72" cy="102" r="10" fill="${eyeColor}"/><circle cx="75" cy="98" r="3.5" fill="${panda ? '#333' : '#fff'}"/>
-      <circle cx="128" cy="102" r="10" fill="${eyeColor}"/><circle cx="131" cy="98" r="3.5" fill="${panda ? '#333' : '#fff'}"/>
+      <circle cx="72" cy="102" r="10" fill="${eyeColor}"/><circle cx="75" cy="98" r="3.5" fill="${panda ? '#3d3630' : '#fbf4e6'}"/>
+      <circle cx="128" cy="102" r="10" fill="${eyeColor}"/><circle cx="131" cy="98" r="3.5" fill="${panda ? '#3d3630' : '#fbf4e6'}"/>
     </g>
-    <ellipse class="cheek" cx="52" cy="134" rx="12" ry="8" fill="#ff8fab"/>
-    <ellipse class="cheek" cx="148" cy="134" rx="12" ry="8" fill="#ff8fab"/>
+    <ellipse class="cheek" cx="52" cy="134" rx="12" ry="8" fill="#eba3b2"/>
+    <ellipse class="cheek" cx="148" cy="134" rx="12" ry="8" fill="#eba3b2"/>
     ${nose}
-    <path class="mouth-closed" style="transition:opacity .2s" d="M92 146 Q100 150 108 146" fill="none" stroke="#333" stroke-width="4" stroke-linecap="round"/>
-    <path class="mouth-open" style="transition:opacity .2s" d="M84 144 Q100 172 116 144 Z" fill="#e8505b" stroke="#333" stroke-width="3" stroke-linejoin="round"/>
+    <path class="mouth-closed" style="transition:opacity .2s" d="M92 146 Q100 150 108 146" fill="none" stroke="#3d3630" stroke-width="4" stroke-linecap="round"/>
+    <path class="mouth-open" style="transition:opacity .2s" d="M84 144 Q100 172 116 144 Z" fill="#d2777a" stroke="#3d3630" stroke-width="3" stroke-linejoin="round"/>
   </svg>`;
 }
 
