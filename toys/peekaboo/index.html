@@ -201,6 +201,9 @@ let idx = 0;
 let revealed = false;
 let hideTimer = null;
 let lastDown = 0;
+// いま画面に触れている指（2本同時を見分けるため。すばやい連打はジャンボにしない）
+const fingers = new Set();
+['pointerup', 'pointercancel'].forEach(ev => window.addEventListener(ev, e => fingers.delete(e.pointerId), true));
 
 function setCharacter(i) {
   const c = CHARACTERS[i];
@@ -304,7 +307,8 @@ function onTap(e) {
   const y = p.clientY ?? r.top + r.height / 2;
   // 2本指で同時にタップすると ジャンボばあ
   const now = Date.now();
-  const twoFingers = e.pointerType === 'touch' && now - lastDown < 250;
+  fingers.add(e.pointerId);
+  const twoFingers = e.pointerType === 'touch' && fingers.size >= 2 && now - lastDown < 400;
   lastDown = now;
   if (twoFingers && !body.classList.contains('jumbo')) {
     reveal(x, y, 'jumbo');

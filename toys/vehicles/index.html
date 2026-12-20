@@ -272,13 +272,13 @@
     return 'road';
   }
 
-  // rare=true でめずらしいのりもの、parade=true なら上限をゆるめる
+  // opts.kind で種類を指定、parade=true なら上限をゆるめる、quiet=true なら声を出さない
   function launch(x, y, opts) {
     opts = opts || {};
     if (live >= (opts.parade ? MAX_PARADE : MAX)) return;
     const W = window.innerWidth, H = window.innerHeight;
     const lane = laneFor(y);
-    const kind = opts.kind || ((opts.rare || Math.random() < 0.15) ? pick(RARE[lane]) : pick(byLane[lane]));
+    const kind = opts.kind || (Math.random() < 0.15 ? pick(RARE[lane]) : pick(byLane[lane]));
     const v = kinds[kind]();
     // 画面の小ささに合わせて大きさを調整
     const scale = Math.min(1.3, Math.max(0.6, H / 750));
@@ -351,16 +351,20 @@
     list.forEach((kind, i) => setTimeout(() => launch(x, y, { kind, parade: true, quiet: true }), i * 450));
   }
 
-  let taps = 0, lastDown = 0, downs = 0, paradeAt = 0;
+  let taps = 0, lastDown = 0, paradeAt = 0;
+  // いま画面に触れている指（2本同時を見分けるため。すばやい連打はパレードにしない）
+  const fingers = new Set();
+  ['pointerup', 'pointercancel'].forEach(ev => window.addEventListener(ev, e => fingers.delete(e.pointerId), true));
 
   stage.addEventListener('pointerdown', e => {
     e.preventDefault();
     if (BT) BT.keepAwake(true);
     ring(e.clientX, e.clientY);
     const now = Date.now();
-    downs = (now - lastDown < 250) ? downs + 1 : 1;  // ほぼ同時の2本目の指
+    fingers.add(e.pointerId);
+    const twoFingers = e.pointerType === 'touch' && fingers.size >= 2 && now - lastDown < 400;
     lastDown = now;
-    if (downs === 2 && e.pointerType === 'touch' && now - paradeAt > 3000) { paradeAt = now; parade(e.clientX, e.clientY); return; }
+    if (twoFingers && now - paradeAt > 3000) { paradeAt = now; parade(e.clientX, e.clientY); return; }
     if (++taps % 18 === 0) { paradeAt = now; parade(e.clientX, e.clientY); return; }
     launch(e.clientX, e.clientY);
   });

@@ -184,6 +184,7 @@ function swapOne(except) {
     setCard(card, hidden[Math.floor(Math.random() * hidden.length)]);
     card.classList.remove('swap-out');
     restart(card, 'swap-in');
+    setTimeout(() => card.classList.remove('swap-in'), 550);
   }, 300);
 }
 
