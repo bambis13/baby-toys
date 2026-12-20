@@ -12,7 +12,7 @@
 ## 構成（おもちゃを追加するとき）
 - 各おもちゃは `toys/<名前>/index.html` に自己完結で置く（外部CDNなど外部依存なし）。
 - トップ `index.html` の `.toys` に `<a class="toy" href="toys/<名前>/">` のタイルを追加する。
-- `sw.js` の `FILES` にそのおもちゃのファイルを追加し、`VERSION` を上げる。
+- `sw.js` の `FILES` にそのおもちゃのファイルを追加し、`VERSION` を上げる。sw.js はネット優先（つながらなければキャッシュ）なので、インストール済みアプリも起動時に最新版になる。トップ右下の「アップデート」ボタンで手動更新もできる（版数も表示）。
 - 共通JS `shared/common.js`（`window.BabyToys`）:
   - `load()/save()` … 共通設定（`sound` が false なら音を出さない、`vibrate`、`childName` など）
   - `babyProof()` … ズーム・長押しメニュー防止

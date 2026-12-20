@@ -57,13 +57,53 @@
     if (document.visibilityState === 'visible' && window.__wantAwake) keepAwake(true);
   });
 
-  function registerSW(path) {
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register(path).catch(() => {});
+  // reloadOnUpdate: 新しい版が入ったらすぐ読み込み直す（遊んでいる途中で切り替わらないよう、トップ画面だけで使う）
+  function registerSW(path, opts) {
+    if (!('serviceWorker' in navigator)) return;
+    const hadController = !!navigator.serviceWorker.controller;
+    if (opts && opts.reloadOnUpdate) {
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (hadController && !reloaded) { reloaded = true; location.reload(); }
       });
     }
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register(path).then((reg) => reg.update()).catch(() => {});
+    });
   }
 
-  window.BabyToys = { load, save, DEFAULTS, babyProof, vibrate, keepAwake, registerSW };
+  function askSW(msg, timeoutMs) {
+    return new Promise((resolve) => {
+      const ctl = navigator.serviceWorker && navigator.serviceWorker.controller;
+      if (!ctl) { resolve(null); return; }
+      const ch = new MessageChannel();
+      const t = setTimeout(() => resolve(null), timeoutMs || 3000);
+      ch.port1.onmessage = (e) => { clearTimeout(t); resolve(e.data); };
+      ctl.postMessage(msg, [ch.port2]);
+    });
+  }
+  function version() { return askSW('version').then((d) => (d && d.version) || ''); }
+
+  // 最新版を取りにいく。取れたときだけ入れ替えて true を返す（オフラインなら何も壊さず false）
+  async function update() {
+    if (!('serviceWorker' in navigator)) return false;
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg) {
+        await reg.update();
+        const w = reg.installing || reg.waiting;
+        if (w) {
+          await new Promise((r) => {
+            const done = () => (w.state === 'activated' || w.state === 'redundant') && r();
+            w.addEventListener('statechange', done); done();
+            setTimeout(r, 8000);
+          });
+        }
+      }
+    } catch (e) { return false; }
+    const d = await askSW('refresh', 20000);
+    return !!(d && d.ok);
+  }
+
+  window.BabyToys = { load, save, DEFAULTS, babyProof, vibrate, keepAwake, registerSW, update, version };
 })();
