@@ -185,6 +185,56 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lockNavigation);
   else lockNavigation();
 
+  // ---------- おとな用ボタン（長押しでだけ動く）----------
+  // 子どもは雑にタップするので、設定系のボタンは「1本指で・ほぼ動かさず・HOLD_MS 押しつづけた」ときだけ動かす。
+  // ・押している間は要素の CSS 変数 --bt-p が 0→1 に増える（見た目は各ページで付ける）
+  // ・2本目の指が触れる／指がずれる／離す と取り消し（手のひらでべたっと押しても動かない）
+  // ・ふつうのタップでは onTap（ヒントを出すなど）だけ呼ぶ
+  function holdButton(el, onDone, opts) {
+    opts = opts || {};
+    const ms = opts.ms || HOLD_MS;
+    let timer = null, raf = null, t0 = 0, id = null, x0 = 0, y0 = 0, done = false;
+    const touching = new Set();
+    const stop = () => {
+      clearTimeout(timer); cancelAnimationFrame(raf); timer = null; id = null;
+      el.style.setProperty('--bt-p', 0);
+      el.classList.remove('bt-holding');
+    };
+    const step = () => {
+      el.style.setProperty('--bt-p', Math.min(1, (performance.now() - t0) / ms));
+      raf = requestAnimationFrame(step);
+    };
+    // 画面のどこかに他の指があるかを数える（ボタン外の指も含む）
+    const add = (e) => touching.add(e.pointerId);
+    const del = (e) => { touching.delete(e.pointerId); };
+    document.addEventListener('pointerdown', add, true);
+    ['pointerup', 'pointercancel'].forEach((ev) => document.addEventListener(ev, del, true));
+    document.addEventListener('pointerdown', (e) => { if (id !== null && e.pointerId !== id) stop(); }, true);
+
+    el.addEventListener('click', (e) => e.preventDefault());
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      if (touching.size > 1 || id !== null) { stop(); return; }
+      id = e.pointerId; x0 = e.clientX; y0 = e.clientY; done = false;
+      try { el.setPointerCapture(id); } catch (err) { /* noop */ }
+      el.classList.add('bt-holding');
+      t0 = performance.now(); step();
+      timer = setTimeout(() => { done = true; stop(); onDone(); }, ms);
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (e.pointerId === id && Math.hypot(e.clientX - x0, e.clientY - y0) > 14) stop();
+    });
+    el.addEventListener('pointerup', (e) => {
+      if (e.pointerId !== id) return;
+      const short = !done && timer !== null;
+      stop();
+      if (short && opts.onTap) opts.onTap();
+    });
+    el.addEventListener('pointercancel', stop);
+    el.addEventListener('lostpointercapture', (e) => { if (e.pointerId === id) stop(); });
+  }
+
   // ---------- おと（全おもちゃ共通）----------
   // トップ画面の「おと あり／なし」（settings.sound）に従う。なしのときは何も鳴らさない。
   // 音はすべて端末内で作る（音声ファイルなし・オフラインでOK）。
@@ -292,5 +342,5 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') hush(); });
 
   window.BabyToys = { load, save, DEFAULTS, babyProof, vibrate, keepAwake, registerSW, update, version,
-    soundOn, setSound, tone, noise, sfx, say, hush };
+    soundOn, setSound, holdButton, tone, noise, sfx, say, hush };
 })();
