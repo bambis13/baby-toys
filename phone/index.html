@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1b1b2f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="おもちゃばこ">
+  <title>でんわごっこ</title>
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+  <link rel="icon" href="../icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 待ち受け（電話帳） -->
+  <section id="home" class="screen active">
+    <header class="bar">
+      <a class="mini" href="../" aria-label="おもちゃばこに もどる">🏠</a>
+      <div class="clock" id="clock">12:00</div>
+      <button class="mini" id="openSettings" aria-label="せってい">⚙️</button>
+    </header>
+    <h1 class="title">だれに でんわ する？</h1>
+    <div id="contacts" class="contacts"></div>
+  </section>
+
+  <!-- 着信 -->
+  <section id="incoming" class="screen">
+    <div class="caller-big"><span class="avatar ring" id="inAvatar">🐶</span></div>
+    <div class="caller-name" id="inName">わんちゃん</div>
+    <div class="caller-sub">でんわが きたよ！</div>
+    <div class="answer-row">
+      <button class="round decline" id="declineBtn" aria-label="きる"><span class="hang">📞</span></button>
+      <button class="round accept pulse" id="acceptBtn" aria-label="でる">📞</button>
+    </div>
+  </section>
+
+  <!-- 発信中 -->
+  <section id="dialing" class="screen">
+    <div class="caller-big"><span class="avatar" id="dialAvatar">🐶</span></div>
+    <div class="caller-name" id="dialName">わんちゃん</div>
+    <div class="caller-sub dots">よびだし ちゅう</div>
+    <div class="answer-row single">
+      <button class="round decline" id="cancelDialBtn" aria-label="きる"><span class="hang">📞</span></button>
+    </div>
+  </section>
+
+  <!-- 通話中 -->
+  <section id="call" class="screen">
+    <div class="call-top">
+      <span class="avatar small" id="callAvatar">🐶</span>
+      <div>
+        <div class="call-name" id="callName">わんちゃん</div>
+        <div class="call-timer" id="callTimer">0:00</div>
+      </div>
+    </div>
+    <div class="card-wrap"><div class="card" id="card">🐶</div></div>
+    <div class="caption" id="caption"></div>
+    <div class="answer-row single">
+      <button class="round decline" id="hangupBtn" aria-label="きる"><span class="hang">📞</span></button>
+    </div>
+  </section>
+
+  <!-- 設定（大人用） -->
+  <dialog id="settings">
+    <form method="dialog" class="settings-form">
+      <h2>せってい（おとな用）</h2>
+      <label>こどもの なまえ（ひらがな）
+        <input id="setName" type="text" placeholder="例：はな" autocomplete="off">
+      </label>
+      <label class="row"><input id="setSound" type="checkbox"> こえを だす</label>
+      <label>こえの おおきさ
+        <input id="setVolume" type="range" min="0.1" max="1" step="0.1">
+        <small>iPhoneでは本体の音量ボタンで調整してください</small>
+      </label>
+      <label class="row"><input id="setRingtone" type="checkbox"> ちゃくしんおん（オフでも画面とバイブで着信します）</label>
+      <label class="row"><input id="setVibrate" type="checkbox"> バイブ（Androidのみ）</label>
+      <label class="row"><input id="setAutoCall" type="checkbox"> ほうっておくと でんわが かかってくる</label>
+      <label>こえの しゅるい
+        <select id="setVoice"></select>
+      </label>
+      <p class="hint" id="voiceHint"></p>
+      <div class="buttons">
+        <button type="button" id="testVoice">こえを ためす</button>
+        <button value="close" id="closeSettings">とじる</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="../shared/common.js"></script>
+  <script src="content.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
