@@ -16,6 +16,7 @@
 - 共通JS `shared/common.js`（`window.BabyToys`）:
   - `load()/save()` … 共通設定（`sound` が false なら音を出さない、`vibrate`、`childName` など）
   - `babyProof()` … ズーム・長押しメニュー防止
+  - 読み込むだけで自動的に：戻るジェスチャー無効化、引っ張り更新／スクロール停止、`href="../../"` のもどるリンクを長押し（1.2秒）でだけ動くようにする
   - `vibrate(pattern)`、`keepAwake(on)`、`registerSW("../../sw.js")`
 - 共通CSSはなし（各おもちゃで持つ）。マニフェストはルートの `manifest.webmanifest` を `../../manifest.webmanifest` で参照。
 

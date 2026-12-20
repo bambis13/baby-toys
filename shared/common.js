@@ -105,5 +105,57 @@
     return !!(d && d.ok);
   }
 
+
+  // ---------- スワイプで抜けないようにする ----------
+  // ・戻るジェスチャー（iPhoneの左端スワイプ、Androidの戻る）を打ち消す
+  // ・引っ張って更新／ページのスクロールを止める
+  // ・「もどる」リンク（href="../../"）は長押しでだけ動く（おとな用）
+  const HOLD_MS = 1200;
+  function lockNavigation() {
+    const st = document.createElement('style');
+    st.textContent = 'html,body{overscroll-behavior:none;overflow:hidden;touch-action:manipulation}' +
+      '.bt-hold{position:relative}' +
+      '.bt-hold::after{content:"";position:absolute;inset:-4px;border-radius:50%;pointer-events:none;' +
+      'background:conic-gradient(rgba(255,255,255,.85) calc(var(--bt-p,0)*1turn),transparent 0);' +
+      '-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));' +
+      'mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px))}';
+    document.head.appendChild(st);
+
+    // 戻る履歴に「見えない1ページ」を積んでおき、戻られたら積み直す
+    let guarded = false;
+    function guard() {
+      if (guarded) return;
+      try { history.pushState({ btGuard: Date.now() }, '', location.href); guarded = true; } catch (e) { /* noop */ }
+    }
+    window.addEventListener('popstate', () => { guarded = false; guard(); });
+    // Chromeはタップのあとに積んだ履歴しか効かないので、触るたびに確認する
+    document.addEventListener('pointerdown', guard, true);
+    guard();
+
+    // 長押しで戻る
+    document.querySelectorAll('a[href="../../"], a[href="../"]').forEach((a) => {
+      const href = a.getAttribute('href');
+      a.classList.add('bt-hold');
+      let timer = null, raf = null, t0 = 0;
+      const stop = () => {
+        clearTimeout(timer); cancelAnimationFrame(raf); timer = null;
+        a.style.setProperty('--bt-p', 0);
+      };
+      const step = () => {
+        a.style.setProperty('--bt-p', Math.min(1, (performance.now() - t0) / HOLD_MS));
+        raf = requestAnimationFrame(step);
+      };
+      a.addEventListener('click', (e) => e.preventDefault());
+      a.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        stop(); t0 = performance.now(); step();
+        timer = setTimeout(() => { stop(); location.href = href; }, HOLD_MS);
+      });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => a.addEventListener(ev, stop));
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lockNavigation);
+  else lockNavigation();
+
   window.BabyToys = { load, save, DEFAULTS, babyProof, vibrate, keepAwake, registerSW, update, version };
 })();
