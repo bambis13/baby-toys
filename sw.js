@@ -15,6 +15,8 @@ const FILES = [
   'toys/peekaboo/index.html',
   'toys/vehicles/',
   'toys/vehicles/index.html',
+  'toys/toothbrush/',
+  'toys/toothbrush/index.html',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
