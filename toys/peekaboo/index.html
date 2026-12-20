@@ -58,6 +58,24 @@
   #handR { right: -2%; transform: translateX(0) rotate(0); }
   .revealed #handL { transform: translate(-62%, 20%) rotate(-28deg); }
   .revealed #handR { transform: translate(62%, 20%) rotate(28deg); }
+  /* バリエーション：手を上にあげる／かたほうだけ「ちらっ」／ジャンボばあ */
+  .revealed.rv-up #handL { transform: translate(-30%, -105%) rotate(-25deg); }
+  .revealed.rv-up #handR { transform: translate(30%, -105%) rotate(25deg); }
+  .revealed.peek-l #handR, .revealed.peek-r #handL { transform: none; }
+  .revealed.peek-l #handL { transform: translate(-70%, -10%) rotate(-35deg); }
+  .revealed.peek-r #handR { transform: translate(70%, -10%) rotate(35deg); }
+  .peek-l .eyes-open, .peek-r .eyes-open { opacity: 1; }
+  .peek-l .mouth-open, .peek-r .mouth-open { opacity: 0; }
+  .peek-l .mouth-closed, .peek-r .mouth-closed { opacity: 1; }
+  .revealed.peek-l #face, .revealed.peek-r #face { transform: scale(1); }
+  .jumbo #face { animation: jumbo 1s cubic-bezier(.3,1.4,.5,1) forwards; }
+  .jumbo #word { color: var(--paint-blue); transform: scale(1.6); }
+  @keyframes jumbo {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.45) rotate(-12deg); }
+    70% { transform: scale(1.3) rotate(370deg); }
+    100% { transform: scale(1.3) rotate(360deg); }
+  }
 
   #word {
     margin-top: 4vh; height: 1.3em;
@@ -100,6 +118,8 @@ const CHARACTERS = [
   { name: 'うさぎ', hand: '#f7dce1', bg: '#f5d3dc', face: '#fbf4e6', inner: '#f2c5d1', ears: 'long' },
   { name: 'ぱんだ', hand: '#6c6a68', bg: '#d6eacc', face: '#fbf4e6', inner: '#fbf4e6', ears: 'panda' },
   { name: 'ひよこ', hand: '#e1b370', bg: '#e1d7f1', face: '#dfc868', inner: '#dfc868', ears: 'none' },
+  { name: 'きつね', hand: '#f2dbc2', bg: '#f3e2c6', face: '#dea06a', inner: '#fbf4e6', ears: 'pointy' },
+  { name: 'ぶた',   hand: '#efd0b6', bg: '#d4def0', face: '#f0c3c4', inner: '#e59fab', ears: 'round' },
 ];
 const SPARKS = ['⭐', '✨', '💖', '🌟', '🎈'];
 
@@ -180,6 +200,7 @@ const word = document.getElementById('word');
 let idx = 0;
 let revealed = false;
 let hideTimer = null;
+let lastDown = 0;
 
 function setCharacter(i) {
   const c = CHARACTERS[i];
@@ -212,27 +233,64 @@ function sparkle(x, y, n) {
   }
 }
 
-function reveal(x, y) {
+const STYLES = ['rv-up', 'peek'];
+let peeking = false;
+let reveals = 0;
+// style: '' = ふつう, 'rv-up', 'peek'（かたほうの手だけ → もう一回タップで ばあ）, 'jumbo'
+function reveal(x, y, style) {
   revealed = true;
+  body.classList.remove('rv-up', 'peek-l', 'peek-r', 'jumbo', 'wiggle');
+  if (style === 'peek') {
+    peeking = true;
+    body.classList.add('revealed', Math.random() < 0.5 ? 'peek-l' : 'peek-r');
+    word.textContent = 'ちらっ';
+    vibrate(30);
+    if (BT) { BT.sfx('tap'); BT.say('ちらっ', { pitch: 1.5 }); }
+    sparkle(x, y, 3);
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(hide, 2500);
+    return;
+  }
+  peeking = false;
   body.classList.add('revealed');
-  word.textContent = 'ばあ！';
-  vibrate([40, 60, 120]);
-  if (BT) { BT.sfx('pop'); BT.say('ばあ！', { pitch: 1.6, rate: 1.1 }); }
-  sparkle(x, y, 10);
+  if (style) body.classList.add(style);
+  if (style === 'jumbo') {
+    word.textContent = 'ばああ〜！';
+    vibrate([60, 40, 60, 40, 200]);
+    if (BT) { BT.sfx('fanfare'); BT.say('ばああ〜！', { pitch: 1.8, rate: 0.9 }); }
+    sparkle(x, y, 24);
+    setTimeout(() => sparkle(innerWidth / 2, innerHeight / 2, 16), 400);
+  } else {
+    word.textContent = 'ばあ！';
+    vibrate([40, 60, 120]);
+    if (BT) { BT.sfx('pop'); BT.say('ばあ！', { pitch: 1.6, rate: 1.1 }); }
+    sparkle(x, y, 10);
+  }
   clearTimeout(hideTimer);
-  hideTimer = setTimeout(hide, 2200);
+  hideTimer = setTimeout(hide, style === 'jumbo' ? 3000 : 2200);
+}
+// ふだんは「ばあ」。たまに ちがう出かた、ごくたまに ジャンボ
+function pickStyle() {
+  reveals++;
+  if (reveals % 9 === 0 || Math.random() < 0.08) return 'jumbo';
+  if (Math.random() < 0.35) return STYLES[Math.floor(Math.random() * STYLES.length)];
+  return '';
 }
 
 function hide() {
   revealed = false;
-  body.classList.remove('revealed', 'wiggle');
+  peeking = false;
+  body.classList.remove('revealed', 'wiggle', 'rv-up', 'peek-l', 'peek-r', 'jumbo');
   word.textContent = 'いないいない…';
   vibrate(20);
   if (BT) BT.say('いない、いない', { pitch: 1.3, rate: 0.8 });
   // next time, a different friend is behind the hands
   setTimeout(() => {
     if (revealed) return;
-    idx = (idx + 1) % CHARACTERS.length;
+    // つぎは だれかな？（同じ子が続かないように、ランダム）
+    let n = idx;
+    while (n === idx) n = Math.floor(Math.random() * CHARACTERS.length);
+    idx = n;
     setCharacter(idx);
   }, 450);
 }
@@ -244,8 +302,16 @@ function onTap(e) {
   const r = document.getElementById('stage').getBoundingClientRect();
   const x = p.clientX ?? r.left + r.width / 2;
   const y = p.clientY ?? r.top + r.height / 2;
-  if (!revealed) {
-    reveal(x, y);
+  // 2本指で同時にタップすると ジャンボばあ
+  const now = Date.now();
+  const twoFingers = e.pointerType === 'touch' && now - lastDown < 250;
+  lastDown = now;
+  if (twoFingers && !body.classList.contains('jumbo')) {
+    reveal(x, y, 'jumbo');
+  } else if (!revealed) {
+    reveal(x, y, pickStyle());
+  } else if (peeking) {
+    reveal(x, y, '');
   } else {
     // tapping again while visible: wiggle and keep showing a bit longer
     body.classList.remove('wiggle'); void body.offsetWidth; body.classList.add('wiggle');

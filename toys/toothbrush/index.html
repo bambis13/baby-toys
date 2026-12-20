@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#c5dfed">
 <title>はみがきごっこ</title>
-<meta name="claude:search" content="A toddler toothbrushing pretend-play toy. Drag the toothbrush over a cartoon animal's open mouth to scrub away cute germs until the teeth sparkle; the animal smiles and the next one appears. Silent, with visuals and vibration only.">
+<meta name="claude:search" content="A toddler toothbrushing pretend-play toy. Drag the toothbrush over a cartoon animal's open mouth to scrub away cute germs until the teeth sparkle; the animal smiles and the next one appears. Sometimes a big boss germ, lots of tiny germs, or a germ that hops away appears; tapping the face outside the mouth tickles. Sound only when the shared sound setting is on.">
 <link rel="stylesheet" href="../../shared/theme.css">
 <style>
   html, body {
@@ -32,6 +32,10 @@
   @keyframes twinkle { 0%,100% { transform: scale(.6) rotate(0); opacity: .6; } 50% { transform: scale(1.15) rotate(45deg); opacity: 1; } }
   #face { transform-box: fill-box; transform-origin: center bottom; transition: transform .25s; }
   #face.happy { animation: bounce .5s ease-in-out 4 alternate; }
+  #face.giggle { animation: giggle .15s ease-in-out 6 alternate; }
+  @keyframes giggle { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+  #face.spin { animation: spinface 1.2s ease-in-out 2; transform-origin: center; }
+  @keyframes spinface { 50% { transform: rotate(10deg) scale(1.05); } 100% { transform: rotate(360deg); } }
   @keyframes bounce { from { transform: translateY(0) scale(1); } to { transform: translateY(-18px) scale(1.03, .98); } }
   #brush { transition: none; }
   #brush.idle { animation: idleBrush 1.4s ease-in-out infinite alternate; transform-box: view-box; }
@@ -103,6 +107,8 @@
     { name: 'usagi',  color: '#ebddde', ear: 'long',     inner: '#f0bbc5' },
     { name: 'kaeru',  color: '#94c284', ear: 'frog',     inner: '#fbf4e6' },
     { name: 'panda',  color: '#fbf4e6', ear: 'panda',    inner: '#3d3630' },
+    { name: 'kitsune', color: '#dea06a', ear: 'triangle', inner: '#fbf4e6' },
+    { name: 'buta',   color: '#f0c3c4', ear: 'round',    inner: '#e59fab' },
   ];
   let charIndex = 0;
 
@@ -168,20 +174,22 @@
   let germs = [];
   let finished = false;
 
-  function makeGerm(t, color) {
+  // k = 大きさ（1がふつう）、hpMax = こするのに必要な量（大きいばいきんは しぶとい）
+  function makeGerm(t, color, k = 1, hpMax = 1) {
     const g = el('g', { class: 'germ' }, $('germs'));
     const spikes = el('g', { fill: color }, g);
+    const R = 14 * k;
     for (let a = 0; a < 8; a++) {
       const ang = a * Math.PI / 4;
-      el('circle', { cx: t.cx + Math.cos(ang) * 14, cy: t.cy + Math.sin(ang) * 14, r: 5 }, spikes);
+      el('circle', { cx: t.cx + Math.cos(ang) * R, cy: t.cy + Math.sin(ang) * R, r: 5 * k }, spikes);
     }
-    el('circle', { cx: t.cx, cy: t.cy, r: 14, fill: color }, g);
-    el('circle', { cx: t.cx - 5, cy: t.cy - 3, r: 4, fill: '#fbf4e6' }, g);
-    el('circle', { cx: t.cx + 5, cy: t.cy - 3, r: 4, fill: '#fbf4e6' }, g);
-    el('circle', { cx: t.cx - 4.5, cy: t.cy - 2.5, r: 2, fill: '#342d26' }, g);
-    el('circle', { cx: t.cx + 5.5, cy: t.cy - 2.5, r: 2, fill: '#342d26' }, g);
-    el('path', { d: `M${t.cx - 4} ${t.cy + 5} Q${t.cx} ${t.cy + 9} ${t.cx + 4} ${t.cy + 5}`, stroke: '#342d26', 'stroke-width': 1.6, fill: 'none' }, g);
-    return { x: t.cx, y: t.cy, hp: 1, node: g };
+    el('circle', { cx: t.cx, cy: t.cy, r: R, fill: color }, g);
+    el('circle', { cx: t.cx - 5 * k, cy: t.cy - 3 * k, r: 4 * k, fill: '#fbf4e6' }, g);
+    el('circle', { cx: t.cx + 5 * k, cy: t.cy - 3 * k, r: 4 * k, fill: '#fbf4e6' }, g);
+    el('circle', { cx: t.cx - 4.5 * k, cy: t.cy - 2.5 * k, r: 2 * k, fill: '#342d26' }, g);
+    el('circle', { cx: t.cx + 5.5 * k, cy: t.cy - 2.5 * k, r: 2 * k, fill: '#342d26' }, g);
+    el('path', { d: `M${t.cx - 4 * k} ${t.cy + 5 * k} Q${t.cx} ${t.cy + 9 * k} ${t.cx + 4 * k} ${t.cy + 5 * k}`, stroke: '#342d26', 'stroke-width': 1.6 * k, fill: 'none' }, g);
+    return { x: t.cx, y: t.cy, hp: 1, hpMax, k, color, node: g };
   }
 
   function newRound() {
@@ -194,9 +202,56 @@
     drawEars(c);
     drawEyes(false);
     $('face').classList.remove('happy');
-    // pick 4–6 random teeth
-    const idx = TEETH.map((_, i) => i).sort(() => Math.random() - .5).slice(0, 4 + Math.floor(Math.random() * 3));
-    germs = idx.map((i, n) => makeGerm(TEETH[i], GERM_COLORS[n % GERM_COLORS.length]));
+    // ラウンドのしゅるい：ふつう／ボスばいきん（大きくてしぶとい）／ちびばいきん いっぱい
+    const order = TEETH.map((_, i) => i).sort(() => Math.random() - .5);
+    rounds++;
+    const r = Math.random();
+    roundType = (rounds % 5 === 0 || r < 0.15) ? 'boss' : (r < 0.32 ? 'many' : 'normal');
+    escapeLeft = Math.random() < 0.35 ? 1 : 0; // たまに1ぴき にげる
+    if (roundType === 'boss') {
+      germs = order.slice(0, 2).map((i, n) => makeGerm(TEETH[i], GERM_COLORS[n]));
+      germs.push(makeGerm({ cx: 200, cy: 394 }, '#b57fc7', 2, 3.2));
+    } else if (roundType === 'many') {
+      germs = order.slice(0, 10).map((i, n) => makeGerm(TEETH[i], GERM_COLORS[n % GERM_COLORS.length], 0.7, 0.6));
+    } else {
+      germs = order.slice(0, 4 + Math.floor(Math.random() * 3)).map((i, n) => makeGerm(TEETH[i], GERM_COLORS[n % GERM_COLORS.length]));
+    }
+    if (roundType === 'boss' && window.BabyToys) setTimeout(() => BabyToys.say('おおきな ばいきん！', { pitch: 1.2 }), 400);
+  }
+  let rounds = 0, roundType = 'normal', escapeLeft = 0;
+
+  // ばいきんが となりの歯に ぴょんと にげる（ラウンドに1回まで）
+  function escape(g) {
+    const free = TEETH.filter(t => !germs.some(o => o.hp > 0 && o !== g && Math.hypot(o.x - t.cx, o.y - t.cy) < 10));
+    const dist = t => Math.hypot(t.cx - g.x, t.cy - g.y);
+    const t = free.filter(t => dist(t) > 10).sort((a, b) => dist(a) - dist(b))[0];
+    if (!t) return;
+    escapeLeft--;
+    g.node.remove();
+    const n = makeGerm(t, g.color, g.k, g.hpMax);
+    n.hp = 0.6;
+    Object.assign(g, n);
+    g.node.animate([{ transform: 'translateY(-40px) scale(.4)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+      { duration: 400, easing: 'cubic-bezier(.3,1.6,.5,1)' });
+    if (window.BabyToys) { BabyToys.sfx('boing'); BabyToys.say('にげた！', { pitch: 1.6 }); }
+  }
+
+  // かおを こちょこちょ（口のそとをタップ）すると わらう
+  let giggleTimer = null;
+  function giggle() {
+    if (finished) return;
+    drawEyes(true);
+    const f = $('face');
+    f.classList.remove('giggle'); void f.getBBox(); f.classList.add('giggle');
+    buzz([20, 40, 20, 40, 20]);
+    if (BT) { BT.sfx('boing'); BT.say('くすぐったい！', { pitch: 1.6 }); }
+    clearTimeout(giggleTimer);
+    giggleTimer = setTimeout(() => { f.classList.remove('giggle'); if (!finished) drawEyes(false); }, 900);
+  }
+  function isTickle(p) {
+    const inHead = Math.hypot(p.x - 200, p.y - 320) < 165 || p.y < 240;
+    const inMouth = p.x > 95 && p.x < 305 && p.y > 300 && p.y < 485;
+    return inHead && !inMouth && p.y > 60;
   }
 
   // ---- effects ----
@@ -228,6 +283,9 @@
     if (now - lastFoam < 35) return;
     lastFoam = now;
     if (x < 105 || x > 295 || y < 300 || y > 480) return;
+    foamFree(x, y);
+  }
+  function foamFree(x, y) {
     const r = 5 + Math.random() * 9;
     const b = el('circle', { cx: 0, cy: 0, r, fill: '#fbf4e6', stroke: '#cfe5f0', 'stroke-width': 1.5, opacity: .95 }, $('foam'));
     const dx = (Math.random() - .5) * 20;
@@ -243,14 +301,24 @@
     drawEyes(true);
     $('face').classList.add('happy');
     buzz([80, 60, 80, 60, 200]);
-    if (BT) { BT.sfx('fanfare'); setTimeout(() => BT.say('ぴかぴか！', { pitch: 1.5 }), 500); }
+    if (BT) { BT.sfx('fanfare'); setTimeout(() => BT.say(roundType === 'boss' ? 'やっつけた！ ぴかぴか！' : 'ぴかぴか！', { pitch: 1.5 }), 500); }
+    // おいわいも 毎回ちがう：きらきら／あわあわ／くるりん
+    const style = ['sparkle', 'bubbles', 'spin'][Math.floor(Math.random() * 3)];
+    if (style === 'spin') $('face').classList.add('spin');
     let k = 0;
     const iv = setInterval(() => {
-      sparkle(60 + Math.random() * 280, 120 + Math.random() * 380, 10, ['#e2c974', '#eba3b6', '#a4cee7', '#add086']);
+      if (style === 'bubbles') {
+        for (let b = 0; b < 4; b++) { lastFoam = 0; foamFree(40 + Math.random() * 320, 200 + Math.random() * 320); }
+      } else {
+        sparkle(60 + Math.random() * 280, 120 + Math.random() * 380, 10, ['#e2c974', '#eba3b6', '#a4cee7', '#add086']);
+      }
       if (++k > 8) clearInterval(iv);
     }, 180);
     setTimeout(() => {
-      charIndex = (charIndex + 1) % CHARS.length;
+      $('face').classList.remove('spin');
+      let n = charIndex;
+      while (n === charIndex) n = Math.floor(Math.random() * CHARS.length);
+      charIndex = n;
       newRound();
     }, 3800);
   }
@@ -273,12 +341,15 @@
     foam(p.x, p.y);
     if (finished) return;
     let hit = false;
+    const now0 = performance.now();
     for (const g of germs) {
+      if (g.lastSay == null) g.lastSay = 0;
       if (g.hp <= 0) continue;
       const d = Math.hypot(p.x - g.x, p.y - g.y);
-      if (d > 48) continue;
+      if (d > 48 * Math.max(1, g.k)) continue;
       hit = true;
-      g.hp -= tap ? 0.18 : 0.004 + Math.min(moved, 40) * 0.011;
+      g.hp -= (tap ? 0.18 : 0.004 + Math.min(moved, 40) * 0.011) / g.hpMax;
+      if (escapeLeft > 0 && g.hp < 0.45 && g.hp > 0 && g.k <= 1 && Math.random() < 0.5) { escape(g); continue; }
       if (g.hp <= 0) {
         g.node.remove();
         sparkle(g.x, g.y);
@@ -288,6 +359,7 @@
       } else {
         g.node.setAttribute('opacity', (0.25 + g.hp * 0.75).toFixed(2));
         g.node.style.scale = (0.55 + g.hp * 0.45).toFixed(2);
+        if (g.k > 1 && now0 - g.lastSay > 2500 && BT) { g.lastSay = now0; BT.sfx('tap'); }
       }
     }
     const now = performance.now();
@@ -304,6 +376,7 @@
     const p = toSvg(e);
     last = p;
     placeBrush(p.x, p.y, -20);
+    if (isTickle(p)) giggle();
     scrub(p, 0, true);
   });
   svg.addEventListener('pointermove', e => {
