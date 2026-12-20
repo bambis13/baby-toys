@@ -123,25 +123,26 @@
 <script src="../../shared/common.js"></script>
 <script>
 // The animal's "voice" is shown as big text; feedback is motion, sparkles and vibration.
-// With the shared sound setting on (top page), the name and cry are also read aloud.
+// With the shared sound setting on (top page), the name and cry are read aloud, then the real cry plays
+// (shared/sounds/<snd>.mp3, free recordings; snd: null = no recording, a small synth sound instead).
 const BT = window.BabyToys;
 
 const ANIMALS = [
-  { e: '🐶', name: 'いぬ',   sound: 'わんわん！',   act: 'wag',     c: '#f1dbbc', vib: [60, 80, 60], pitch: 1.4 },
-  { e: '🐱', name: 'ねこ',   sound: 'にゃーん',     act: 'stretch', c: '#f5d3dc', vib: [150], pitch: 1.7 },
-  { e: '🐘', name: 'ぞう',   sound: 'ぱおーん！',   act: 'grow',    c: '#d4def0', vib: [250], pitch: 0.6 },
-  { e: '🐸', name: 'かえる', sound: 'けろけろ',     act: 'jump',    c: '#d6eacc', vib: [40, 500, 40], pitch: 1.2 },
-  { e: '🐤', name: 'ひよこ', sound: 'ぴよぴよ',     act: 'hop',     c: '#eee5b1', vib: [25, 280, 25, 280, 25, 280, 25], pitch: 2 },
-  { e: '🐟', name: 'さかな', sound: 'すいすい',     act: 'swim',    c: '#cbe5e6', vib: [30], pitch: 1.3 },
-  { e: '🐷', name: 'ぶた',   sound: 'ぶーぶー',     act: 'wag',     c: '#f5d3dc', vib: [80, 60, 80], pitch: 1.0 },
-  { e: '🐮', name: 'うし',   sound: 'もー',         act: 'grow',    c: '#e9e4d8', vib: [300], pitch: 0.7 },
-  { e: '🦁', name: 'らいおん', sound: 'がおー！',   act: 'grow',    c: '#f1dbbc', vib: [200, 50, 200], pitch: 0.6 },
-  { e: '🐑', name: 'ひつじ', sound: 'めえー',       act: 'stretch', c: '#e8e8df', vib: [60, 40, 60, 40, 60], pitch: 1.4 },
-  { e: '🐵', name: 'さる',   sound: 'うっきっき',   act: 'hop',     c: '#eadcc8', vib: [30, 60, 30, 60, 30], pitch: 1.7 },
-  { e: '🐧', name: 'ぺんぎん', sound: 'ぺたぺた',   act: 'wag',     c: '#d4def0', vib: [40, 120, 40], pitch: 1.4 },
-  { e: '🐰', name: 'うさぎ', sound: 'ぴょんぴょん', act: 'jump',    c: '#f5e1e6', vib: [30, 300, 30], pitch: 1.7 },
-  { e: '🐔', name: 'にわとり', sound: 'こけこっこー', act: 'stretch', c: '#f3e2c6', vib: [40, 60, 40, 60, 160], pitch: 1.5 },
-  { e: '🐻', name: 'くま',   sound: 'のっしのっし', act: 'grow',    c: '#e6d3bf', vib: [200, 150, 200], pitch: 0.8 },
+  { e: '🐶', name: 'いぬ',   sound: 'わんわん！',   act: 'wag',     c: '#f1dbbc', vib: [60, 80, 60], snd: 'dog', pitch: 1.4 },
+  { e: '🐱', name: 'ねこ',   sound: 'にゃーん',     act: 'stretch', c: '#f5d3dc', vib: [150], snd: 'cat', pitch: 1.7 },
+  { e: '🐘', name: 'ぞう',   sound: 'ぱおーん！',   act: 'grow',    c: '#d4def0', vib: [250], snd: 'elephant', pitch: 0.6 },
+  { e: '🐸', name: 'かえる', sound: 'けろけろ',     act: 'jump',    c: '#d6eacc', vib: [40, 500, 40], snd: 'frog', pitch: 1.2 },
+  { e: '🐤', name: 'ひよこ', sound: 'ぴよぴよ',     act: 'hop',     c: '#eee5b1', vib: [25, 280, 25, 280, 25, 280, 25], snd: 'chick', pitch: 2 },
+  { e: '🐟', name: 'さかな', sound: 'すいすい',     act: 'swim',    c: '#cbe5e6', vib: [30], snd: 'fish', pitch: 1.3 },
+  { e: '🐷', name: 'ぶた',   sound: 'ぶーぶー',     act: 'wag',     c: '#f5d3dc', vib: [80, 60, 80], snd: 'pig', pitch: 1.0 },
+  { e: '🐮', name: 'うし',   sound: 'もー',         act: 'grow',    c: '#e9e4d8', vib: [300], snd: 'cow', pitch: 0.7 },
+  { e: '🦁', name: 'らいおん', sound: 'がおー！',   act: 'grow',    c: '#f1dbbc', vib: [200, 50, 200], snd: 'lion', pitch: 0.6 },
+  { e: '🐑', name: 'ひつじ', sound: 'めえー',       act: 'stretch', c: '#e8e8df', vib: [60, 40, 60, 40, 60], snd: 'sheep', pitch: 1.4 },
+  { e: '🐵', name: 'さる',   sound: 'うっきっき',   act: 'hop',     c: '#eadcc8', vib: [30, 60, 30, 60, 30], snd: 'monkey', pitch: 1.7 },
+  { e: '🐧', name: 'ぺんぎん', sound: 'ぺたぺた',   act: 'wag',     c: '#d4def0', vib: [40, 120, 40], snd: 'penguin', pitch: 1.4 },
+  { e: '🐰', name: 'うさぎ', sound: 'ぴょんぴょん', act: 'jump',    c: '#f5e1e6', vib: [30, 300, 30], snd: null, pitch: 1.7 },
+  { e: '🐔', name: 'にわとり', sound: 'こけこっこー', act: 'stretch', c: '#f3e2c6', vib: [40, 60, 40, 60, 160], snd: 'rooster', pitch: 1.5 },
+  { e: '🐻', name: 'くま',   sound: 'のっしのっし', act: 'grow',    c: '#e6d3bf', vib: [200, 150, 200], snd: 'bear', pitch: 0.8 },
 ];
 const ALL_ACTS = ['wag', 'stretch', 'grow', 'jump', 'hop', 'swim', 'spin'];
 const ON_GRID = 6;
@@ -233,10 +234,28 @@ function friends() {
   vibrate([30, 50, 30, 50, 30, 50, 30]);
 }
 
+// こえ：はじめは「いぬ、わんわん！」と読み上げてから本物の鳴き声。もう一度タップすると鳴き声だけ。
+let cryToken = 0;
+function realCry(a) {
+  if (a.snd) BT.play(a.snd, { fallback: () => BT.sfx('boing') });
+  else BT.sfx('boing');
+}
+function cry(a, withName) {
+  const token = ++cryToken;
+  if (!withName) { realCry(a); return; }
+  BT.sfx('pop');
+  let done = false;
+  const next = () => { if (done || token !== cryToken || current === null) return; done = true; realCry(a); };
+  const text = a.name + '、 ' + a.sound;
+  BT.say(text, { pitch: a.pitch, onend: () => setTimeout(next, 150) });
+  // 読み上げの終わりが分からない端末・声がない端末でも鳴くように
+  setTimeout(next, BT.soundOn() && window.speechSynthesis ? 600 + text.length * 230 : 300);
+}
+
 let quickTaps = 0, lastTap = 0;
 function act(x, y, n, withName) {
   const a = ANIMALS[current];
-  if (BT) { BT.sfx('pop'); BT.say((withName ? a.name + '、 ' : '') + a.sound, { pitch: a.pitch }); }
+  if (BT) cry(a, withName);
   // たまに、いつもと ちがう うごきをする
   const move = (!withName && Math.random() < 0.3) ? ALL_ACTS[Math.floor(Math.random() * ALL_ACTS.length)] : a.act;
   animalEl.className = '';
@@ -246,7 +265,7 @@ function act(x, y, n, withName) {
   vibrate(a.vib);
   sparkle(x, y, n);
   clearTimeout(closeTimer);
-  closeTimer = setTimeout(close, 3500);
+  closeTimer = setTimeout(close, withName ? 5500 : 4000);
 }
 
 function open(i, x, y) {
@@ -302,6 +321,9 @@ document.getElementById('back').addEventListener('click', e => {
 
 if (window.BabyToys) {
   BabyToys.babyProof();
+  // 最初のタップですぐ鳴くように、鳴き声を先に読み込んでおく
+  const warm = () => { BT.preload(ANIMALS.filter(a => a.snd).map(a => a.snd)); document.removeEventListener('pointerdown', warm, true); };
+  document.addEventListener('pointerdown', warm, true);
   BabyToys.registerSW('../../sw.js');
 } else {
   document.addEventListener('contextmenu', e => e.preventDefault());

@@ -220,20 +220,25 @@
         <rect x="38" y="110" width="34" height="24" rx="4" fill="#a7825f"/></svg>` }; },
   };
   const RARE = { sky: ['rocket', 'balloon'], rail: ['shinkansen'], road: ['ambulance', 'police'] };
+  // おと：本物の走行音（shared/sounds/*.mp3）。読み込めないときだけ合成音（sfx）
   const VOICE = {
-    car:   { sfx: 'horn',    say: 'ぶっぶー' },
-    bus:   { sfx: 'horn',    say: 'ばす、 ぶーぶー' },
-    fire:  { sfx: 'siren',   say: 'しょうぼうしゃ、 うーうー' },
-    train: { sfx: 'whistle', say: 'でんしゃ、 がたんごとん' },
-    steam: { sfx: 'whistle', say: 'しゅっしゅっぽっぽ' },
-    plane: { sfx: 'zoom',    say: 'ひこうき、 ぶーん' },
-    ambulance: { sfx: 'siren', say: 'きゅうきゅうしゃ、 ぴーぽーぴーぽー' },
-    police: { sfx: 'siren',  say: 'ぱとかー、 うーうー' },
-    shinkansen: { sfx: 'zoom', say: 'しんかんせん、 びゅーん！' },
-    rocket: { sfx: 'zoom',   say: 'ろけっと、 はっしゃ！' },
-    balloon: { sfx: 'chime', say: 'ききゅう、 ふわふわ' },
-    heli:  { sfx: 'zoom',    say: 'へりこぷたー、 ばたばた' },
+    car:   { snd: 'car',   sfx: 'horn' },
+    bus:   { snd: 'bus',   sfx: 'horn' },
+    fire:  { snd: 'fire',  sfx: 'siren' },
+    train: { snd: 'train', sfx: 'whistle' },
+    steam: { snd: 'steam', sfx: 'whistle' },
+    plane: { snd: 'plane', sfx: 'zoom' },
+    ambulance: { snd: 'ambulance', sfx: 'siren' },
+    police: { snd: 'police', sfx: 'siren' },
+    shinkansen: { snd: 'shinkansen', sfx: 'zoom' },
+    rocket: { snd: 'rocket', sfx: 'zoom' },
+    balloon: { snd: 'balloon', sfx: 'chime' },
+    heli:  { snd: 'heli',  sfx: 'zoom' },
   };
+  function vroom(kind) {
+    const v = VOICE[kind];
+    BT.play(v.snd, { fallback: () => BT.sfx(v.sfx) });
+  }
   const byLane = { sky: ['plane', 'plane', 'heli'], rail: ['train', 'train', 'steam'], road: ['car', 'car', 'bus', 'fire'] };
 
   // ---- ぶるっ（振動。対応端末のみ）と おと（トップ画面で「おと あり」のときだけ）----
@@ -243,7 +248,12 @@
     if (BT) return BT.vibrate(p);
     try { navigator.vibrate && navigator.vibrate(p); } catch (_) {}
   };
-  if (BT) { BT.babyProof(); BT.registerSW('../../sw.js'); window.__wantAwake = true; }
+  if (BT) {
+    BT.babyProof(); BT.registerSW('../../sw.js'); window.__wantAwake = true;
+    // 最初のタップですぐ鳴るように、音を先に読み込んでおく
+    const warm = () => { BT.preload(Object.values(VOICE).map(v => v.snd)); window.removeEventListener('pointerdown', warm, true); };
+    window.addEventListener('pointerdown', warm, true);
+  }
 
   // ---- タップ演出 ----
   function ring(x, y) {
@@ -339,14 +349,14 @@
 
     anim.onfinish = () => { el.remove(); live--; if (smokeTimer) clearInterval(smokeTimer); };
     buzz(lane === 'rail' ? [40, 60, 40] : 30);
-    if (BT && !opts.quiet) { BT.sfx(VOICE[kind].sfx); BT.say(VOICE[kind].say, { pitch: 1.3 }); }
+    if (BT && !opts.quiet) vroom(kind);
   }
 
   // パレード：同じレーンにつぎつぎ走ってくる（2本指タップ、またはたまに）
   function parade(x, y) {
     const lane = laneFor(y);
     const list = [pick(RARE[lane])].concat(byLane[lane].slice(0, 3));
-    if (BT) { BT.sfx('fanfare'); BT.say('ぱれーど だよ！', { pitch: 1.4 }); }
+    if (BT) { BT.sfx('fanfare'); setTimeout(() => vroom(list[0]), 500); }
     buzz([30, 40, 30, 40, 30]);
     list.forEach((kind, i) => setTimeout(() => launch(x, y, { kind, parade: true, quiet: true }), i * 450));
   }

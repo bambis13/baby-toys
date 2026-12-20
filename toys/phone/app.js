@@ -63,9 +63,8 @@
   let jaVoices = [];
   function loadVoices() {
     if (!synth) return;
-    jaVoices = synth.getVoices().filter((v) => /^ja/i.test(v.lang));
-    // 端末内の声（オフラインで使える）を先に
-    jaVoices.sort((a, b) => (b.localService - a.localService));
+    // いちばん自然に聞こえる声が先頭（shared/common.js で並べる）
+    jaVoices = BT.jaVoices();
     renderVoiceOptions();
   }
   if (synth) {
@@ -73,7 +72,7 @@
     synth.addEventListener && synth.addEventListener('voiceschanged', loadVoices);
   }
   function pickVoice() {
-    return jaVoices.find((v) => v.voiceURI === S.voiceURI) || jaVoices[0] || null;
+    return (S.voiceChoice && jaVoices.find((v) => v.voiceURI === S.voiceChoice)) || jaVoices[0] || null;
   }
   let unlocked = false;
   function unlock() {
@@ -91,7 +90,7 @@
   function estimate(text, rate) { return Math.max(1100, text.length * 190 / (rate || 1)); }
 
   function speak(text, caller, token) {
-    const rate = (caller.rate || 1) * 0.95;
+    const rate = BT.naturalRate(caller.rate || 1);
     const voice = pickVoice();
     if (!S.sound || !synth || !voice) {
       // 音なし：話しているつもりの時間だけ待つ
@@ -100,9 +99,9 @@
     return new Promise((resolve) => {
       let done = false;
       const finish = () => { if (!done) { done = true; clearTimeout(fallback); resolve(); } };
-      const u = new SpeechSynthesisUtterance(text);
+      const u = new SpeechSynthesisUtterance(BT.readable(text));
       u.lang = 'ja-JP'; u.voice = voice;
-      u.pitch = Math.min(2, caller.pitch || 1); u.rate = rate; u.volume = S.volume;
+      u.pitch = BT.naturalPitch(caller.pitch || 1); u.rate = rate; u.volume = S.volume;
       u.onend = finish; u.onerror = finish;
       const fallback = setTimeout(finish, text.length * 450 + 3000);
       token.cancelers.push(finish);
@@ -290,16 +289,19 @@
   function renderVoiceOptions() {
     const sel = $('setVoice');
     sel.innerHTML = '';
+    const auto = document.createElement('option');
+    auto.value = '';
+    auto.textContent = 'おまかせ（いちばん しぜんな こえ' + (jaVoices[0] ? '：' + jaVoices[0].name : '') + '）';
+    sel.appendChild(auto);
     jaVoices.forEach((v) => {
       const o = document.createElement('option');
       o.value = v.voiceURI;
       o.textContent = v.name + (v.localService ? '' : '（ネット必要）');
       sel.appendChild(o);
     });
-    const v = pickVoice();
-    if (v) sel.value = v.voiceURI;
+    sel.value = (S.voiceChoice && jaVoices.some((v) => v.voiceURI === S.voiceChoice)) ? S.voiceChoice : '';
     $('voiceHint').textContent = jaVoices.length
-      ? '「ネット必要」と出ていない声ならオフラインでも話せます。'
+      ? '「ネット必要」と出ていない声ならオフラインでも話せます。iPhoneは「設定 > アクセシビリティ > 読み上げコンテンツ > 声 > 日本語」で Kyoko（拡張）や O-Ren（プレミアム）などを追加すると、ずっと自然になります。'
       : '日本語の声が見つかりません。こえなしで、絵とバイブだけで遊べます。端末の設定で日本語の読み上げ音声を追加すると話すようになります。';
   }
   function fillForm() {
@@ -318,7 +320,7 @@
     S.ringtone = $('setRingtone').checked;
     S.vibrate = $('setVibrate').checked;
     S.autoCall = $('setAutoCall').checked;
-    S.voiceURI = $('setVoice').value || '';
+    S.voiceChoice = $('setVoice').value || '';
     BT.save(S);
   }
   $('openSettings').addEventListener('click', () => {
