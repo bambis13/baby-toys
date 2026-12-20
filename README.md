@@ -16,6 +16,9 @@
   - `vibrate(pattern)`、`keepAwake(on)`、`registerSW("../../sw.js")`
 - 共通CSSはなし（各おもちゃで持つ）。マニフェストはルートの `manifest.webmanifest` を `../../manifest.webmanifest` で参照。
 
+## 公開
+main にマージすると GitHub Actions（`.github/workflows/publish.yml`）が gh-pages ブランチへ反映し、https://bambis13.github.io/baby-toys/ が更新されます。
+
 ## ローカルで動かす
 ```
 python3 -m http.server 8000
