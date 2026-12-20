@@ -331,6 +331,7 @@ function open(id, at) {
   bookEl.innerHTML = ''; dots.innerHTML = '';
   specs = [{ text: book.title, svg: book.cover, cover: true, bg: book.coverBg, tap: s => anim(s.querySelector('.ch'), 'bounce', 900), sfx: 'chime' },
     ...book.pages, { end: true, text: 'おしまい', svg: book.endSvg || book.cover, bg: book.coverBg }];
+  specs.forEach(p => { p._n = 0; });
   pages = specs.map((p, i) => {
     const el = document.createElement('section');
     el.className = 'page hidden' + (p.dark ? ' dark' : '') + (p.cover ? ' cover' : '') + (p.end ? ' end' : '') + ' ' + (book.paper || '');
