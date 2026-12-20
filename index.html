@@ -32,7 +32,8 @@
     .toy:nth-child(3) { --paint: var(--paint-blue); }   .toy:nth-child(4) { --paint: var(--paint-teal); }
     .toy:nth-child(5) { --paint: var(--paint-orange); } .toy:nth-child(6) { --paint: var(--paint-green); }
     .ic .d { fill: rgba(74,58,44,.72); } .ic .c { fill: var(--cream); } .ic .s { fill: rgba(255,255,255,.55); } .ic .h { fill: #efc8a4; } .ic .b rect { fill: #a9c6de; }
-    .upd { position: fixed; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 8px); font: inherit; font-size: 11px;
+    .foot { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .upd { white-space: nowrap; font: inherit; font-size: 11px;
       color: var(--walnut); opacity: .6; background: none; border: 1px solid var(--birch-dark); border-radius: 999px; padding: 6px 10px; }
     .snd { display: flex; align-items: center; gap: 10px; font: inherit; font-size: 17px; font-weight: 800; color: var(--ink);
       background: var(--cream); border: 2px solid var(--birch-dark); border-radius: 999px; padding: 8px 18px 8px 8px; }
@@ -41,7 +42,39 @@
       background: #fff; box-shadow: 0 1px 2px rgba(58,42,28,.3); transition: transform .2s; }
     .snd[aria-pressed="true"] .sw { background: var(--paint-green); }
     .snd[aria-pressed="true"] .sw::after { transform: translateX(22px); }
+    /* おとな用：長押しで中身が左から満ちていく */
+    .snd { position: relative; } .snd, .upd { overflow: hidden; touch-action: none; }
+    .snd::before, .upd::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: rgba(122,163,108,.35); transform-origin: left; transform: scaleX(var(--bt-p, 0)); }
+    .snd > *, .upd > * { position: relative; }
+    .snd-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .hint { font-size: 12px; color: var(--walnut); opacity: .75; margin: 0; transition: opacity .2s, transform .2s; }
+    .hint.nudge { opacity: 1; transform: scale(1.12); }
+    .snd.wiggle { animation: wiggle .35s; }
+    @keyframes wiggle { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
     .note { font-size: 12px; color: var(--walnut); opacity: .75; text-align: center; margin: 0; }
+    @media (max-width: 360px) { .toys { grid-template-columns: repeat(2, 1fr); column-gap: 10px; } main { padding-left: 12px; padding-right: 12px; } }
+    /* 小さい画面（iPhone SE など）でも1画面に収める */
+    @media (max-height: 740px) {
+      main { gap: 12px; }
+      .toys { gap: 12px 14px; }
+      .toy { padding: 10px 0 9px; gap: 4px; border-radius: 24px; }
+      .toy .ic { width: 56px; height: 56px; }
+      .toy .nm { font-size: 17px; }
+      .snd { padding: 5px 16px 5px 6px; }
+      .foot { gap: 6px; }
+      .note { font-size: 11px; }
+    }
+    @media (max-height: 600px) {
+      main { gap: 8px; }
+      h1 { font-size: 20px; }
+      .toys { gap: 8px 10px; grid-template-columns: repeat(2, 1fr); }
+      .toy { padding: 6px 0; gap: 2px; border-radius: 18px; }
+      .toy .ic { width: 42px; height: 42px; }
+      .toy .nm { font-size: 14px; }
+      .toy:nth-child(2) .nm { font-size: 13px; }
+      .foot { flex-direction: column; gap: 4px; }
+    }
   </style>
 </head>
 <body class="wood">
@@ -55,9 +88,14 @@
       <a class="toy block" href="toys/ehon/"><svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><path class="c" d="M32 16C25 11 15 10 7 12v36c8-2 18-1 25 4z"/><path class="c" d="M32 16c7-5 17-6 25-4v36c-8-2-18-1-25 4z" opacity=".85"/><circle class="d" cx="19" cy="28" r="4.5"/><path class="d" d="M40 34l5-8 6 10z"/><rect class="d" x="31" y="16" width="2" height="36" opacity=".35"/></svg><span class="nm">えほん</span></a>
       <a class="toy block" href="toys/animals/"><svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><circle class="c" cx="32" cy="34" r="20"/><ellipse class="d" cx="13" cy="28" rx="7" ry="13" transform="rotate(15 13 28)"/><ellipse class="d" cx="51" cy="28" rx="7" ry="13" transform="rotate(-15 51 28)"/><circle class="d" cx="25" cy="31" r="2.6"/><circle class="d" cx="39" cy="31" r="2.6"/><ellipse class="d" cx="32" cy="40" rx="4.5" ry="3.2"/><circle class="s" cx="21" cy="39" r="3"/><circle class="s" cx="43" cy="39" r="3"/></svg><span class="nm">どうぶつ</span></a>
     </div>
-    <button class="snd" id="snd" type="button" aria-pressed="true"><span class="sw"></span><span id="sndLabel">おと あり</span></button>
-    <p class="note">ホーム画面に追加すると、オフラインでも遊べます</p>
-    <button class="upd" id="upd" type="button">アップデート <span id="ver"></span></button>
+    <div class="snd-wrap">
+      <button class="snd" id="snd" type="button" aria-pressed="true"><span class="sw"></span><span id="sndLabel">おと あり</span></button>
+      <p class="hint" id="sndHint">おとなの人は ながおしで きりかえ</p>
+    </div>
+    <div class="foot">
+      <p class="note">ホーム画面に追加すると、オフラインでも遊べます</p>
+      <button class="upd" id="upd" type="button">アップデート <span id="ver"></span></button>
+    </div>
   </main>
   <script src="shared/common.js"></script>
   <script>
@@ -70,17 +108,26 @@
       snd.setAttribute('aria-pressed', on);
       document.getElementById('sndLabel').textContent = on ? 'おと あり' : 'おと なし';
     };
-    snd.addEventListener('click', () => {
+    // 子どもがさわっても変わらないよう、長押し（約1.2秒）でだけ切り替える
+    const hint = document.getElementById('sndHint');
+    let nudgeT = null;
+    BabyToys.holdButton(snd, () => {
       BabyToys.setSound(!BabyToys.soundOn());
       showSnd();
+      BabyToys.vibrate(30);
       BabyToys.sfx('pop');
-    });
+    }, { onTap: () => {
+      snd.classList.remove('wiggle'); void snd.offsetWidth; snd.classList.add('wiggle');
+      hint.classList.add('nudge'); clearTimeout(nudgeT);
+      nudgeT = setTimeout(() => hint.classList.remove('nudge'), 900);
+    } });
     showSnd();
     const ver = document.getElementById('ver');
     const showVer = () => BabyToys.version().then((v) => { ver.textContent = v ? '（' + v + '）' : ''; });
     navigator.serviceWorker && navigator.serviceWorker.ready.then(showVer);
     const btn = document.getElementById('upd');
-    btn.addEventListener('click', async () => {
+    // アップデートもページが読み込み直されるので、長押しでだけ動かす
+    BabyToys.holdButton(btn, async () => {
       if (btn.disabled) return;
       btn.disabled = true;
       btn.textContent = 'こうしんちゅう…';
