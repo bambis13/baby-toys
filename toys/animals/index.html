@@ -113,16 +113,17 @@
 
 <script src="../../shared/common.js"></script>
 <script>
-// No audio anywhere: this toy is meant for planes and quiet places.
 // The animal's "voice" is shown as big text; feedback is motion, sparkles and vibration.
+// With the shared sound setting on (top page), the name and cry are also read aloud.
+const BT = window.BabyToys;
 
 const ANIMALS = [
-  { e: '🐶', name: 'いぬ',   sound: 'わんわん！',   act: 'wag',     c: '#f1dbbc', vib: [60, 80, 60] },
-  { e: '🐱', name: 'ねこ',   sound: 'にゃーん',     act: 'stretch', c: '#f5d3dc', vib: [150] },
-  { e: '🐘', name: 'ぞう',   sound: 'ぱおーん！',   act: 'grow',    c: '#d4def0', vib: [250] },
-  { e: '🐸', name: 'かえる', sound: 'けろけろ',     act: 'jump',    c: '#d6eacc', vib: [40, 500, 40] },
-  { e: '🐤', name: 'ひよこ', sound: 'ぴよぴよ',     act: 'hop',     c: '#eee5b1', vib: [25, 280, 25, 280, 25, 280, 25] },
-  { e: '🐟', name: 'さかな', sound: 'すいすい〜',   act: 'swim',    c: '#cbe5e6', vib: [30] },
+  { e: '🐶', name: 'いぬ',   sound: 'わんわん！',   act: 'wag',     c: '#f1dbbc', vib: [60, 80, 60], pitch: 1.4 },
+  { e: '🐱', name: 'ねこ',   sound: 'にゃーん',     act: 'stretch', c: '#f5d3dc', vib: [150], pitch: 1.7 },
+  { e: '🐘', name: 'ぞう',   sound: 'ぱおーん！',   act: 'grow',    c: '#d4def0', vib: [250], pitch: 0.6 },
+  { e: '🐸', name: 'かえる', sound: 'けろけろ',     act: 'jump',    c: '#d6eacc', vib: [40, 500, 40], pitch: 1.2 },
+  { e: '🐤', name: 'ひよこ', sound: 'ぴよぴよ',     act: 'hop',     c: '#eee5b1', vib: [25, 280, 25, 280, 25, 280, 25], pitch: 2 },
+  { e: '🐟', name: 'さかな', sound: 'すいすい',     act: 'swim',    c: '#cbe5e6', vib: [30], pitch: 1.3 },
 ];
 const SPARKS = ['⭐', '✨', '💖', '🌟', '🎈'];
 
@@ -173,8 +174,9 @@ function restart(el, cls) {
   el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
 }
 
-function act(x, y, n) {
+function act(x, y, n, withName) {
   const a = ANIMALS[current];
+  if (BT) { BT.sfx('pop'); BT.say((withName ? a.name + '、 ' : '') + a.sound, { pitch: a.pitch }); }
   animalEl.className = '';
   void animalEl.offsetWidth;
   animalEl.className = 'act-' + a.act;
@@ -195,13 +197,14 @@ function open(i, x, y) {
   restart(nameEl, 'pop');
   big.classList.add('show');
   openedAt = Date.now();
-  setTimeout(() => { if (current === i) act(x, y, 10); }, 250);
+  setTimeout(() => { if (current === i) act(x, y, 10, true); }, 250);
 }
 
 function close() {
   big.classList.remove('show');
   current = null;
   vibrate(15);
+  if (BT) BT.hush();
 }
 
 document.addEventListener('pointerdown', e => {

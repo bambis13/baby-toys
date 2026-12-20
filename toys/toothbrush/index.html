@@ -93,10 +93,10 @@
     if (parent) parent.appendChild(e);
     return e;
   };
-  const canVibrate = 'vibrate' in navigator;
-  const buzz = p => { if (canVibrate) try { navigator.vibrate(p); } catch (e) {} };
+  const BT = window.BabyToys;
+  const buzz = p => { if (BT) return BT.vibrate(p); try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 
-  // ---- characters (no sound; visuals + vibration only) ----
+  // ---- characters (sound only when the shared setting is on) ----
   const CHARS = [
     { name: 'kuma',   color: '#bd9778', ear: 'round',    inner: '#dabb9f' },
     { name: 'neko',   color: '#dba97b', ear: 'triangle', inner: '#efd0b6' },
@@ -243,6 +243,7 @@
     drawEyes(true);
     $('face').classList.add('happy');
     buzz([80, 60, 80, 60, 200]);
+    if (BT) { BT.sfx('fanfare'); setTimeout(() => BT.say('ぴかぴか！', { pitch: 1.5 }), 500); }
     let k = 0;
     const iv = setInterval(() => {
       sparkle(60 + Math.random() * 280, 120 + Math.random() * 380, 10, ['#e2c974', '#eba3b6', '#a4cee7', '#add086']);
@@ -255,7 +256,7 @@
   }
 
   // ---- input ----
-  let touching = false, last = null, lastBuzz = 0;
+  let touching = false, last = null, lastBuzz = 0, lastBrush = 0;
   const brush = $('brush'), brushInner = $('brushInner');
   function toSvg(e) {
     const p = svg.createSVGPoint();
@@ -283,6 +284,7 @@
         sparkle(g.x, g.y);
         addShine(g.x, g.y);
         buzz(40);
+        if (BT) BT.sfx('sparkle');
       } else {
         g.node.setAttribute('opacity', (0.25 + g.hp * 0.75).toFixed(2));
         g.node.style.scale = (0.55 + g.hp * 0.45).toFixed(2);
@@ -290,6 +292,7 @@
     }
     const now = performance.now();
     if (hit && now - lastBuzz > 140) { buzz(12); lastBuzz = now; }
+    if (moved > 6 && now - lastBrush > 220) { if (BT) BT.sfx('brush'); lastBrush = now; }
     if (germs.every(g => g.hp <= 0)) celebrate();
   }
 
@@ -322,7 +325,6 @@
 
   parkBrush();
   newRound();
-  const BT = window.BabyToys;
   if (BT) { BT.keepAwake(true); BT.registerSW('../../sw.js'); }
 })();
 </script>

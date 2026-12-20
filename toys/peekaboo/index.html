@@ -91,8 +91,8 @@
 
 <script src="../../shared/common.js"></script>
 <script>
-// No audio anywhere: this toy is meant for planes and quiet places.
 // Feedback is visual (animation, color, sparkles) plus vibration where supported.
+// With the shared sound setting on (top page), it also says "いないいない… ばあ！".
 
 const CHARACTERS = [
   { name: 'くま', hand: '#efd0b6',   bg: '#eedeb1', face: '#bd9778', inner: '#dac0a3', ears: 'round' },
@@ -217,6 +217,7 @@ function reveal(x, y) {
   body.classList.add('revealed');
   word.textContent = 'ばあ！';
   vibrate([40, 60, 120]);
+  if (BT) { BT.sfx('pop'); BT.say('ばあ！', { pitch: 1.6, rate: 1.1 }); }
   sparkle(x, y, 10);
   clearTimeout(hideTimer);
   hideTimer = setTimeout(hide, 2200);
@@ -227,6 +228,7 @@ function hide() {
   body.classList.remove('revealed', 'wiggle');
   word.textContent = 'いないいない…';
   vibrate(20);
+  if (BT) BT.say('いない、いない', { pitch: 1.3, rate: 0.8 });
   // next time, a different friend is behind the hands
   setTimeout(() => {
     if (revealed) return;
@@ -248,6 +250,7 @@ function onTap(e) {
     // tapping again while visible: wiggle and keep showing a bit longer
     body.classList.remove('wiggle'); void body.offsetWidth; body.classList.add('wiggle');
     vibrate(30);
+    if (BT) BT.sfx('boing');
     sparkle(x, y, 5);
     clearTimeout(hideTimer);
     hideTimer = setTimeout(hide, 1800);

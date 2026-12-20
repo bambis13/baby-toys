@@ -185,5 +185,112 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lockNavigation);
   else lockNavigation();
 
-  window.BabyToys = { load, save, DEFAULTS, babyProof, vibrate, keepAwake, registerSW, update, version };
+  // ---------- おと（全おもちゃ共通）----------
+  // トップ画面の「おと あり／なし」（settings.sound）に従う。なしのときは何も鳴らさない。
+  // 音はすべて端末内で作る（音声ファイルなし・オフラインでOK）。
+  function soundOn() { return !!load().sound; }
+  function setSound(on) { const s = load(); s.sound = !!on; save(s); }
+
+  let actx = null;
+  function audio() {
+    if (!actx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) { try { actx = new AC(); } catch (e) { actx = null; } }
+    }
+    if (actx && actx.state === 'suspended') { try { actx.resume(); } catch (e) { /* noop */ } }
+    return actx;
+  }
+  // freq は数値か [開始, 終了]（なめらかに変わる）
+  function tone(freq, start, dur, vol, type) {
+    if (!soundOn()) return;
+    const a = audio(); if (!a) return;
+    const o = a.createOscillator(); const g = a.createGain();
+    const t = a.currentTime + (start || 0);
+    o.type = type || 'sine';
+    if (Array.isArray(freq)) {
+      o.frequency.setValueAtTime(freq[0], t);
+      o.frequency.exponentialRampToValueAtTime(freq[1], t + dur);
+    } else o.frequency.setValueAtTime(freq, t);
+    const v = (vol == null ? 0.25 : vol) * load().volume;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(v, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  // しゃっ・さーっ などの息のような音
+  function noise(start, dur, vol, freq) {
+    if (!soundOn()) return;
+    const a = audio(); if (!a) return;
+    const len = Math.max(1, Math.floor(a.sampleRate * dur));
+    const buf = a.createBuffer(1, len, a.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const src = a.createBufferSource(); src.buffer = buf;
+    const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq || 2500; f.Q.value = 0.8;
+    const g = a.createGain();
+    const t = a.currentTime + (start || 0);
+    const v = (vol == null ? 0.2 : vol) * load().volume;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(v, t + dur * 0.3);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f).connect(g).connect(a.destination);
+    src.start(t); src.stop(t + dur + 0.05);
+  }
+  const SFX = {
+    pop:     () => tone([420, 980], 0, 0.14, 0.3),
+    tap:     () => tone(880, 0, 0.08, 0.15, 'triangle'),
+    boing:   () => { tone([180, 520], 0, 0.18, 0.28); tone([520, 260], 0.16, 0.22, 0.2); },
+    chime:   () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.09, 0.45, 0.16, 'triangle')),
+    sparkle: () => [1568, 2093, 1760, 2349].forEach((f, i) => tone(f, i * 0.06, 0.25, 0.08, 'sine')),
+    fanfare: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * 0.13, i === 5 ? 0.6 : 0.2, 0.2, 'triangle')),
+    swish:   () => noise(0, 0.35, 0.18, 1800),
+    brush:   () => noise(0, 0.12, 0.12, 4000),
+    down:    () => tone([660, 330], 0, 0.25, 0.15, 'triangle'),
+    horn:    () => { tone(392, 0, 0.18, 0.12, 'square'); tone(392, 0.24, 0.3, 0.12, 'square'); },
+    siren:   () => { tone([660, 880], 0, 0.4, 0.1, 'triangle'); tone([880, 660], 0.4, 0.4, 0.1, 'triangle'); },
+    whistle: () => { tone(988, 0, 0.25, 0.12, 'sine'); tone(1175, 0.25, 0.5, 0.12, 'sine'); },
+    zoom:    () => tone([200, 700], 0, 0.6, 0.12, 'sawtooth'),
+  };
+  function sfx(name) { if (soundOn() && SFX[name]) SFX[name](); }
+
+  // 読み上げ（端末の日本語の声）。声がない端末では何もしない。
+  const synth = window.speechSynthesis;
+  function jaVoice() {
+    if (!synth) return null;
+    const vs = synth.getVoices().filter((v) => /^ja/i.test(v.lang));
+    vs.sort((a, b) => (b.localService - a.localService));
+    const uri = load().voiceURI;
+    return vs.find((v) => v.voiceURI === uri) || vs[0] || null;
+  }
+  try { synth && synth.getVoices(); } catch (e) { /* noop */ } // 声の一覧を先に読み込ませておく
+  // opts: { pitch, rate, queue }  queue=false（初期値）なら前の読み上げを止めてから話す
+  function say(text, opts) {
+    opts = opts || {};
+    if (!soundOn() || !synth || !text) return;
+    const voice = jaVoice();
+    try {
+      if (!opts.queue) synth.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ja-JP'; if (voice) u.voice = voice;
+      u.pitch = opts.pitch || 1.2; u.rate = opts.rate || 0.95; u.volume = load().volume;
+      synth.speak(u);
+    } catch (e) { /* noop */ }
+  }
+  function hush() { try { synth && synth.cancel(); } catch (e) { /* noop */ } }
+
+  // iPhoneは「タップの中」で一度音を出さないと鳴らないので、最初のタップで準備する
+  let unlocked = false;
+  function unlock() {
+    if (!soundOn()) return;
+    audio();
+    if (unlocked || !synth) return;
+    unlocked = true;
+    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); } catch (e) { /* noop */ }
+  }
+  ['pointerdown', 'touchend', 'click'].forEach((ev) => document.addEventListener(ev, unlock, true));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') hush(); });
+
+  window.BabyToys = { load, save, DEFAULTS, babyProof, vibrate, keepAwake, registerSW, update, version,
+    soundOn, setSound, tone, noise, sfx, say, hush };
 })();
