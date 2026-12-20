@@ -1,7 +1,7 @@
 // オフライン用キャッシュ。
 // ネットにつながるときは常に最新版を取りにいき（network-first）、つながらないときはキャッシュで動く。
 // おもちゃを追加したら FILES に足して VERSION を上げる（上げ忘れても、開いたページは自動でキャッシュされる）。
-const VERSION = 'v9';
+const VERSION = 'v10';
 const CACHE = 'babytoys-' + VERSION;
 const TIMEOUT_MS = 3000;
 const FILES = [
@@ -10,6 +10,32 @@ const FILES = [
   'manifest.webmanifest',
   'shared/common.js',
   'shared/theme.css',
+  'shared/sounds/ambulance.mp3',
+  'shared/sounds/balloon.mp3',
+  'shared/sounds/bear.mp3',
+  'shared/sounds/bus.mp3',
+  'shared/sounds/car.mp3',
+  'shared/sounds/cat.mp3',
+  'shared/sounds/chick.mp3',
+  'shared/sounds/cow.mp3',
+  'shared/sounds/dog.mp3',
+  'shared/sounds/elephant.mp3',
+  'shared/sounds/fire.mp3',
+  'shared/sounds/fish.mp3',
+  'shared/sounds/frog.mp3',
+  'shared/sounds/heli.mp3',
+  'shared/sounds/lion.mp3',
+  'shared/sounds/monkey.mp3',
+  'shared/sounds/penguin.mp3',
+  'shared/sounds/pig.mp3',
+  'shared/sounds/plane.mp3',
+  'shared/sounds/police.mp3',
+  'shared/sounds/rocket.mp3',
+  'shared/sounds/rooster.mp3',
+  'shared/sounds/sheep.mp3',
+  'shared/sounds/shinkansen.mp3',
+  'shared/sounds/steam.mp3',
+  'shared/sounds/train.mp3',
   'toys/phone/',
   'toys/phone/index.html',
   'toys/phone/style.css',

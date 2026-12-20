@@ -9,7 +9,7 @@
     ringtone: false,    // 着信音（初期値オフ：画面と振動だけで着信）
     vibrate: true,
     autoCall: true,     // 待ち受け画面で放っておくと電話がかかってくる
-    voiceURI: ''
+    voiceChoice: ''     // 読み上げの声（'' = おまかせ：いちばん自然な声）
   };
 
   function load() {
@@ -237,6 +237,59 @@
     src.connect(f).connect(g).connect(a.destination);
     src.start(t); src.stop(t + dur + 0.05);
   }
+  // ---------- 本物の音（録音ファイル）----------
+  // shared/sounds/<名前>.mp3 を Web Audio で鳴らす。読み込めなければ fallback（合成音）を鳴らす。
+  // 一度読んだ音はメモリに置いておく（Service Worker がキャッシュするのでオフラインでも鳴る）。
+  const SOUND_BASE = (function () {
+    try { return new URL('sounds/', document.currentScript.src).href; } catch (e) { return '../../shared/sounds/'; }
+  })();
+  const buffers = {};   // name -> AudioBuffer | Promise
+  function preload(names) {
+    const a = audio(); if (!a) return;
+    (Array.isArray(names) ? names : [names]).forEach((name) => {
+      if (buffers[name]) return;
+      buffers[name] = fetch(SOUND_BASE + name + '.mp3')
+        .then((r) => { if (!r.ok) throw new Error(name); return r.arrayBuffer(); })
+        .then((ab) => new Promise((res, rej) => a.decodeAudioData(ab, res, rej)))
+        .then((buf) => { buffers[name] = buf; return buf; })
+        .catch(() => { delete buffers[name]; return null; });
+    });
+  }
+  // opts: { vol, rate, fallback（読めなかったときの関数）, maxDur }  鳴らした長さ（秒）を返す（不明なら0）
+  let playing = [];
+  function play(name, opts) {
+    opts = opts || {};
+    if (!soundOn()) return 0;
+    const a = audio(); if (!a) return 0;
+    const start = (buf) => {
+      const src = a.createBufferSource(); src.buffer = buf;
+      if (opts.rate) src.playbackRate.value = opts.rate;
+      const g = a.createGain();
+      const v = (opts.vol == null ? 0.9 : opts.vol) * load().volume;
+      const t = a.currentTime;
+      const dur = Math.min(buf.duration / (opts.rate || 1), opts.maxDur || 99);
+      g.gain.setValueAtTime(v, t);
+      g.gain.setValueAtTime(v, t + Math.max(0, dur - 0.25));
+      g.gain.linearRampToValueAtTime(0.0001, t + dur);
+      src.connect(g).connect(a.destination);
+      src.start(t); src.stop(t + dur + 0.05);
+      playing.push(src); src.onended = () => { playing = playing.filter((x) => x !== src); };
+      // 同時に鳴りすぎてうるさくならないように、古いものから止める
+      while (playing.length > 3) { try { playing.shift().stop(); } catch (e) { /* noop */ } }
+      return dur;
+    };
+    const b = buffers[name];
+    if (b && !(b instanceof Promise)) return start(b);
+    if (!b) preload(name);
+    const p = buffers[name];
+    if (p instanceof Promise) {
+      // まだ読み込み中：読めたらすぐ鳴らす。読めなければ合成音
+      p.then((buf) => { if (buf) start(buf); else if (opts.fallback) opts.fallback(); });
+    } else if (opts.fallback) opts.fallback();
+    return 0;
+  }
+  function stopAll() { playing.forEach((s) => { try { s.stop(); } catch (e) { /* noop */ } }); playing = []; }
+
   const SFX = {
     pop:     () => tone([420, 980], 0, 0.14, 0.3),
     tap:     () => tone(880, 0, 0.08, 0.15, 'triangle'),
@@ -255,29 +308,81 @@
   function sfx(name) { if (soundOn() && SFX[name]) SFX[name](); }
 
   // 読み上げ（端末の日本語の声）。声がない端末では何もしない。
+  // ロボットっぽさを減らすために：
+  //  ・端末にある日本語の声から、いちばん自然な声（Premium/Enhanced、Siri、Google、Edgeの Natural など）を選ぶ
+  //  ・声を高くしすぎない（高くするほど機械っぽく聞こえるので、各おもちゃの pitch はゆるめて使う）
+  //  ・ひらがなだけだとアクセントが変になりやすいので、読み上げ用に漢字へ直す（READINGS）
   const synth = window.speechSynthesis;
+  function voiceScore(v) {
+    const n = (v.name || '') + ' ' + (v.voiceURI || '');
+    let s = 0;
+    if (/premium|プレミアム/i.test(n)) s += 60;
+    else if (/enhanced|拡張|高品質/i.test(n)) s += 50;
+    if (/natural|neural|ニューラル/i.test(n)) s += 55; // Edge の「Microsoft Nanami Online (Natural)」など
+    if (/siri/i.test(n)) s += 45;
+    if (/google/i.test(n)) s += 35;                    // Android/Chrome の「Google 日本語」
+    if (/kyoko|o-ren|otoya|hattori|nanami|keita|mayu|aoi/i.test(n)) s += 10;
+    if (/compact|コンパクト|eloquence|espeak/i.test(n)) s -= 40;
+    if (/^ja[-_]jp/i.test(v.lang || '')) s += 5;
+    // ネットが必要な声はオフラインでは話せないので、つながっていないときは後ろへ
+    if (!v.localService && navigator.onLine === false) s -= 200;
+    if (v.localService) s += 2;
+    return s;
+  }
+  function jaVoices() {
+    if (!synth) return [];
+    return synth.getVoices().filter((v) => /^ja/i.test(v.lang))
+      .sort((a, b) => voiceScore(b) - voiceScore(a));
+  }
+  // settings.voiceChoice: '' = おまかせ（いちばん自然な声）、それ以外は voiceURI
   function jaVoice() {
-    if (!synth) return null;
-    const vs = synth.getVoices().filter((v) => /^ja/i.test(v.lang));
-    vs.sort((a, b) => (b.localService - a.localService));
-    const uri = load().voiceURI;
-    return vs.find((v) => v.voiceURI === uri) || vs[0] || null;
+    const vs = jaVoices();
+    const uri = load().voiceChoice;
+    return (uri && vs.find((v) => v.voiceURI === uri)) || vs[0] || null;
+  }
+  // おもちゃごとの pitch（0.6〜2）を、自然に聞こえる幅（だいたい 0.9〜1.25）へ寄せる
+  function naturalPitch(p) {
+    p = p || 1;
+    return Math.max(0.88, Math.min(1.25, 1 + (p - 1) * 0.3));
+  }
+  function naturalRate(r) {
+    r = r || 1;
+    return Math.max(0.8, Math.min(1.1, 0.97 + (r - 1) * 0.5));
+  }
+  // 読み上げ用のよみかえ（表示はそのまま、声だけ自然なアクセントにする）
+  const READINGS = [
+    ['しょうぼうしゃ', '消防車'], ['きゅうきゅうしゃ', '救急車'], ['しんかんせん', '新幹線'],
+    ['ひこうき', '飛行機'], ['でんしゃ', '電車'], ['ききゅう', '気球'], ['へりこぷたー', 'ヘリコプター'],
+    ['ぱとかー', 'パトカー'], ['ろけっと', 'ロケット'], ['ばす', 'バス'], ['くるま', '車'],
+    ['ぱれーど', 'パレード'], ['おともだち', 'お友達'],
+    ['らいおん', 'ライオン'], ['ぺんぎん', 'ペンギン'], ['にわとり', 'ニワトリ'], ['ひよこ', 'ヒヨコ'],
+    ['いぬ', '犬'], ['ねこ', '猫'], ['ぞう', '象'], ['かえる', 'カエル'], ['さかな', '魚'], ['ぶた', '豚'],
+    ['うし', '牛'], ['ひつじ', '羊'], ['さる', '猿'], ['うさぎ', 'ウサギ'], ['くま', '熊']
+  ];
+  // 単語として出てくるとき（前後が文の区切り）だけ直す
+  function readable(text) {
+    let t = String(text);
+    READINGS.forEach(([k, v]) => {
+      t = t.replace(new RegExp('(^|[\\s、。！？!?「」])' + k + '(?=$|[\\s、。！？!?「」]|さん|ちゃん|くん|だよ|です|の|が|は|も)', 'g'), '$1' + v);
+    });
+    return t;
   }
   try { synth && synth.getVoices(); } catch (e) { /* noop */ } // 声の一覧を先に読み込ませておく
-  // opts: { pitch, rate, queue }  queue=false（初期値）なら前の読み上げを止めてから話す
+  // opts: { pitch, rate, queue, onend }  queue=false（初期値）なら前の読み上げを止めてから話す
   function say(text, opts) {
     opts = opts || {};
     if (!soundOn() || !synth || !text) return;
     const voice = jaVoice();
     try {
       if (!opts.queue) synth.cancel();
-      const u = new SpeechSynthesisUtterance(text);
+      const u = new SpeechSynthesisUtterance(readable(text));
       u.lang = 'ja-JP'; if (voice) u.voice = voice;
-      u.pitch = opts.pitch || 1.2; u.rate = opts.rate || 0.95; u.volume = load().volume;
+      u.pitch = naturalPitch(opts.pitch); u.rate = naturalRate(opts.rate); u.volume = load().volume;
+      if (opts.onend) { u.onend = opts.onend; u.onerror = opts.onend; }
       synth.speak(u);
     } catch (e) { /* noop */ }
   }
-  function hush() { try { synth && synth.cancel(); } catch (e) { /* noop */ } }
+  function hush() { try { synth && synth.cancel(); } catch (e) { /* noop */ } stopAll(); }
 
   // iPhoneは「タップの中」で一度音を出さないと鳴らないので、最初のタップで準備する
   let unlocked = false;
@@ -292,5 +397,6 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') hush(); });
 
   window.BabyToys = { load, save, DEFAULTS, babyProof, vibrate, keepAwake, registerSW, update, version,
-    soundOn, setSound, tone, noise, sfx, say, hush };
+    soundOn, setSound, tone, noise, sfx, say, hush,
+    jaVoices, jaVoice, naturalPitch, naturalRate, readable, audio, play, preload };
 })();
