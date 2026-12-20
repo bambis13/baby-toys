@@ -13,6 +13,8 @@ const FILES = [
   'toys/phone/app.js',
   'toys/peekaboo/',
   'toys/peekaboo/index.html',
+  'toys/vehicles/',
+  'toys/vehicles/index.html',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
