@@ -1,5 +1,5 @@
 // オフライン用キャッシュ。ファイルを変えたら VERSION を上げる。
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'babytoys-' + VERSION;
 const FILES = [
   './',
@@ -11,6 +11,8 @@ const FILES = [
   'toys/phone/style.css',
   'toys/phone/content.js',
   'toys/phone/app.js',
+  'toys/vehicles/',
+  'toys/vehicles/index.html',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
