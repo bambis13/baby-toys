@@ -131,20 +131,34 @@
       location.replace(url.href);
     }, true);
 
-    // さらに、戻る履歴に「見えない1ページ」を積んでおき、戻られたら積み直す。
-    // ブラウザはタップ（指を離した瞬間）の中で積んだ履歴しか「戻る」の対象にしないので、
-    // 指を離すたびに、まだタップ中に積んだものが無ければ積む。
-    let activeGuard = false;
+    // さらに、戻る履歴に「見えない1ページ」を積んでおく。
+    // Android/Chromeは「指でタップしている間に積んだ履歴」しか戻るの対象にしないので、
+    // タップのたびに1枚ずつ積み増す（たくさん触るほど、たくさんスワイプしないと抜けない）。
+    let lastPush = 0;
     function push() {
       try { history.pushState({ btGuard: Date.now() }, '', location.href); } catch (e) { /* noop */ }
     }
-    function guardOnTap() {
-      if (activeGuard) return;
-      push(); activeGuard = true;
+    function pushOnTap() {
+      const now = Date.now();
+      if (now - lastPush < 150) return; // 1回のタップで何枚も積まない
+      lastPush = now;
+      push();
     }
-    window.addEventListener('popstate', () => { activeGuard = false; push(); });
-    ['touchend', 'pointerup', 'click', 'keydown'].forEach((ev) => document.addEventListener(ev, guardOnTap, true));
+    window.addEventListener('popstate', push);
+    ['touchend', 'pointerup', 'click', 'keydown'].forEach((ev) => document.addEventListener(ev, pushOnTap, true));
     push();
+
+    // Chrome 120以降：Androidの戻るジェスチャーを直接受け止める
+    if ('CloseWatcher' in window) {
+      const arm = () => {
+        try {
+          const w = new CloseWatcher();
+          w.oncancel = (e) => e.preventDefault();
+          w.onclose = () => setTimeout(arm, 0);
+        } catch (e) { /* noop */ }
+      };
+      arm();
+    }
 
     // 長押しで戻る
     document.querySelectorAll('a[href="../../"], a[href="../"]').forEach((a) => {
