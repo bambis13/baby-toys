@@ -16,7 +16,8 @@
     -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
     font-family: var(--font);
   }
-  #stage { position: fixed; inset: 0; overflow: hidden; }
+  /* common.js が body を touch-action:manipulation にするので、遊ぶ面に直接 none を付ける */
+  #stage { position: fixed; inset: 0; overflow: hidden; touch-action: none; }
   /* 3つのレーン：そら / せんろ / どうろ */
   .lane { position: absolute; left: 0; right: 0; }
   #sky  { top: 0; height: 42%; background: linear-gradient(#8dc1e2, #c5e0ed); }
