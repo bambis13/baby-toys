@@ -41,6 +41,12 @@
       background: #fff; box-shadow: 0 1px 2px rgba(58,42,28,.3); transition: transform .2s; }
     .snd[aria-pressed="true"] .sw { background: var(--paint-green); }
     .snd[aria-pressed="true"] .sw::after { transform: translateX(22px); }
+    /* おとなの操作（おと・アップデート）は長押しでだけ動く。子どもがあちこち触っても変わらない */
+    .hold { position: relative; overflow: hidden; touch-action: none; -webkit-touch-callout: none; }
+    .hold::before { content: ""; position: absolute; inset: 0; background: rgba(110,156,104,.28); transform-origin: left center;
+      transform: scaleX(var(--p, 0)); pointer-events: none; }
+    .hold > * { position: relative; }
+    .snd small { font-size: 11px; font-weight: 700; opacity: .65; margin-left: 4px; }
     .note { font-size: 12px; color: var(--walnut); opacity: .75; text-align: center; margin: 0; }
   </style>
 </head>
@@ -55,9 +61,9 @@
       <a class="toy block" href="toys/ehon/"><svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><path class="c" d="M32 16C25 11 15 10 7 12v36c8-2 18-1 25 4z"/><path class="c" d="M32 16c7-5 17-6 25-4v36c-8-2-18-1-25 4z" opacity=".85"/><circle class="d" cx="19" cy="28" r="4.5"/><path class="d" d="M40 34l5-8 6 10z"/><rect class="d" x="31" y="16" width="2" height="36" opacity=".35"/></svg><span class="nm">えほん</span></a>
       <a class="toy block" href="toys/animals/"><svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><circle class="c" cx="32" cy="34" r="20"/><ellipse class="d" cx="13" cy="28" rx="7" ry="13" transform="rotate(15 13 28)"/><ellipse class="d" cx="51" cy="28" rx="7" ry="13" transform="rotate(-15 51 28)"/><circle class="d" cx="25" cy="31" r="2.6"/><circle class="d" cx="39" cy="31" r="2.6"/><ellipse class="d" cx="32" cy="40" rx="4.5" ry="3.2"/><circle class="s" cx="21" cy="39" r="3"/><circle class="s" cx="43" cy="39" r="3"/></svg><span class="nm">どうぶつ</span></a>
     </div>
-    <button class="snd" id="snd" type="button" aria-pressed="true"><span class="sw"></span><span id="sndLabel">おと あり</span></button>
+    <button class="snd hold" id="snd" type="button" aria-pressed="true"><span class="sw"></span><span id="sndLabel">おと あり</span><small>ながおし</small></button>
     <p class="note">ホーム画面に追加すると、オフラインでも遊べます</p>
-    <button class="upd" id="upd" type="button">アップデート <span id="ver"></span></button>
+    <button class="upd hold" id="upd" type="button">アップデート <span id="ver"></span></button>
   </main>
   <script src="shared/common.js"></script>
   <script>
@@ -70,9 +76,24 @@
       snd.setAttribute('aria-pressed', on);
       document.getElementById('sndLabel').textContent = on ? 'おと あり' : 'おと なし';
     };
-    snd.addEventListener('click', () => {
+    // 長押し（1.2秒）でだけ動くボタン。押しているあいだ緑のバーがのびる。指をはなすと取り消し
+    function holdButton(el, action, ms = 1200) {
+      let timer = null, raf = null, t0 = 0;
+      const stop = () => { clearTimeout(timer); cancelAnimationFrame(raf); timer = null; el.style.setProperty('--p', 0); };
+      const step = () => { el.style.setProperty('--p', Math.min(1, (performance.now() - t0) / ms)); raf = requestAnimationFrame(step); };
+      el.addEventListener('pointerdown', (e) => {
+        if (e.isPrimary === false) return;
+        e.preventDefault(); stop(); t0 = performance.now(); step();
+        timer = setTimeout(() => { stop(); action(); }, ms);
+      });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => el.addEventListener(ev, stop));
+      el.addEventListener('click', (e) => e.preventDefault());
+      el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') e.preventDefault(); });
+    }
+    holdButton(snd, () => {
       BabyToys.setSound(!BabyToys.soundOn());
       showSnd();
+      BabyToys.vibrate(40);
       BabyToys.sfx('pop');
     });
     showSnd();
@@ -80,7 +101,7 @@
     const showVer = () => BabyToys.version().then((v) => { ver.textContent = v ? '（' + v + '）' : ''; });
     navigator.serviceWorker && navigator.serviceWorker.ready.then(showVer);
     const btn = document.getElementById('upd');
-    btn.addEventListener('click', async () => {
+    holdButton(btn, async () => {
       if (btn.disabled) return;
       btn.disabled = true;
       btn.textContent = 'こうしんちゅう…';

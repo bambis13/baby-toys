@@ -7,20 +7,37 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="../../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
-<title>めくりえほん</title>
+<title>えほん</title>
 <link rel="stylesheet" href="../../shared/theme.css">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
     margin: 0; height: 100%; overflow: hidden;
     background: #f7eedb;
-    font-family: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", "M PLUS Rounded 1c", system-ui, sans-serif;
+    font-family: var(--font);
     -webkit-user-select: none; user-select: none;
     -webkit-touch-callout: none;
     overscroll-behavior: none;
     touch-action: none;
   }
-  #book { position: fixed; inset: 0; perspective: 1600px; }
+  /* ---------- ほんだな ---------- */
+  #shelf { position: fixed; inset: 0; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch;
+    padding: calc(env(safe-area-inset-top) + 64px) 14px calc(env(safe-area-inset-bottom) + 30px); }
+  #shelf h1 { position: absolute; top: calc(env(safe-area-inset-top) + 12px); left: 0; right: 0; margin: 0; text-align: center;
+    font-size: 30px; color: var(--ink); letter-spacing: .2em; }
+  .row h2 { margin: 18px 6px 10px; font-size: 18px; color: var(--walnut); letter-spacing: .1em; }
+  .books { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px 12px; }
+  .bk { border: none; padding: 0; border-radius: 10px 16px 16px 10px; cursor: pointer; font: inherit; text-align: left;
+    background: var(--paint); display: flex; flex-direction: column; overflow: hidden; color: #fff;
+    box-shadow: inset 7px 0 0 rgba(0,0,0,.12), 0 5px 0 color-mix(in srgb, var(--paint) 70%, #3a2a1c), 0 9px 12px rgba(74,58,44,.18); }
+  .bk:active { transform: translateY(4px); }
+  .bk .cv { margin: 9px 9px 0 16px; aspect-ratio: 1; border-radius: 6px; overflow: hidden; }
+  .bk .cv svg { width: 100%; height: 100%; display: block; }
+  .bk .tt { padding: 7px 10px 10px 16px; font-size: 16px; font-weight: 800; line-height: 1.25; letter-spacing: .03em; text-shadow: 0 1px 0 rgba(0,0,0,.18); min-height: 3.2em; display: flex; align-items: center; }
+  /* ---------- よむ ---------- */
+  #book { position: fixed; inset: 0; perspective: 1600px; display: none; }
+  body.reading #book, body.reading #dots { display: block; }
+  body.reading #shelf { display: none; }
   .page {
     position: absolute; inset: 0;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -32,29 +49,79 @@
   }
   .page.hidden { visibility: hidden; }
   .page.out-left { transform: rotateY(-100deg); opacity: 0; }
-  .page.in-right { transform: translateX(100%); }
-  .page.out-right { transform: translateX(100%); }
-  .page.dragging { transition: none; }
-  .art { width: min(92vw, 62vh); height: min(92vw, 62vh); cursor: pointer; }
+  .art { width: min(92vw, 62vh); height: min(92vw, 62vh); cursor: pointer; border-radius: 18px; }
   .art svg { width: 100%; height: 100%; overflow: visible; }
   .text {
-    margin-top: 3vh; font-size: clamp(30px, 9vw, 56px); font-weight: 800;
+    margin-top: 3vh; font-size: clamp(24px, 7vw, 50px); font-weight: 800; word-break: keep-all;
     color: #473a2e; letter-spacing: .08em; text-align: center; line-height: 1.3;
   }
-  /* page dots */
+  .page.dark .text { color: #f3ead0; }
+  .page.cover .text { font-size: clamp(34px, 10vw, 64px); }
+  .page.end .text { font-size: clamp(34px, 10vw, 60px); }
+  .endbtns { display: flex; gap: 14px; margin-top: 4vh; }
+  .endbtns button { border: none; font: inherit; font-size: 20px; font-weight: 800; color: #fff; padding: 16px 18px; white-space: nowrap; border-radius: 18px;
+    background: var(--paint); box-shadow: 0 6px 0 color-mix(in srgb, var(--paint) 70%, #3a2a1c); }
+  .endbtns button:active { transform: translateY(4px); box-shadow: 0 2px 0 color-mix(in srgb, var(--paint) 70%, #3a2a1c); }
   #dots { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 14px);
-    display: flex; justify-content: center; gap: 8px; pointer-events: none; }
-  #dots i { width: 10px; height: 10px; border-radius: 50%; background: #ded2bf; transition: background .3s, transform .3s; }
+    display: none; text-align: center; pointer-events: none; }
+  #dots i { display: inline-block; width: 9px; height: 9px; margin: 0 3px; border-radius: 50%; background: rgba(120,100,80,.25); transition: background .3s, transform .3s; }
   #dots i.on { background: #d69865; transform: scale(1.3); }
-  /* home button: small and needs a long press so baby doesn't leave by accident */
   #home {
-    position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 8px;
+    position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 8px; z-index: 5;
     width: 44px; height: 44px; border-radius: 50%; border: none;
     background: rgba(255,255,255,.7); opacity: .45; font-size: 22px; padding: 0;
   }
   #home svg { position: absolute; inset: 0; }
   #home .ring { stroke-dasharray: 126; stroke-dashoffset: 126; }
   #home.holding .ring { stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear; }
+  #home .ic-book { display: none; } body.reading #home .ic-book { display: inline; } body.reading #home .ic-home { display: none; }
+  #hint { position: fixed; right: 18px; top: 50%; font-size: 40px; color: #d69865; opacity: 0; pointer-events: none; }
+  body.reading #hint { animation: hint 2s ease-in-out 3; animation-delay: 4s; }
+  @keyframes hint { 0%,100%{opacity:0; transform:translateX(0)} 50%{opacity:.7; transform:translateX(-14px)} }
+
+  /* ---------- 画風 ----------
+     絵の形は books/kit.js で共通。線・質感・紙の感じを画風ごとに変える。
+     .o = ふちどりのある面、.fl = 顔などの線、.f = 目などの塗り、.ch = ひとまとまりの絵（ここにフィルタをかける） */
+  [data-style] { --ink: #4a3a34; --lw: 4px; --flw: 4.5px; }
+  [data-style] .o { stroke: var(--ink); stroke-width: var(--lw); stroke-linejoin: round; stroke-linecap: round; }
+  [data-style] .fl { stroke: var(--ink); stroke-width: var(--flw); fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  [data-style] .f { fill: var(--ink); }
+  [data-style] .ck { fill: #ef9e98; opacity: .55; }
+  [data-style] .bgo { stroke: none; }
+  /* 1. くっきり：太いこげ茶の線と、平らな原色（あかちゃん絵本の定番） */
+  [data-style=bold] { --ink: #2c2420; --lw: 6.5px; --flw: 6px; }
+  [data-style=bold] .ck { fill: #e2675a; opacity: .8; }
+  /* 2. きりえ：色紙を切って貼ったコラージュ。線なし、紙の質感とずれた影 */
+  [data-style=collage] { --ink: #3b302b; --lw: 0px; --flw: 5px; }
+  [data-style=collage] .ch { filter: url(#f-collage); }
+  /* 3. すいさい：にじんだ水彩。線なし、すこし透ける */
+  [data-style=watercolor] { --ink: #5b4a44; --lw: 0px; --flw: 3.5px; }
+  [data-style=watercolor] .ch { filter: url(#f-wc); opacity: .9; }
+  [data-style=watercolor] .ck { opacity: .45; }
+  /* 4. クレヨン：ざらざらの線と塗り */
+  [data-style=crayon] { --ink: #4a3a34; --lw: 4.5px; --flw: 5px; }
+  [data-style=crayon] .ch { filter: url(#f-crayon); }
+  /* 5. わし：和紙に墨の線、くすんだ和の色（むかしばなし） */
+  [data-style=washi] { --ink: #33261f; --lw: 3.5px; --flw: 4px; }
+  [data-style=washi] .ch { filter: url(#f-washi); }
+  [data-style=washi] .ck { fill: #d9776a; opacity: .4; }
+  /* 6. フェルト：布の毛羽立ちと白いぬい目 */
+  [data-style=felt] { --ink: #4a3a34; --lw: 2.5px; --flw: 4.5px; }
+  [data-style=felt] .o { stroke: rgba(255,255,255,.75); stroke-dasharray: 6 5; }
+  [data-style=felt] .ch { filter: url(#f-felt); }
+  /* 7. かたち：まる・さんかく・しかくの平らな図形。線なし */
+  [data-style=geo] { --ink: #2f3a4a; --lw: 0px; --flw: 5px; }
+  [data-style=geo] .ck { fill: #f08a7a; opacity: .7; }
+  /* 8. ペン：細いゆらぎ線に、うすい色 */
+  [data-style=pen] { --ink: #3a3533; --lw: 2.5px; --flw: 3px; }
+  [data-style=pen] .o { fill-opacity: .8; }
+  [data-style=pen] .ch { filter: url(#f-pen); }
+  /* 紙の地（ページの背景に重ねる） */
+  .paper { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .18 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .fibers { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .09' numOctaves='3' seed='2'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .36 0 0 0 0 .22 0 0 0 .8 -.4'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .18 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .cloth { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.07) 0 3px, transparent 3px 7px), repeating-linear-gradient(-45deg, rgba(0,0,0,.04) 0 3px, transparent 3px 7px); }
+
+  /* ---------- うごき ---------- */
   /* animations triggered by tapping the picture */
   .pop { animation: pop .6s ease; transform-box: fill-box; transform-origin: center; }
   @keyframes pop { 0%{transform:scale(1)} 30%{transform:scale(1.25)} 60%{transform:scale(.92)} 100%{transform:scale(1)} }
@@ -84,150 +151,131 @@
   @keyframes wag { from{transform:rotate(-15deg)} to{transform:rotate(20deg)} }
   .bob { animation: bob 2.5s ease-in-out infinite; }
   @keyframes bob { 50% { transform: translateY(-6px); } }
-  #hint { position: fixed; right: 18px; top: 50%; font-size: 40px; color: #d69865; opacity: 0;
-    pointer-events: none; animation: hint 2s ease-in-out 3; animation-delay: 4s; }
-  @keyframes hint { 0%,100%{opacity:0; transform:translateX(0)} 50%{opacity:.7; transform:translateX(-14px)} }
+
+  .ch, .it { transform-box: fill-box; transform-origin: center; }
+  .shake { animation: shake .5s ease; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-10px) rotate(-4deg)} 40%{transform:translateX(10px) rotate(4deg)} 60%{transform:translateX(-7px)} 80%{transform:translateX(6px)} }
+  .wiggle { animation: wiggle .8s ease; transform-origin: bottom center; }
+  @keyframes wiggle { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-12deg)} 50%{transform:rotate(10deg)} 75%{transform:rotate(-6deg)} }
+  .roll { animation: roll 1.4s ease-in-out; }
+  @keyframes roll { 0%{transform:translateX(0) rotate(0)} 50%{transform:translateX(80px) rotate(200deg)} 100%{transform:translateX(0) rotate(0)} }
+  .flyaway { animation: flyaway 1.6s ease-in forwards; }
+  @keyframes flyaway { 0%{transform:translate(0,0) rotate(0)} 30%{transform:translate(20px,-10px) rotate(8deg)} 100%{transform:translate(520px,-260px) rotate(80deg); opacity:0} }
+  .bounce { animation: bounce .9s ease; transform-origin: bottom center; }
+  @keyframes bounce { 0%,100%{transform:translateY(0)} 30%{transform:translateY(-40px)} 50%{transform:translateY(0) scale(1.1,.9)} 70%{transform:translateY(-14px)} }
+  .nod { animation: nod .9s ease; transform-origin: bottom center; }
+  @keyframes nod { 0%,100%{transform:rotate(0)} 30%{transform:rotate(8deg)} 60%{transform:rotate(-8deg)} }
+  .sway { animation: sway 3s ease-in-out infinite; transform-origin: bottom center; }
+  @keyframes sway { 50%{transform:rotate(4deg)} }
+  .floaty { animation: floaty 3s ease-in-out infinite; }
+  @keyframes floaty { 50%{transform:translateY(-10px)} }
+  .rise { animation: rise 1s ease forwards; }
+  @keyframes rise { 0%{transform:translateY(0)} 30%{transform:translateY(12px)} 100%{transform:translateY(-150px)} }
+  .tug { animation: tug .5s ease; }
+  @keyframes tug { 0%,100%{transform:translateX(0)} 50%{transform:translateX(-14px) rotate(-3deg)} }
+  .slidein { animation: slidein .7s cubic-bezier(.3,1.5,.5,1) both; }
+  @keyframes slidein { from{transform:translateX(260px); opacity:0} }
+  .appear { animation: appear .6s cubic-bezier(.3,1.6,.5,1) both; }
+  @keyframes appear { from{transform:scale(0); opacity:0} }
+  .gone { animation: gone .4s ease forwards; }
+  @keyframes gone { to{transform:scale(0); opacity:0} }
+  .peek { animation: peek .7s cubic-bezier(.3,1.4,.5,1) forwards; }
+  @keyframes peek { to{transform:translate(160px,40px) rotate(25deg)} }
+  .lift { animation: lift .6s ease forwards; }
+  @keyframes lift { to{transform:translateY(-130px) rotate(-12deg)} }
+  .dance { animation: dance 1.2s ease; transform-origin: bottom center; }
+  @keyframes dance { 0%,100%{transform:rotate(0) translateY(0)} 20%{transform:rotate(-10deg) translateY(-12px)} 40%{transform:rotate(10deg)} 60%{transform:rotate(-10deg) translateY(-12px)} 80%{transform:rotate(10deg)} }
+  .run { animation: run 1.4s ease-in-out; }
+  @keyframes run { 0%,100%{transform:translateX(0)} 50%{transform:translateX(90px)} }
+  .squish { animation: squish .5s ease; transform-origin: bottom center; }
+  @keyframes squish { 40%{transform:scale(1.15,.85)} 70%{transform:scale(.95,1.05)} }
+  .glow { animation: glow 1.2s ease; }
+  @keyframes glow { 50%{filter:brightness(1.35) drop-shadow(0 0 14px #fff6c0)} }
+  .spk { transform-box: fill-box; transform-origin: center; animation: twinkle 1.2s ease-in-out infinite alternate; }
+  .arm { transform-origin: 0 0; }
+  .waving .armR { animation: wave .5s ease-in-out 3 alternate; }
+  @keyframes wave { to { transform: rotate(-35deg); } }
+  .clapping .armL, .clapping .armR { animation: clap .3s ease-in-out 4 alternate; }
+  @keyframes clap { to { transform: rotate(-30deg); } }
+  .waterfall .dr { animation: drop .6s linear infinite; }
+  .fall { animation: fall .9s ease-in forwards; }
+  @keyframes fall { 30%{transform:translateY(-16px)} 100%{transform:translateY(70px) scale(.2); opacity:0} }
+  .stretch { animation: stretch 1s ease; transform-origin: bottom center; }
+  @keyframes stretch { 40%,60%{transform:scale(.92,1.22)} }
+  .hop { animation: hop 1.2s ease; }
+  @keyframes hop { 0%,100%{transform:translate(0,0)} 25%{transform:translate(20px,-50px)} 50%{transform:translate(40px,0)} 75%{transform:translate(20px,-30px)} }
+  .shrink1 { transform: scale(.72); transition: transform .3s; } .shrink2 { transform: scale(.45); transition: transform .3s; }
+  [hidden] { display: none; }
+  @media (prefers-reduced-motion: reduce) { .sway, .floaty, .bob, .spk { animation: none; } }
 </style>
 </head>
-<body>
+<body class="wood">
+<!-- 画風のフィルタ（全部の絵で共有） -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="f-collage" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="3" result="w"/>
+      <feDisplacementMap in="SourceGraphic" in2="w" scale="7" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="9" result="g"/>
+      <feColorMatrix in="g" values="0 0 0 .45 .62  0 0 0 .45 .62  0 0 0 .45 .62  0 0 0 0 1" result="gg"/>
+      <feBlend in="d" in2="gg" mode="multiply" result="t"/>
+      <feComposite in="t" in2="d" operator="in" result="tt"/>
+      <feDropShadow in="tt" dx="2" dy="3" stdDeviation="1.4" flood-color="#3a2a1c" flood-opacity=".28"/>
+    </filter>
+    <filter id="f-wc" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency=".025" numOctaves="2" seed="5" result="w"/>
+      <feDisplacementMap in="SourceGraphic" in2="w" scale="10" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feGaussianBlur in="d" stdDeviation=".9" result="b"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="3" seed="11" result="g"/>
+      <feColorMatrix in="g" values="0 0 0 .7 .5  0 0 0 .7 .5  0 0 0 .7 .5  0 0 0 0 1" result="gg"/>
+      <feBlend in="b" in2="gg" mode="multiply" result="t"/>
+      <feComposite in="t" in2="b" operator="in"/>
+    </filter>
+    <filter id="f-crayon" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="1" seed="2" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feColorMatrix in="n" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  4 0 0 0 -1.1" result="a"/>
+      <feComposite in="d" in2="a" operator="in"/>
+    </filter>
+    <filter id="f-washi" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="7" result="w"/>
+      <feDisplacementMap in="SourceGraphic" in2="w" scale="3" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".02 .3" numOctaves="2" seed="4" result="g"/>
+      <feColorMatrix in="g" values="0 0 0 .5 .66  0 0 0 .5 .64  0 0 0 .5 .6  0 0 0 0 1" result="gg"/>
+      <feBlend in="d" in2="gg" mode="multiply" result="t"/>
+      <feComposite in="t" in2="d" operator="in"/>
+    </filter>
+    <filter id="f-felt" x="-10%" y="-10%" width="120%" height="125%">
+      <feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="2" seed="6" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feColorMatrix in="n" values="0 0 0 .35 .72  0 0 0 .35 .72  0 0 0 .35 .72  0 0 0 0 1" result="gg"/>
+      <feBlend in="d" in2="gg" mode="multiply" result="t"/>
+      <feComposite in="t" in2="d" operator="in" result="tt"/>
+      <feDropShadow in="tt" dx="0" dy="4" stdDeviation="2.5" flood-color="#3a2a1c" flood-opacity=".3"/>
+    </filter>
+    <filter id="f-pen" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="1" seed="1" result="w"/>
+      <feDisplacementMap in="SourceGraphic" in2="w" scale="3.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+</svg>
+<div id="shelf"><h1>えほん</h1></div>
 <div id="book"></div>
 <div id="dots"></div>
 <div id="hint">‹</div>
 <button id="home" class="knob" aria-label="ながおしで もどる">
   <svg viewBox="0 0 44 44"><circle class="ring" cx="22" cy="22" r="20" fill="none" stroke="#d69865" stroke-width="3" transform="rotate(-90 22 22)"/>
-  <path d="M12 23 L22 13 L32 23 M15 21 V31 H29 V21" fill="none" stroke="#81735f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <path class="ic-home" d="M12 23 L22 13 L32 23 M15 21 V31 H29 V21" fill="none" stroke="#81735f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path class="ic-book" d="M22 15 Q16 12 11 13 V30 Q16 29 22 32 Q28 29 33 30 V13 Q28 12 22 15 V32" fill="none" stroke="#81735f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
 </button>
-
 
 <script src="../../shared/common.js"></script>
 <script>
 "use strict";
-const BT = window.BabyToys; // shared helpers; the page also works without them
-const catSvg = (sleep = false) => { const EYES = sleep
-  ? '<path d="M-30 -24 q8 8 16 0 M14 -24 q8 8 16 0" stroke="#473a2e" stroke-width="5" fill="none" stroke-linecap="round"/>'
-  : '<circle cx="-22" cy="-24" r="7" fill="#473a2e"/><circle cx="22" cy="-24" r="7" fill="#473a2e"/><circle cx="-20" cy="-27" r="2.5" fill="#fbf4e6"/><circle cx="24" cy="-27" r="2.5" fill="#fbf4e6"/>';
-  return `<g>
-    <path d="M-38 -40 L-48 -88 L-12 -60 Z M38 -40 L48 -88 L12 -60 Z" fill="#dbaa71" stroke="#473a2e" stroke-width="5" stroke-linejoin="round"/>
-    <path d="M-40 -48 L-44 -76 L-24 -58 Z M40 -48 L44 -76 L24 -58 Z" fill="#f3cac7"/>
-    <ellipse cx="0" cy="-20" rx="60" ry="52" fill="#dbaa71" stroke="#473a2e" stroke-width="5"/>
-    <path d="M-10 -68 Q0 -60 10 -68 M-16 -56 Q0 -48 16 -56" stroke="#c28e58" stroke-width="5" fill="none" stroke-linecap="round"/>
-    ${EYES}
-    <path d="M-6 -8 L6 -8 L0 -2 Z" fill="#d48e90"/>
-    <path d="M0 -2 Q-8 8 -14 2 M0 -2 Q8 8 14 2" stroke="#473a2e" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-    <circle cx="-38" cy="-4" r="8" fill="#efb7b4" opacity=".7"/><circle cx="38" cy="-4" r="8" fill="#efb7b4" opacity=".7"/>
-    <path d="M-46 -10 H-72 M-46 -2 L-70 4 M46 -10 H72 M46 -2 L70 4" stroke="#473a2e" stroke-width="3" stroke-linecap="round"/>
-  </g>`; };
-const CAT = catSvg();
-const cat = (x, y, s = 1, extra = '') => `<g transform="translate(${x} ${y}) scale(${s})" ${extra}>${CAT}</g>`;
-
-// Each page: text, svg (viewBox 0 0 400 400), onTap(svgRoot) for a small animation, and sfx played on tap
-// (only when the shared sound setting is on; the page text is also read aloud when a page opens).
-const PAGES = [
-  { text: 'おさんぽ いこう', svg: `
-      <rect x="0" y="300" width="400" height="100" rx="30" fill="#c2d7aa"/>
-      <g class="bob">${cat(200, 250, 1.4)}</g>
-      <g fill="#d69865"><circle cx="70" cy="80" r="10" class="twinkle"/><circle cx="330" cy="100" r="8" class="twinkle"/><circle cx="300" cy="40" r="6" class="twinkle"/></g>`,
-    tap: s => anim(s.querySelector('.bob'), 'jump'), sfx: 'boing' },
-
-  { text: 'おひさま おはよう', svg: `
-      <g id="sun"><g stroke="#d7aa3f" stroke-width="14" stroke-linecap="round">
-        ${Array.from({length: 12}, (_, i) => { const a = i * Math.PI / 6; return `<line x1="${200 + Math.cos(a) * 115}" y1="${190 + Math.sin(a) * 115}" x2="${200 + Math.cos(a) * 160}" y2="${190 + Math.sin(a) * 160}"/>`; }).join('')}
-      </g>
-      <circle cx="200" cy="190" r="95" fill="#e0c46a" stroke="#c59b3b" stroke-width="6"/>
-      <path d="M160 175 q10 -14 20 0 M220 175 q10 -14 20 0" stroke="#473a2e" stroke-width="7" fill="none" stroke-linecap="round"/>
-      <path d="M165 215 Q200 250 235 215" stroke="#473a2e" stroke-width="7" fill="#e59d84" stroke-linecap="round"/>
-      <circle cx="145" cy="210" r="13" fill="#e6aa86" opacity=".7"/><circle cx="255" cy="210" r="13" fill="#e6aa86" opacity=".7"/></g>`,
-    tap: s => anim(s.querySelector('#sun'), 'spin'), sfx: 'chime' },
-
-  { text: 'わんわん こんにちは', svg: `
-      <rect x="0" y="320" width="400" height="80" rx="30" fill="#c2d7aa"/>
-      <g id="dog">
-        <path d="M265 250 q40 -30 45 -70" stroke="#927f76" stroke-width="16" fill="none" stroke-linecap="round" class="wag"/>
-        <ellipse cx="215" cy="275" rx="80" ry="55" fill="#bcb0aa" stroke="#473a2e" stroke-width="5"/>
-        <rect x="150" y="300" width="26" height="45" rx="12" fill="#bcb0aa" stroke="#473a2e" stroke-width="5"/>
-        <rect x="245" y="300" width="26" height="45" rx="12" fill="#bcb0aa" stroke="#473a2e" stroke-width="5"/>
-        <circle cx="150" cy="190" r="62" fill="#d3cbc5" stroke="#473a2e" stroke-width="5"/>
-        <path d="M100 160 q-30 20 -15 75 q30 -10 35 -50 Z M200 160 q30 20 15 75 q-30 -10 -35 -50 Z" fill="#927f76" stroke="#473a2e" stroke-width="5" stroke-linejoin="round"/>
-        <circle cx="130" cy="185" r="7" fill="#473a2e"/><circle cx="170" cy="185" r="7" fill="#473a2e"/>
-        <ellipse cx="150" cy="210" rx="12" ry="9" fill="#473a2e"/>
-        <path d="M150 219 q0 12 -14 12 M150 219 q0 12 14 12" stroke="#473a2e" stroke-width="4" fill="none" stroke-linecap="round"/>
-        <path d="M144 232 q6 18 12 0" fill="#e8969c"/>
-      </g>`,
-    tap: s => anim(s.querySelector('#dog'), 'jump'), say: 'わんわん！' },
-
-  { text: 'ぶーぶー はしるよ', svg: `
-      <rect x="0" y="290" width="400" height="40" fill="#a8a6a4"/>
-      <g stroke="#fbf4e6" stroke-width="6" stroke-dasharray="30 24"><line x1="0" y1="310" x2="400" y2="310"/></g>
-      <g id="car">
-        <path d="M70 270 V220 Q70 205 85 205 H130 L165 160 H255 L295 205 H320 Q335 205 335 220 V270 Z" fill="#cc6661" stroke="#473a2e" stroke-width="6" stroke-linejoin="round"/>
-        <path d="M150 205 L175 172 H205 V205 Z M220 205 V172 H248 L275 205 Z" fill="#c2d8e9" stroke="#473a2e" stroke-width="4" stroke-linejoin="round"/>
-        <circle cx="318" cy="228" r="9" fill="#e3d87b"/>
-        <circle cx="125" cy="275" r="28" fill="#463e38" stroke="#473a2e" stroke-width="5"/><circle cx="125" cy="275" r="10" fill="#c3c2bf"/>
-        <circle cx="280" cy="275" r="28" fill="#463e38" stroke="#473a2e" stroke-width="5"/><circle cx="280" cy="275" r="10" fill="#c3c2bf"/>
-        <g transform="translate(190 200) scale(.38)">${CAT}</g>
-      </g>`,
-    tap: s => anim(s.querySelector('#car'), 'drive', 1600), sfx: 'horn', say: 'ぶーぶー' },
-
-  { text: 'ちょうちょ ひらひら', svg: `
-      <rect x="0" y="320" width="400" height="80" rx="30" fill="#c2d7aa"/>
-      <g id="bfly"><g transform="translate(200 170) scale(1.4)">
-        <g class="wing l"><ellipse cx="-50" cy="-30" rx="55" ry="45" fill="#b684ba" stroke="#473a2e" stroke-width="5"/><ellipse cx="-38" cy="35" rx="38" ry="32" fill="#e3a2b5" stroke="#473a2e" stroke-width="5"/><circle cx="-55" cy="-30" r="14" fill="#ede5aa"/></g>
-        <g class="wing r"><ellipse cx="50" cy="-30" rx="55" ry="45" fill="#b684ba" stroke="#473a2e" stroke-width="5"/><ellipse cx="38" cy="35" rx="38" ry="32" fill="#e3a2b5" stroke="#473a2e" stroke-width="5"/><circle cx="55" cy="-30" r="14" fill="#ede5aa"/></g>
-        <ellipse cx="0" cy="5" rx="11" ry="55" fill="#513f36"/>
-        <path d="M-4 -48 q-10 -30 -25 -35 M4 -48 q10 -30 25 -35" stroke="#513f36" stroke-width="4" fill="none" stroke-linecap="round"/>
-      </g></g>`,
-    tap: s => { const b = s.querySelector('#bfly'); b.style.transformBox = 'fill-box'; anim(b, 'flutter', 1800); }, sfx: 'sparkle', say: 'ひらひら' },
-
-  { text: 'おはな いいにおい', svg: `
-      <rect x="0" y="320" width="400" height="80" rx="30" fill="#c2d7aa"/>
-      ${[[110, '#e99f96', .8], [200, '#e2c875', 1.05], [295, '#9acfe5', .85]].map(([x, c, k], i) => `
-      <g class="flower" style="transform-box:fill-box;transform-origin:bottom center" transform="translate(${x} 330) scale(${k})">
-        <path d="M0 0 V-150" stroke="#83b381" stroke-width="10"/>
-        <path d="M0 -60 q35 -30 50 -5 q-30 20 -50 5" fill="#97bf94"/>
-        ${Array.from({length: 6}, (_, j) => `<ellipse cx="0" cy="-200" rx="22" ry="34" fill="${c}" stroke="#473a2e" stroke-width="4" transform="rotate(${j * 60} 0 -165)"/>`).join('')}
-        <circle cx="0" cy="-165" r="22" fill="#ede5aa" stroke="#473a2e" stroke-width="4"/>
-        <circle cx="-7" cy="-168" r="3.5" fill="#473a2e"/><circle cx="7" cy="-168" r="3.5" fill="#473a2e"/>
-        <path d="M-7 -158 q7 7 14 0" stroke="#473a2e" stroke-width="3" fill="none" stroke-linecap="round"/>
-      </g>`).join('')}`,
-    tap: s => s.querySelectorAll('.flower').forEach((f, i) => setTimeout(() => anim(f, 'grow'), i * 150)), sfx: 'pop' },
-
-  { text: 'あめ ざーざー', svg: `
-      <g id="rain">
-        <g fill="#79bcd8">${Array.from({length: 14}, (_, i) => `<path class="drop" style="animation-delay:${(i * 0.37) % 1}s" d="M${60 + i * 21} ${150 + (i % 3) * 15} q-7 12 0 16 q7 -4 0 -16Z"/>`).join('')}</g>
-        <g id="cloud"><path d="M90 140 Q70 90 120 85 Q140 40 195 55 Q240 25 275 70 Q330 65 325 115 Q345 150 300 160 H110 Q70 160 90 140Z" fill="#cfd4d4" stroke="#473a2e" stroke-width="6" stroke-linejoin="round"/>
-        <path d="M165 110 q8 -8 16 0 M220 110 q8 -8 16 0" stroke="#473a2e" stroke-width="5" fill="none" stroke-linecap="round"/>
-        <ellipse cx="200" cy="130" rx="10" ry="7" fill="#473a2e"/></g>
-        <g transform="translate(200 300)">
-          <path d="M-90 -40 Q0 -130 90 -40 Q67 -52 45 -40 Q22 -54 0 -40 Q-22 -54 -45 -40 Q-67 -52 -90 -40Z" fill="#ddbc5b" stroke="#473a2e" stroke-width="5" stroke-linejoin="round"/>
-          <path d="M0 -40 V40 q0 14 -14 14 q-12 0 -12 -12" stroke="#473a2e" stroke-width="6" fill="none" stroke-linecap="round"/>
-          <g transform="translate(0 70) scale(.55)">${CAT}</g>
-        </g>
-      </g>`,
-    tap: s => { const r = s.querySelector('#rain'); r.classList.add('rain-on'); anim(s.querySelector('#cloud'), 'pop'); clearTimeout(r._t); r._t = setTimeout(() => r.classList.remove('rain-on'), 1500); }, sfx: 'swish', say: 'ざーざー' },
-
-  { text: 'にじ でたね', svg: `
-      <g id="rainbow" fill="none" stroke-width="22">
-        ${['#d77975', '#dca85a', '#e3d87b', '#83b381', '#70a9d5', '#9078b3'].map((c, i) => `<path d="M${40 + i * 22} 290 A${160 - i * 22} ${160 - i * 22} 0 0 1 ${360 - i * 22} 290" stroke="${c}"/>`).join('')}
-      </g>
-      <g fill="#fbf4e6" stroke="#e2e0de" stroke-width="4"><ellipse cx="55" cy="295" rx="50" ry="26"/><ellipse cx="345" cy="295" rx="50" ry="26"/></g>
-      <g transform="translate(200 360) scale(.6)">${CAT}</g>`,
-    tap: s => anim(s.querySelector('#rainbow'), 'shine', 1200), sfx: 'chime' },
-
-  { text: 'おうちで おやすみ', svg: `
-      <circle cx="200" cy="200" r="190" fill="#666fa6"/>
-      <g fill="#ede5aa">${[[90, 90], [300, 70], [330, 170], [70, 200], [150, 50]].map(([x, y], i) => `<path class="twinkle" style="animation-delay:${i * .3}s" d="M${x} ${y - 12} L${x + 4} ${y - 4} L${x + 12} ${y} L${x + 4} ${y + 4} L${x} ${y + 12} L${x - 4} ${y + 4} L${x - 12} ${y} L${x - 4} ${y - 4}Z"/>`).join('')}</g>
-      <g id="moon"><path d="M255 85 a60 60 0 1 0 50 95 a48 48 0 1 1 -50 -95Z" fill="#ede5aa" stroke="#c5ae3b" stroke-width="4"/></g>
-      <g transform="translate(200 300)">
-        <ellipse cx="0" cy="30" rx="120" ry="30" fill="#e0aaa7"/>
-        <g transform="scale(.9)">${catSvg(true)}</g>
-        <path d="M-120 20 Q0 -10 120 20 V60 H-120Z" fill="#a5c8e2" stroke="#473a2e" stroke-width="5" stroke-linejoin="round"/>
-      </g>
-      <g fill="#fbf4e6" font-size="34" font-weight="800" font-family="sans-serif">
-        <text x="270" y="230" class="zz">z</text><text x="290" y="210" class="zz" style="animation-delay:.8s">z</text><text x="310" y="190" class="zz" style="animation-delay:1.6s">Z</text>
-      </g>`,
-    tap: s => anim(s.querySelector('#moon'), 'pop'), sfx: 'sparkle', say: 'おやすみ' },
-];
-
+// えほんの登録先。books/*.js が EHON.add({...}) で本を足す。
+// 本: { id, shelf: 'mukashi'|'hajimete'|'manabu', title, color, style, bg, cover: svg, pages: [...] }
+// ページ: { text, svg (viewBox 0 0 400 400), tap(svg, n) n=このページで何回目のタップか, sfx, say (文字 or n=>文字), bg, dark }
+window.EHON = { books: [], add(b) { this.books.push(b); } };
 function anim(el, cls, ms = 1000) {
   if (!el) return;
   el.classList.remove(cls); void el.getBBox?.(); void el.offsetWidth;
@@ -235,68 +283,144 @@ function anim(el, cls, ms = 1000) {
   clearTimeout(el['_' + cls]);
   el['_' + cls] = setTimeout(() => el.classList.remove(cls), ms);
 }
+// ずっと残す変化（ぬけた・とんだ など）。ページをひらき直すと元にもどる
+// ページの文を一時的にかえる（ばあ！など）。ページをひらき直すと元にもどる
+function setText(svg, t) { const el = svg.closest('.page').querySelector('.text'); el.innerHTML = t.replace(/\n/g, '<br>'); }
+function stay(el, cls) { if (!el) return; el.classList.remove(cls); void el.getBBox?.(); el.classList.add(cls); }
+</script>
+<script src="books/kit.js"></script>
+<script src="books/neko.js"></script>
+<script src="books/mukashi.js"></script>
+<script src="books/hajimete.js"></script>
+<script src="books/manabu.js"></script>
+<script>
+"use strict";
+const BT = window.BabyToys;
 function buzz(ms) { if (BT) return BT.vibrate(ms); try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
-
-const book = document.getElementById('book');
+const SHELVES = [['mukashi', 'むかしばなし'], ['hajimete', 'はじめての えほん'], ['manabu', 'まなぶ えほん']];
+const books = EHON.books;
+const shelfEl = document.getElementById('shelf');
+const bookEl = document.getElementById('book');
 const dots = document.getElementById('dots');
-const pages = PAGES.map((p, i) => {
-  const el = document.createElement('section');
-  el.className = 'page hidden';
-  el.style.background = ['#f7eedb', '#dde9f0', '#f6ead7', '#e2ecdf', '#f4dde1', '#eaefde', '#e5e7e6', '#dcecf1', '#393550'][i] || '#f7eedb';
-  el.innerHTML = `<div class="art"><svg viewBox="0 0 400 400" aria-hidden="true">${p.svg}</svg></div><div class="text" style="${i === PAGES.length - 1 ? 'color:#ede5aa' : ''}">${p.text.replace(' ', '<br>')}</div>`;
-  el.querySelector('.art').addEventListener('click', ev => { ev.stopPropagation(); p.tap(el.querySelector('svg')); buzz(30); if (BT) { BT.sfx(p.sfx); if (p.say) BT.say(p.say); } });
-  book.appendChild(el);
-  dots.appendChild(document.createElement('i'));
-  return el;
+
+const coverSvg = b => `<svg viewBox="0 0 400 400" aria-hidden="true"><rect width="400" height="400" fill="${b.coverBg || b.bg || '#f7eedb'}"/>${b.cover}</svg>`;
+
+// ---- ほんだな ----
+SHELVES.forEach(([key, label]) => {
+  const list = books.filter(b => b.shelf === key);
+  if (!list.length) return;
+  const row = document.createElement('section');
+  row.className = 'row';
+  row.innerHTML = `<h2>${label}</h2><div class="books"></div>`;
+  list.forEach(b => {
+    const btn = document.createElement('button');
+    btn.className = 'bk';
+    btn.style.setProperty('--paint', b.color);
+    btn.innerHTML = `<div class="cv ${b.paper || ''}" data-style="${b.style || ''}">${coverSvg(b)}</div><div class="tt">${b.title}</div>`;
+    btn.addEventListener('click', () => open(b.id, 0));
+    row.lastChild.appendChild(btn);
+  });
+  shelfEl.appendChild(row);
 });
 
-let cur = 0, busy = false;
+// ---- よむ ----
+let book = null, pages = [], specs = [], cur = 0, busy = false;
+function open(id, at) {
+  book = books.find(b => b.id === id);
+  if (!book) { close(); return; }
+  bookEl.innerHTML = ''; dots.innerHTML = '';
+  specs = [{ text: book.title, svg: book.cover, cover: true, bg: book.coverBg, tap: s => anim(s.querySelector('.ch'), 'bounce', 900), sfx: 'chime' },
+    ...book.pages, { end: true, text: 'おしまい', svg: book.endSvg || book.cover, bg: book.coverBg }];
+  pages = specs.map((p, i) => {
+    const el = document.createElement('section');
+    el.className = 'page hidden' + (p.dark ? ' dark' : '') + (p.cover ? ' cover' : '') + (p.end ? ' end' : '') + ' ' + (book.paper || '');
+    el.dataset.style = book.style || '';
+    el.style.backgroundColor = p.bg || book.bg || '#f7eedb';
+    const txt = p.text.includes('\n') ? p.text.replace(/\n/g, '<br>') : p.text.replace(' ', '<br>');
+    p._txt = txt;
+    el.innerHTML = `<div class="art"><svg viewBox="0 0 400 400" aria-hidden="true">${p.svg}</svg></div><div class="text">${txt}</div>`
+      + (p.end ? `<div class="endbtns"><button class="again" style="--paint:${book.color}">もういちど</button><button class="other" style="--paint:var(--paint-blue)">ほかの えほん</button></div>` : '');
+    el.querySelector('.art').addEventListener('click', ev => {
+      ev.stopPropagation();
+      p._n = (p._n || 0) + 1;
+      if (p.tap) p.tap(el.querySelector('svg'), p._n);
+      buzz(30);
+      if (BT) { if (p.sfx) BT.sfx(typeof p.sfx === 'function' ? p.sfx(p._n) : p.sfx); const s = typeof p.say === 'function' ? p.say(p._n) : p.say; if (s) BT.say(s); }
+    });
+    if (p.end) {
+      el.querySelector('.again').addEventListener('click', ev => { ev.stopPropagation(); open(book.id, 0); });
+      el.querySelector('.other').addEventListener('click', ev => { ev.stopPropagation(); close(); });
+    }
+    bookEl.appendChild(el);
+    dots.appendChild(document.createElement('i'));
+    return el;
+  });
+  document.body.classList.add('reading');
+  cur = Math.min(pages.length - 1, Math.max(0, at || 0));
+  show(cur);
+  if (BT) BT.say(specs[cur].text, { rate: 0.85 });
+}
+function close() {
+  book = null; bookEl.innerHTML = ''; dots.innerHTML = '';
+  document.body.classList.remove('reading');
+  document.body.style.background = '';
+  history.replaceState(history.state, '', location.pathname);
+  if (BT) BT.hush();
+}
+function reset(i) {
+  // ページをひらき直したら、ぬけた・とんだ などを元にもどす
+  const p = specs[i]; p._n = 0;
+  const svg = pages[i].querySelector('svg');
+  svg.innerHTML = p.svg;
+  pages[i].querySelector('.text').innerHTML = p._txt;
+}
 function show(i) {
-  pages.forEach((p, j) => { p.className = 'page' + (j === i ? '' : ' hidden'); p.style.zIndex = j === i ? 2 : 0; });
+  pages.forEach((p, j) => { p.className = p.className.replace(/ ?(hidden|out-left)/g, '') + (j === i ? '' : ' hidden'); p.style.zIndex = j === i ? 2 : 0; });
   [...dots.children].forEach((d, j) => d.classList.toggle('on', j === i));
-  document.body.style.background = pages[i].style.background;
+  document.body.style.background = pages[i].style.backgroundColor;
+  history.replaceState(history.state, '', '#' + book.id + (i ? '/' + i : ''));
+  if (specs[i].enter) setTimeout(() => specs[i].enter(pages[i].querySelector('svg')), 300);
 }
 function go(dir) {
-  if (busy) return;
+  if (busy || !book) return;
   const next = (cur + dir + pages.length) % pages.length;
   const a = pages[cur], b = pages[next];
   busy = true; buzz(15);
-  if (BT) { BT.sfx('swish'); BT.say(PAGES[next].text, { rate: 0.85 }); }
+  reset(next);
+  if (BT) { BT.sfx('swish'); BT.say(specs[next].text, { rate: 0.85 }); }
+  b.classList.remove('hidden', 'out-left');
   if (dir > 0) {
-    // forward: current page flips away to the left, revealing the next page underneath
-    b.className = 'page'; b.style.zIndex = 1; a.style.zIndex = 2;
+    b.style.zIndex = 1; a.style.zIndex = 2;
     requestAnimationFrame(() => a.classList.add('out-left'));
   } else {
-    // back: previous page flips back in over the current one
-    b.className = 'page out-left'; b.style.zIndex = 2; a.style.zIndex = 1;
+    b.classList.add('out-left'); b.style.zIndex = 2; a.style.zIndex = 1;
     requestAnimationFrame(() => requestAnimationFrame(() => b.classList.remove('out-left')));
   }
   setTimeout(() => { cur = next; show(cur); busy = false; }, 560);
 }
 
-// Swipe anywhere; tapping outside the picture also turns pages (right half = next, left half = back).
 let sx = null, sy = 0, swiped = false;
-book.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; swiped = false; });
-book.addEventListener('pointerup', e => {
+bookEl.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; swiped = false; });
+bookEl.addEventListener('pointerup', e => {
   if (sx === null) return;
   const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
   if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { swiped = true; go(dx < 0 ? 1 : -1); }
 });
-// A swipe also produces a click; swallow it so it doesn't animate the picture or turn twice.
-book.addEventListener('click', e => { if (swiped) { swiped = false; e.stopImmediatePropagation(); } }, true);
-book.addEventListener('click', e => go(e.clientX > innerWidth / 2 ? 1 : -1));
-document.addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); });
+bookEl.addEventListener('click', e => { if (swiped) { swiped = false; e.stopImmediatePropagation(); } }, true);
+bookEl.addEventListener('click', e => { if (!e.target.closest('button')) go(e.clientX > innerWidth / 2 ? 1 : -1); });
+document.addEventListener('keydown', e => { if (!book) return; if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); });
 
-// Home: long-press 1s so little fingers don't leave the book by accident.
+// もどる：1秒ながおし。よんでいるときは ほんだなへ、ほんだなでは トップへ
 const home = document.getElementById('home');
 let ht;
-home.addEventListener('pointerdown', e => { e.stopPropagation(); home.classList.add('holding'); ht = setTimeout(() => { location.replace(new URL('../../', location.href).href); }, 1000); });
+home.addEventListener('pointerdown', e => { e.stopPropagation(); home.classList.add('holding');
+  ht = setTimeout(() => { home.classList.remove('holding'); if (book) close(); else location.replace(new URL('../../', location.href).href); }, 1000); });
 ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => home.addEventListener(t, () => { home.classList.remove('holding'); clearTimeout(ht); }));
 home.addEventListener('click', e => e.stopPropagation());
 document.addEventListener('contextmenu', e => e.preventDefault());
 
-cur = Math.min(pages.length - 1, Math.max(0, parseInt(location.hash.slice(1), 10) || 0));
-show(cur);
+const m = location.hash.slice(1).split('/');
+if (m[0]) open(m[0], parseInt(m[1], 10) || 0);
 if (BT) { BT.babyProof(); BT.registerSW('../../sw.js'); }
 </script>
 </body>
