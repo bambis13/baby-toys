@@ -4,17 +4,17 @@
 飛行機や電車でも使えるよう、**どのおもちゃも音なしで楽しめる**ことを前提にしています。
 
 ## おもちゃ
-- `phone/` でんわごっこ：どうぶつから電話がかかってきて、ことば・なきごえクイズ・おはなし・あそびをしてくれる。声は端末の日本語読み上げ（Web Speech API）を使い、音なし設定では絵と振動だけで進む。
+- `toys/phone/` でんわごっこ：どうぶつから電話がかかってきて、ことば・なきごえクイズ・おはなし・あそびをしてくれる。声は端末の日本語読み上げ（Web Speech API）を使い、音なし設定では絵と振動だけで進む。
 
 ## 構成（おもちゃを追加するとき）
-- 各おもちゃは `/<名前>/index.html` に自己完結で置く（外部CDNなど外部依存なし）。
-- トップ `index.html` の `.toys` に `<a class="toy" href="<名前>/">` のタイルを追加する。
+- 各おもちゃは `toys/<名前>/index.html` に自己完結で置く（外部CDNなど外部依存なし）。
+- トップ `index.html` の `.toys` に `<a class="toy" href="toys/<名前>/">` のタイルを追加する。
 - `sw.js` の `FILES` にそのおもちゃのファイルを追加し、`VERSION` を上げる。
 - 共通JS `shared/common.js`（`window.BabyToys`）:
   - `load()/save()` … 共通設定（`sound` が false なら音を出さない、`vibrate`、`childName` など）
   - `babyProof()` … ズーム・長押しメニュー防止
-  - `vibrate(pattern)`、`keepAwake(on)`、`registerSW('../sw.js')`
-- 共通CSSはなし（各おもちゃで持つ）。マニフェストはルートの `manifest.webmanifest` を `../manifest.webmanifest` で参照。
+  - `vibrate(pattern)`、`keepAwake(on)`、`registerSW("../../sw.js")`
+- 共通CSSはなし（各おもちゃで持つ）。マニフェストはルートの `manifest.webmanifest` を `../../manifest.webmanifest` で参照。
 
 ## ローカルで動かす
 ```

@@ -3,7 +3,7 @@
   const BT = window.BabyToys;
   let S = BT.load();
   BT.babyProof();
-  BT.registerSW('../sw.js');
+  BT.registerSW('../../sw.js');
 
   const $ = (id) => document.getElementById(id);
   const screens = ['home', 'incoming', 'dialing', 'call'];
