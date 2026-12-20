@@ -3,39 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#8fd3ff">
+<meta name="theme-color" content="#a4cee7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>のりもの</title>
 <meta name="claude:search" content="幼児向けのタップおもちゃ。画面をタップすると、空には飛行機やヘリコプター、線路には電車や汽車、道路には車やバスや消防車が走り抜ける。音は出さず、見た目と振動だけで遊べる。">
+<link rel="stylesheet" href="../../shared/theme.css">
 <style>
   html, body {
     margin: 0; height: 100%; overflow: hidden;
     touch-action: none; overscroll-behavior: none;
     -webkit-user-select: none; user-select: none;
     -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
-    font-family: system-ui, sans-serif;
+    font-family: var(--font);
   }
   #stage { position: fixed; inset: 0; overflow: hidden; }
   /* 3つのレーン：そら / せんろ / どうろ */
   .lane { position: absolute; left: 0; right: 0; }
-  #sky  { top: 0; height: 42%; background: linear-gradient(#6cc4ff, #bfe8ff); }
-  #hill { top: 42%; height: 28%; background: linear-gradient(#bfe8ff 0, #bfe8ff 30%, #8fd46a 30%, #6fbf4c 100%); }
-  #road { top: 70%; bottom: 0; background: #7a7f87; }
+  #sky  { top: 0; height: 42%; background: linear-gradient(#8dc1e2, #c5e0ed); }
+  #hill { top: 42%; height: 28%; background: linear-gradient(#c5e0ed 0, #c5e0ed 30%, #9ec584 30%, #85b26d 100%); }
+  #road { top: 70%; bottom: 0; background-color: var(--birch-dark); background-image: var(--grain); } /* 木のみち */
   #road::before { /* 白い点線 */
     content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px;
-    background: repeating-linear-gradient(90deg, #fff 0 40px, transparent 40px 80px);
+    background: repeating-linear-gradient(90deg, #fbf4e6 0 40px, transparent 40px 80px);
   }
-  #road::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 8px; background: #5f636a; }
+  #road::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 8px; background: var(--walnut); opacity: .55; }
   .rail { position: absolute; left: 0; right: 0; top: 82%; height: 14px;
     background:
-      linear-gradient(#555 0 3px, transparent 3px 11px, #555 11px 14px),
-      repeating-linear-gradient(90deg, #8a5a3b 0 8px, transparent 8px 26px); }
-  .cloud { position: absolute; background: #fff; border-radius: 50px; opacity: .9; }
-  .cloud::before, .cloud::after { content: ""; position: absolute; background: #fff; border-radius: 50%; }
+      linear-gradient(#504943 0 3px, transparent 3px 11px, #504943 11px 14px),
+      repeating-linear-gradient(90deg, #8a6d58 0 8px, transparent 8px 26px); }
+  .cloud { position: absolute; background: #fbf4e6; border-radius: 50px; opacity: .9; }
+  .cloud::before, .cloud::after { content: ""; position: absolute; background: #fbf4e6; border-radius: 50%; }
   .cloud::before { width: 50%; height: 140%; left: 15%; top: -60%; }
   .cloud::after  { width: 40%; height: 120%; left: 45%; top: -40%; }
   .sun { position: absolute; right: 8%; top: 8%; width: 70px; height: 70px; border-radius: 50%;
-    background: #ffd93b; box-shadow: 0 0 0 12px rgba(255,217,59,.35); }
+    background: #dfc868; box-shadow: 0 0 0 12px rgba(255,217,59,.35); }
 
   .vehicle { position: absolute; left: 0; will-change: transform; pointer-events: none; }
   .vehicle .body { transform-origin: 50% 100%; animation: bob .35s ease-in-out infinite alternate; }
@@ -57,7 +58,7 @@
 
   #back { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 8px; z-index: 10;
     width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.6);
-    color: #335; font-size: 22px; line-height: 40px; text-align: center; text-decoration: none; }
+    color: #41393f; font-size: 22px; line-height: 40px; text-align: center; text-decoration: none; }
   @media (prefers-reduced-motion: reduce) { .vehicle .body { animation: none; } }
 </style>
 </head>
@@ -87,48 +88,48 @@
   }
 
   // ---- のりもの（すべて右向きで描く。左に走るときは反転）----
-  const colors = ['#ff4d4d', '#ffb02e', '#3fa9f5', '#7ed957', '#ff7ac6', '#a77bff'];
+  const colors = ['#e27774', '#deae5f', '#6eabd4', '#92c677', '#e895c1', '#b296e4'];
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const wheel = (cx, cy, r) =>
-    `<g class="wheel"><circle cx="${cx}" cy="${cy}" r="${r}" fill="#333"/><circle cx="${cx}" cy="${cy}" r="${r*.45}" fill="#ccc"/><rect x="${cx-1.5}" y="${cy-r*.8}" width="3" height="${r*1.6}" fill="#888"/></g>`;
+    `<g class="wheel"><circle cx="${cx}" cy="${cy}" r="${r}" fill="#3d3630"/><circle cx="${cx}" cy="${cy}" r="${r*.45}" fill="#d0cfcc"/><rect x="${cx-1.5}" y="${cy-r*.8}" width="3" height="${r*1.6}" fill="#949390"/></g>`;
 
   const kinds = {
     car: () => { const c = pick(colors); return { lane: 'road', w: 160, h: 90, speed: 1, svg:
       `<svg viewBox="0 0 160 90" width="160" height="90">
         <path d="M10 60 Q10 40 30 40 L45 40 L62 16 Q66 12 72 12 L108 12 Q116 12 120 18 L134 40 L145 42 Q154 44 154 56 L154 66 L10 66 Z" fill="${c}"/>
-        <path d="M54 40 L68 20 L88 20 L88 40 Z M94 40 L94 20 L112 20 Q115 20 117 24 L126 40 Z" fill="#cfefff"/>
-        <circle cx="146" cy="52" r="5" fill="#fff59d"/>
+        <path d="M54 40 L68 20 L88 20 L88 40 Z M94 40 L94 20 L112 20 Q115 20 117 24 L126 40 Z" fill="#cfe6f0"/>
+        <circle cx="146" cy="52" r="5" fill="#ede5aa"/>
         ${wheel(40, 68, 16)}${wheel(122, 68, 16)}</svg>` }; },
 
     bus: () => ({ lane: 'road', w: 230, h: 110, speed: .8, svg:
       `<svg viewBox="0 0 230 110" width="230" height="110">
-        <rect x="6" y="10" width="216" height="76" rx="14" fill="#ffc531"/>
-        <rect x="6" y="62" width="216" height="8" fill="#e98d00"/>
-        ${[0,1,2,3].map(i => `<rect x="${18+i*42}" y="22" width="34" height="30" rx="5" fill="#cfefff"/>`).join('')}
-        <rect x="190" y="22" width="24" height="42" rx="5" fill="#cfefff"/>
-        <circle cx="218" cy="74" r="5" fill="#fff59d"/>
+        <rect x="6" y="10" width="216" height="76" rx="14" fill="#debb61"/>
+        <rect x="6" y="62" width="216" height="8" fill="#c7903b"/>
+        ${[0,1,2,3].map(i => `<rect x="${18+i*42}" y="22" width="34" height="30" rx="5" fill="#cfe6f0"/>`).join('')}
+        <rect x="190" y="22" width="24" height="42" rx="5" fill="#cfe6f0"/>
+        <circle cx="218" cy="74" r="5" fill="#ede5aa"/>
         ${wheel(52, 88, 17)}${wheel(176, 88, 17)}</svg>` }),
 
     fire: () => ({ lane: 'road', w: 220, h: 115, speed: 1.1, svg:
       `<svg viewBox="0 0 220 115" width="220" height="115">
-        <rect x="6" y="36" width="150" height="54" rx="6" fill="#e8322f"/>
-        <path d="M156 90 L156 24 Q156 18 162 18 L188 18 Q196 18 200 26 L212 52 L212 90 Z" fill="#e8322f"/>
-        <path d="M166 26 L186 26 Q190 26 192 30 L202 50 L166 50 Z" fill="#cfefff"/>
-        <rect x="14" y="20" width="132" height="8" rx="3" fill="#ddd"/>
-        ${[0,1,2,3,4,5].map(i => `<rect x="${20+i*21}" y="18" width="4" height="12" fill="#bbb"/>`).join('')}
-        <rect x="170" y="8" width="18" height="10" rx="3" fill="#3fa9f5" class="siren"/>
-        <rect x="6" y="64" width="206" height="6" fill="#fff"/>
+        <rect x="6" y="36" width="150" height="54" rx="6" fill="#cd625e"/>
+        <path d="M156 90 L156 24 Q156 18 162 18 L188 18 Q196 18 200 26 L212 52 L212 90 Z" fill="#cd625e"/>
+        <path d="M166 26 L186 26 Q190 26 192 30 L202 50 L166 50 Z" fill="#cfe6f0"/>
+        <rect x="14" y="20" width="132" height="8" rx="3" fill="#dfdedb"/>
+        ${[0,1,2,3,4,5].map(i => `<rect x="${20+i*21}" y="18" width="4" height="12" fill="#c1c0bd"/>`).join('')}
+        <rect x="170" y="8" width="18" height="10" rx="3" fill="#6eabd4" class="siren"/>
+        <rect x="6" y="64" width="206" height="6" fill="#fbf4e6"/>
         ${wheel(44, 92, 17)}${wheel(118, 92, 17)}${wheel(186, 92, 17)}</svg>` }),
 
-    train: () => { const c = pick(['#2f9e44', '#3fa9f5', '#ff7a00']); const car = (x, front) =>
+    train: () => { const c = pick(['#57965f', '#6eabd4', '#d7883f']); const car = (x, front) =>
       front
-        ? `<path d="M${x} 20 L${x+110} 20 Q${x+150} 22 ${x+158} 72 L${x} 72 Z" fill="#fff"/>
+        ? `<path d="M${x} 20 L${x+110} 20 Q${x+150} 22 ${x+158} 72 L${x} 72 Z" fill="#fbf4e6"/>
            <path d="M${x} 50 L${x+156} 50 L${x+158} 58 L${x} 58 Z" fill="${c}"/>
-           <path d="M${x+112} 26 Q${x+136} 28 ${x+144} 46 L${x+112} 46 Z" fill="#244"/>
-           ${[0,1,2].map(i => `<rect x="${x+12+i*32}" y="28" width="24" height="16" rx="3" fill="#244"/>`).join('')}`
-        : `<rect x="${x}" y="20" width="150" height="52" rx="6" fill="#fff"/>
+           <path d="M${x+112} 26 Q${x+136} 28 ${x+144} 46 L${x+112} 46 Z" fill="#373c36"/>
+           ${[0,1,2].map(i => `<rect x="${x+12+i*32}" y="28" width="24" height="16" rx="3" fill="#373c36"/>`).join('')}`
+        : `<rect x="${x}" y="20" width="150" height="52" rx="6" fill="#fbf4e6"/>
            <rect x="${x}" y="50" width="150" height="8" fill="${c}"/>
-           ${[0,1,2,3].map(i => `<rect x="${x+12+i*34}" y="28" width="24" height="16" rx="3" fill="#244"/>`).join('')}`;
+           ${[0,1,2,3].map(i => `<rect x="${x+12+i*34}" y="28" width="24" height="16" rx="3" fill="#373c36"/>`).join('')}`;
       return { lane: 'rail', w: 480, h: 90, speed: 1.5, svg:
       `<svg viewBox="0 0 480 90" width="480" height="90">
         ${car(0)}${car(160)}${car(320, true)}
@@ -136,34 +137,34 @@
 
     steam: () => ({ lane: 'rail', w: 260, h: 120, speed: 1, smoke: true, svg:
       `<svg viewBox="0 0 260 120" width="260" height="120">
-        <rect x="0" y="54" width="70" height="44" rx="4" fill="#8a5a3b"/>
-        <rect x="80" y="20" width="60" height="78" rx="6" fill="#333"/>
-        <rect x="92" y="32" width="36" height="26" rx="4" fill="#ffe28a"/>
-        <rect x="140" y="50" width="96" height="48" rx="20" fill="#e8322f"/>
-        <rect x="196" y="22" width="18" height="30" fill="#333"/>
-        <rect x="190" y="16" width="30" height="10" rx="3" fill="#333"/>
-        <path d="M236 92 L256 104 L236 104 Z" fill="#ffc531"/>
+        <rect x="0" y="54" width="70" height="44" rx="4" fill="#8a6d58"/>
+        <rect x="80" y="20" width="60" height="78" rx="6" fill="#3d3630"/>
+        <rect x="92" y="32" width="36" height="26" rx="4" fill="#ead79d"/>
+        <rect x="140" y="50" width="96" height="48" rx="20" fill="#cd625e"/>
+        <rect x="196" y="22" width="18" height="30" fill="#3d3630"/>
+        <rect x="190" y="16" width="30" height="10" rx="3" fill="#3d3630"/>
+        <path d="M236 92 L256 104 L236 104 Z" fill="#debb61"/>
         ${wheel(20, 102, 12)}${wheel(50, 102, 12)}${wheel(110, 98, 18)}${wheel(160, 102, 13)}${wheel(210, 102, 13)}</svg>` }),
 
-    plane: () => { const c = pick(['#3fa9f5', '#e8322f', '#2f9e44']); return { lane: 'sky', w: 230, h: 100, speed: 1, plane: true, svg:
+    plane: () => { const c = pick(['#6eabd4', '#cd625e', '#57965f']); return { lane: 'sky', w: 230, h: 100, speed: 1, plane: true, svg:
       `<svg viewBox="0 0 230 100" width="230" height="100">
         <path d="M20 30 L40 30 L62 50 L20 50 Z" fill="${c}"/>
-        <path d="M20 46 L190 46 Q224 48 224 60 Q224 72 190 72 L30 72 Q14 72 14 60 Q14 46 20 46 Z" fill="#fff"/>
+        <path d="M20 46 L190 46 Q224 48 224 60 Q224 72 190 72 L30 72 Q14 72 14 60 Q14 46 20 46 Z" fill="#fbf4e6"/>
         <path d="M14 62 L224 62 Q222 70 190 72 L30 72 Q14 72 14 62 Z" fill="${c}"/>
-        <path d="M90 60 L136 60 L104 96 L86 96 Z" fill="#ccd"/>
-        ${[0,1,2,3,4,5].map(i => `<circle cx="${70+i*18}" cy="54" r="4" fill="#3a6"/>`).join('')}
-        <path d="M196 50 Q214 50 220 58 L196 58 Z" fill="#244"/></svg>` }; },
+        <path d="M90 60 L136 60 L104 96 L86 96 Z" fill="#cdccd4"/>
+        ${[0,1,2,3,4,5].map(i => `<circle cx="${70+i*18}" cy="54" r="4" fill="#5b9f75"/>`).join('')}
+        <path d="M196 50 Q214 50 220 58 L196 58 Z" fill="#373c36"/></svg>` }; },
 
     heli: () => ({ lane: 'sky', w: 200, h: 110, speed: .7, plane: true, svg:
       `<svg viewBox="0 0 200 110" width="200" height="110">
-        <rect class="rotor" x="40" y="8" width="150" height="6" rx="3" fill="#444"/>
-        <rect x="112" y="12" width="6" height="18" fill="#444"/>
-        <path d="M10 50 L80 56 L80 66 L10 60 Z" fill="#ffb02e"/>
-        <rect class="rotor" x="2" y="40" width="6" height="30" rx="3" fill="#444"/>
-        <ellipse cx="120" cy="56" rx="54" ry="30" fill="#ffb02e"/>
-        <path d="M134 32 Q170 36 172 56 L134 56 Z" fill="#cfefff"/>
-        <rect x="80" y="94" width="90" height="5" rx="2" fill="#444"/>
-        <rect x="96" y="84" width="4" height="12" fill="#444"/><rect x="150" y="84" width="4" height="12" fill="#444"/></svg>` }),
+        <rect class="rotor" x="40" y="8" width="150" height="6" rx="3" fill="#474039"/>
+        <rect x="112" y="12" width="6" height="18" fill="#474039"/>
+        <path d="M10 50 L80 56 L80 66 L10 60 Z" fill="#deae5f"/>
+        <rect class="rotor" x="2" y="40" width="6" height="30" rx="3" fill="#474039"/>
+        <ellipse cx="120" cy="56" rx="54" ry="30" fill="#deae5f"/>
+        <path d="M134 32 Q170 36 172 56 L134 56 Z" fill="#cfe6f0"/>
+        <rect x="80" y="94" width="90" height="5" rx="2" fill="#474039"/>
+        <rect x="96" y="84" width="4" height="12" fill="#474039"/><rect x="150" y="84" width="4" height="12" fill="#474039"/></svg>` }),
   };
   const byLane = { sky: ['plane', 'plane', 'heli'], rail: ['train', 'train', 'steam'], road: ['car', 'car', 'bus', 'fire'] };
 

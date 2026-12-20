@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#d7f5d0">
+<meta name="theme-color" content="#efe3cc">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="おもちゃばこ">
@@ -11,19 +11,20 @@
 <link rel="manifest" href="../../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
 <link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../shared/theme.css">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
     margin: 0; height: 100%; overflow: hidden;
     user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
     touch-action: manipulation;
-    font-family: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", system-ui, sans-serif;
+    font-family: var(--font);
   }
-  body { background: linear-gradient(#cfeeff 0 55%, #bfe8a8 55% 100%); }
+  body { background-color: var(--birch); background-image: var(--grain); }
   #back {
     position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 10px;
     width: 44px; height: 44px; border-radius: 50%;
-    background: rgba(255,255,255,.6); color: #555; text-decoration: none;
+    background: rgba(255,255,255,.6); color: #504943; text-decoration: none;
     display: flex; align-items: center; justify-content: center; font-size: 22px;
     z-index: 30;
   }
@@ -37,19 +38,25 @@
   }
   .card {
     border-radius: 28px; border: 0; padding: 0;
-    background: var(--c); box-shadow: 0 6px 0 rgba(0,0,0,.08);
+    /* ペンキを塗った木のブロック */
+    background-color: var(--paint);
+    background-image: linear-gradient(rgba(255,255,255,.16), rgba(0,0,0,.04)), var(--grain-paint);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.28), 0 7px 0 color-mix(in srgb, var(--paint) 70%, #3a2a1c), 0 12px 16px rgba(74,58,44,.18);
     display: flex; align-items: center; justify-content: center;
     font-size: min(17vw, 11vh); line-height: 1;
     animation: bob 2.4s ease-in-out infinite; animation-delay: var(--d);
     transition: transform .15s;
   }
   .card:active { transform: scale(.92); }
+  .card:nth-child(1) { --paint: var(--paint-orange); } .card:nth-child(2) { --paint: var(--paint-pink); }
+  .card:nth-child(3) { --paint: var(--paint-blue); }   .card:nth-child(4) { --paint: var(--paint-green); }
+  .card:nth-child(5) { --paint: var(--paint-yellow); } .card:nth-child(6) { --paint: var(--paint-teal); }
   @keyframes bob { 0%,100% { translate: 0 0; } 50% { translate: 0 -6px; } }
 
   /* big view of one animal */
   #big {
     position: fixed; inset: 0; z-index: 20;
-    background: var(--c, #fff);
+    background: var(--c, #fbf4e6);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     opacity: 0; pointer-events: none; transition: opacity .25s;
   }
@@ -57,12 +64,12 @@
   #animal { font-size: min(52vw, 34vh); line-height: 1.1; transform: scale(.4); transition: transform .4s cubic-bezier(.3,1.7,.5,1); }
   #big.show #animal { transform: scale(1); }
   #sound {
-    font-size: min(13vw, 8vh); font-weight: 900; color: #ff6f91;
-    text-shadow: 0 3px 0 #fff; height: 1.3em; white-space: nowrap;
+    font-size: min(13vw, 8vh); font-weight: 900; color: var(--paint-red);
+    text-shadow: 0 3px 0 #fbf4e6; height: 1.3em; white-space: nowrap;
   }
   #name {
-    font-size: min(16vw, 10vh); font-weight: 900; color: #444;
-    text-shadow: 0 3px 0 #fff; white-space: nowrap;
+    font-size: min(16vw, 10vh); font-weight: 900; color: var(--ink);
+    text-shadow: 0 3px 0 #fbf4e6; white-space: nowrap;
   }
   .pop { animation: pop .45s cubic-bezier(.3,1.8,.5,1); }
   @keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
@@ -110,12 +117,12 @@
 // The animal's "voice" is shown as big text; feedback is motion, sparkles and vibration.
 
 const ANIMALS = [
-  { e: '🐶', name: 'いぬ',   sound: 'わんわん！',   act: 'wag',     c: '#ffe2b8', vib: [60, 80, 60] },
-  { e: '🐱', name: 'ねこ',   sound: 'にゃーん',     act: 'stretch', c: '#ffd6e5', vib: [150] },
-  { e: '🐘', name: 'ぞう',   sound: 'ぱおーん！',   act: 'grow',    c: '#d6e4ff', vib: [250] },
-  { e: '🐸', name: 'かえる', sound: 'けろけろ',     act: 'jump',    c: '#d7f5d0', vib: [40, 500, 40] },
-  { e: '🐤', name: 'ひよこ', sound: 'ぴよぴよ',     act: 'hop',     c: '#fff3a8', vib: [25, 280, 25, 280, 25, 280, 25] },
-  { e: '🐟', name: 'さかな', sound: 'すいすい〜',   act: 'swim',    c: '#c8f0f5', vib: [30] },
+  { e: '🐶', name: 'いぬ',   sound: 'わんわん！',   act: 'wag',     c: '#f1dbbc', vib: [60, 80, 60] },
+  { e: '🐱', name: 'ねこ',   sound: 'にゃーん',     act: 'stretch', c: '#f5d3dc', vib: [150] },
+  { e: '🐘', name: 'ぞう',   sound: 'ぱおーん！',   act: 'grow',    c: '#d4def0', vib: [250] },
+  { e: '🐸', name: 'かえる', sound: 'けろけろ',     act: 'jump',    c: '#d6eacc', vib: [40, 500, 40] },
+  { e: '🐤', name: 'ひよこ', sound: 'ぴよぴよ',     act: 'hop',     c: '#eee5b1', vib: [25, 280, 25, 280, 25, 280, 25] },
+  { e: '🐟', name: 'さかな', sound: 'すいすい〜',   act: 'swim',    c: '#cbe5e6', vib: [30] },
 ];
 const SPARKS = ['⭐', '✨', '💖', '🌟', '🎈'];
 

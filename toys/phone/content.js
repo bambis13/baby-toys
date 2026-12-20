@@ -6,7 +6,7 @@
 window.PHONE_CONTENT = (function () {
   const callers = [
     {
-      id: 'dog', name: 'わんちゃん', emoji: '🐶', color: '#ffb74d', pitch: 1.35, rate: 1.0,
+      id: 'dog', name: 'わんちゃん', emoji: '🐶', color: '#e2b674', pitch: 1.35, rate: 1.0,
       hello: [
         { say: 'もしもし、{name}？', show: '🐶' },
         { say: 'わんちゃんだよ。わんわん！', show: '🐶' }
@@ -17,7 +17,7 @@ window.PHONE_CONTENT = (function () {
       ]
     },
     {
-      id: 'cat', name: 'にゃんこ', emoji: '🐱', color: '#f48fb1', pitch: 1.6, rate: 1.0,
+      id: 'cat', name: 'にゃんこ', emoji: '🐱', color: '#e3a2b5', pitch: 1.6, rate: 1.0,
       hello: [
         { say: 'もしもーし。にゃんこだにゃ。', show: '🐱' },
         { say: '{name}、げんきかにゃ？', show: '🐱', pause: 1800 }
@@ -28,7 +28,7 @@ window.PHONE_CONTENT = (function () {
       ]
     },
     {
-      id: 'rabbit', name: 'うさぎさん', emoji: '🐰', color: '#ce93d8', pitch: 1.5, rate: 1.05,
+      id: 'rabbit', name: 'うさぎさん', emoji: '🐰', color: '#c8a3ca', pitch: 1.5, rate: 1.05,
       hello: [
         { say: 'もしもし！ うさぎさんだよ。ぴょんぴょん！', show: '🐰' },
         { say: '{name}、きこえるかな？', show: '🐰', pause: 1800 }
@@ -39,7 +39,7 @@ window.PHONE_CONTENT = (function () {
       ]
     },
     {
-      id: 'bear', name: 'くまさん', emoji: '🐻', color: '#a1887f', pitch: 0.85, rate: 0.9,
+      id: 'bear', name: 'くまさん', emoji: '🐻', color: '#a5958d', pitch: 0.85, rate: 0.9,
       hello: [
         { say: 'もしもし。くまさんだよ。', show: '🐻' },
         { say: '{name}、なに してたの？', show: '🐻', pause: 2500 },
@@ -51,7 +51,7 @@ window.PHONE_CONTENT = (function () {
       ]
     },
     {
-      id: 'elephant', name: 'ぞうさん', emoji: '🐘', color: '#90caf9', pitch: 0.95, rate: 0.9,
+      id: 'elephant', name: 'ぞうさん', emoji: '🐘', color: '#a5c8e2', pitch: 0.95, rate: 0.9,
       hello: [
         { say: 'ぱおーん！ もしもし、ぞうさんだよ。', show: '🐘' },
         { say: '{name}、こんにちは！', show: '🐘', pause: 1500 }
@@ -62,7 +62,7 @@ window.PHONE_CONTENT = (function () {
       ]
     },
     {
-      id: 'chick', name: 'ひよこちゃん', emoji: '🐥', color: '#fff176', pitch: 1.8, rate: 1.1,
+      id: 'chick', name: 'ひよこちゃん', emoji: '🐥', color: '#e7dd8f', pitch: 1.8, rate: 1.1,
       hello: [
         { say: 'ぴよぴよ！ もしもし、ひよこだよ。', show: '🐥' },
         { say: '{name}、あそぼ！', show: '🐥', pause: 1500 }
