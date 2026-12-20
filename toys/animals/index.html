@@ -81,6 +81,15 @@
   .act-jump   { animation: jump .55s cubic-bezier(.3,0,.5,1) 2; }
   .act-hop    { animation: hop .3s ease-out 4; }
   .act-swim   { animation: swim 1.2s ease-in-out; }
+  .act-spin   { animation: spin360 .8s ease-in-out; }
+  @keyframes spin360 { to { rotate: 360deg; } }
+  .card.swap-out { transform: scale(0) rotate(-90deg); transition: transform .3s ease-in; }
+  .card.swap-in { animation: swapIn .5s cubic-bezier(.3,1.8,.5,1), bob 2.4s ease-in-out infinite; }
+  @keyframes swapIn { from { transform: scale(0) rotate(90deg); } to { transform: scale(1) rotate(0); } }
+  .friend { position: absolute; left: 0; line-height: 1; pointer-events: none; animation: walkL 3s linear both; }
+  .friend.right { animation-name: walkR; }
+  @keyframes walkL { from { transform: translateX(110vw); } 50% { translate: 0 -3vh; } to { transform: translateX(-30vw); } }
+  @keyframes walkR { from { transform: translateX(-30vw) scaleX(-1); } 50% { translate: 0 -3vh; } to { transform: translateX(110vw) scaleX(-1); } }
   @keyframes wag { 0%,100% { rotate: 0deg; } 25% { rotate: -14deg; } 75% { rotate: 14deg; } }
   @keyframes stretch { 0%,100% { scale: 1 1; } 40% { scale: 1.25 .8; } 70% { scale: .9 1.15; } }
   @keyframes grow { 0%,100% { scale: 1; } 40%,60% { scale: 1.3; rotate: -6deg; } }
@@ -113,17 +122,29 @@
 
 <script src="../../shared/common.js"></script>
 <script>
-// No audio anywhere: this toy is meant for planes and quiet places.
 // The animal's "voice" is shown as big text; feedback is motion, sparkles and vibration.
+// With the shared sound setting on (top page), the name and cry are also read aloud.
+const BT = window.BabyToys;
 
 const ANIMALS = [
-  { e: '🐶', name: 'いぬ',   sound: 'わんわん！',   act: 'wag',     c: '#f1dbbc', vib: [60, 80, 60] },
-  { e: '🐱', name: 'ねこ',   sound: 'にゃーん',     act: 'stretch', c: '#f5d3dc', vib: [150] },
-  { e: '🐘', name: 'ぞう',   sound: 'ぱおーん！',   act: 'grow',    c: '#d4def0', vib: [250] },
-  { e: '🐸', name: 'かえる', sound: 'けろけろ',     act: 'jump',    c: '#d6eacc', vib: [40, 500, 40] },
-  { e: '🐤', name: 'ひよこ', sound: 'ぴよぴよ',     act: 'hop',     c: '#eee5b1', vib: [25, 280, 25, 280, 25, 280, 25] },
-  { e: '🐟', name: 'さかな', sound: 'すいすい〜',   act: 'swim',    c: '#cbe5e6', vib: [30] },
+  { e: '🐶', name: 'いぬ',   sound: 'わんわん！',   act: 'wag',     c: '#f1dbbc', vib: [60, 80, 60], pitch: 1.4 },
+  { e: '🐱', name: 'ねこ',   sound: 'にゃーん',     act: 'stretch', c: '#f5d3dc', vib: [150], pitch: 1.7 },
+  { e: '🐘', name: 'ぞう',   sound: 'ぱおーん！',   act: 'grow',    c: '#d4def0', vib: [250], pitch: 0.6 },
+  { e: '🐸', name: 'かえる', sound: 'けろけろ',     act: 'jump',    c: '#d6eacc', vib: [40, 500, 40], pitch: 1.2 },
+  { e: '🐤', name: 'ひよこ', sound: 'ぴよぴよ',     act: 'hop',     c: '#eee5b1', vib: [25, 280, 25, 280, 25, 280, 25], pitch: 2 },
+  { e: '🐟', name: 'さかな', sound: 'すいすい',     act: 'swim',    c: '#cbe5e6', vib: [30], pitch: 1.3 },
+  { e: '🐷', name: 'ぶた',   sound: 'ぶーぶー',     act: 'wag',     c: '#f5d3dc', vib: [80, 60, 80], pitch: 1.0 },
+  { e: '🐮', name: 'うし',   sound: 'もー',         act: 'grow',    c: '#e9e4d8', vib: [300], pitch: 0.7 },
+  { e: '🦁', name: 'らいおん', sound: 'がおー！',   act: 'grow',    c: '#f1dbbc', vib: [200, 50, 200], pitch: 0.6 },
+  { e: '🐑', name: 'ひつじ', sound: 'めえー',       act: 'stretch', c: '#e8e8df', vib: [60, 40, 60, 40, 60], pitch: 1.4 },
+  { e: '🐵', name: 'さる',   sound: 'うっきっき',   act: 'hop',     c: '#eadcc8', vib: [30, 60, 30, 60, 30], pitch: 1.7 },
+  { e: '🐧', name: 'ぺんぎん', sound: 'ぺたぺた',   act: 'wag',     c: '#d4def0', vib: [40, 120, 40], pitch: 1.4 },
+  { e: '🐰', name: 'うさぎ', sound: 'ぴょんぴょん', act: 'jump',    c: '#f5e1e6', vib: [30, 300, 30], pitch: 1.7 },
+  { e: '🐔', name: 'にわとり', sound: 'こけこっこー', act: 'stretch', c: '#f3e2c6', vib: [40, 60, 40, 60, 160], pitch: 1.5 },
+  { e: '🐻', name: 'くま',   sound: 'のっしのっし', act: 'grow',    c: '#e6d3bf', vib: [200, 150, 200], pitch: 0.8 },
 ];
+const ALL_ACTS = ['wag', 'stretch', 'grow', 'jump', 'hop', 'swim', 'spin'];
+const ON_GRID = 6;
 const SPARKS = ['⭐', '✨', '💖', '🌟', '🎈'];
 
 const grid = document.getElementById('grid');
@@ -136,16 +157,36 @@ let current = null;
 let closeTimer = null;
 let openedAt = 0;
 
-ANIMALS.forEach((a, i) => {
-  const b = document.createElement('button');
-  b.className = 'card';
+// どうぶつは全部で15ひき。ひらくたびに6ぴきをえらんで並べ、ときどき1ぴき入れかわる。
+const shuffled = ANIMALS.map((_, i) => i).sort(() => Math.random() - 0.5);
+function setCard(b, i) {
+  const a = ANIMALS[i];
   b.textContent = a.e;
   b.setAttribute('aria-label', a.name);
-  b.style.setProperty('--c', a.c);
-  b.style.setProperty('--d', (i * -0.4) + 's');
   b.dataset.i = i;
+}
+shuffled.slice(0, ON_GRID).forEach((idx, i) => {
+  const b = document.createElement('button');
+  b.className = 'card';
+  b.style.setProperty('--d', (i * -0.4) + 's');
+  setCard(b, idx);
   grid.appendChild(b);
 });
+function swapOne(except) {
+  const cards = [...grid.children];
+  const shown = cards.map(c => +c.dataset.i);
+  const hidden = ANIMALS.map((_, i) => i).filter(i => !shown.includes(i));
+  const choices = cards.filter(c => +c.dataset.i !== except);
+  if (!hidden.length || !choices.length) return;
+  const card = choices[Math.floor(Math.random() * choices.length)];
+  card.classList.add('swap-out');
+  setTimeout(() => {
+    setCard(card, hidden[Math.floor(Math.random() * hidden.length)]);
+    card.classList.remove('swap-out');
+    restart(card, 'swap-in');
+    setTimeout(() => card.classList.remove('swap-in'), 550);
+  }, 300);
+}
 
 // uses the shared setting (vibrate on/off) when available
 function vibrate(p) {
@@ -173,11 +214,34 @@ function restart(el, cls) {
   el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
 }
 
-function act(x, y, n) {
+// おともだち：同じどうぶつが ちいさく ならんで 画面をよこぎる
+function friends() {
   const a = ANIMALS[current];
+  const n = 3 + Math.floor(Math.random() * 3);
+  const toRight = Math.random() < 0.5;
+  for (let k = 0; k < n; k++) {
+    const f = document.createElement('div');
+    f.className = 'friend' + (toRight ? ' right' : '');
+    f.textContent = a.e;
+    f.style.top = (78 + Math.random() * 10) + '%';
+    f.style.animationDelay = (k * 0.35) + 's';
+    f.style.fontSize = (9 + Math.random() * 5) + 'vh';
+    big.appendChild(f);
+    setTimeout(() => f.remove(), 3200 + k * 350);
+  }
+  if (BT) { BT.sfx('fanfare'); setTimeout(() => BT.say('おともだち いっぱい！', { pitch: 1.4 }), 300); }
+  vibrate([30, 50, 30, 50, 30, 50, 30]);
+}
+
+let quickTaps = 0, lastTap = 0;
+function act(x, y, n, withName) {
+  const a = ANIMALS[current];
+  if (BT) { BT.sfx('pop'); BT.say((withName ? a.name + '、 ' : '') + a.sound, { pitch: a.pitch }); }
+  // たまに、いつもと ちがう うごきをする
+  const move = (!withName && Math.random() < 0.3) ? ALL_ACTS[Math.floor(Math.random() * ALL_ACTS.length)] : a.act;
   animalEl.className = '';
   void animalEl.offsetWidth;
-  animalEl.className = 'act-' + a.act;
+  animalEl.className = 'act-' + move;
   restart(soundEl, 'pop');
   vibrate(a.vib);
   sparkle(x, y, n);
@@ -195,13 +259,21 @@ function open(i, x, y) {
   restart(nameEl, 'pop');
   big.classList.add('show');
   openedAt = Date.now();
-  setTimeout(() => { if (current === i) act(x, y, 10); }, 250);
+  quickTaps = 0;
+  setTimeout(() => { if (current === i) act(x, y, 10, true); }, 250);
+  // たまに おともだちも やってくる
+  if (Math.random() < 0.15) setTimeout(() => { if (current === i) friends(); }, 1300);
 }
 
+let opens = 0;
 function close() {
   big.classList.remove('show');
+  const was = current;
   current = null;
+  big.querySelectorAll('.friend').forEach(f => f.remove());
+  if (++opens % 3 === 0 || Math.random() < 0.2) setTimeout(() => swapOne(was), 400);
   vibrate(15);
+  if (BT) BT.hush();
 }
 
 document.addEventListener('pointerdown', e => {
@@ -210,7 +282,13 @@ document.addEventListener('pointerdown', e => {
   const x = e.clientX, y = e.clientY;
   if (current !== null) {
     // tapping the big animal again makes it move again
-    if (Date.now() - openedAt > 300) act(x, y, 5);
+    if (Date.now() - openedAt > 300) {
+      const now = Date.now();
+      quickTaps = (now - lastTap < 600) ? quickTaps + 1 : 1;
+      lastTap = now;
+      if (quickTaps === 4) friends(); // すばやく4回タップで おともだち
+      act(x, y, 5);
+    }
     return;
   }
   const card = e.target.closest('.card');

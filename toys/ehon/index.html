@@ -120,13 +120,14 @@ const catSvg = (sleep = false) => { const EYES = sleep
 const CAT = catSvg();
 const cat = (x, y, s = 1, extra = '') => `<g transform="translate(${x} ${y}) scale(${s})" ${extra}>${CAT}</g>`;
 
-// Each page: text, svg (viewBox 0 0 400 400), and onTap(svgRoot) for a small silent animation.
+// Each page: text, svg (viewBox 0 0 400 400), onTap(svgRoot) for a small animation, and sfx played on tap
+// (only when the shared sound setting is on; the page text is also read aloud when a page opens).
 const PAGES = [
   { text: 'おさんぽ いこう', svg: `
       <rect x="0" y="300" width="400" height="100" rx="30" fill="#c2d7aa"/>
       <g class="bob">${cat(200, 250, 1.4)}</g>
       <g fill="#d69865"><circle cx="70" cy="80" r="10" class="twinkle"/><circle cx="330" cy="100" r="8" class="twinkle"/><circle cx="300" cy="40" r="6" class="twinkle"/></g>`,
-    tap: s => anim(s.querySelector('.bob'), 'jump') },
+    tap: s => anim(s.querySelector('.bob'), 'jump'), sfx: 'boing' },
 
   { text: 'おひさま おはよう', svg: `
       <g id="sun"><g stroke="#d7aa3f" stroke-width="14" stroke-linecap="round">
@@ -136,7 +137,7 @@ const PAGES = [
       <path d="M160 175 q10 -14 20 0 M220 175 q10 -14 20 0" stroke="#473a2e" stroke-width="7" fill="none" stroke-linecap="round"/>
       <path d="M165 215 Q200 250 235 215" stroke="#473a2e" stroke-width="7" fill="#e59d84" stroke-linecap="round"/>
       <circle cx="145" cy="210" r="13" fill="#e6aa86" opacity=".7"/><circle cx="255" cy="210" r="13" fill="#e6aa86" opacity=".7"/></g>`,
-    tap: s => anim(s.querySelector('#sun'), 'spin') },
+    tap: s => anim(s.querySelector('#sun'), 'spin'), sfx: 'chime' },
 
   { text: 'わんわん こんにちは', svg: `
       <rect x="0" y="320" width="400" height="80" rx="30" fill="#c2d7aa"/>
@@ -152,7 +153,7 @@ const PAGES = [
         <path d="M150 219 q0 12 -14 12 M150 219 q0 12 14 12" stroke="#473a2e" stroke-width="4" fill="none" stroke-linecap="round"/>
         <path d="M144 232 q6 18 12 0" fill="#e8969c"/>
       </g>`,
-    tap: s => anim(s.querySelector('#dog'), 'jump') },
+    tap: s => anim(s.querySelector('#dog'), 'jump'), say: 'わんわん！' },
 
   { text: 'ぶーぶー はしるよ', svg: `
       <rect x="0" y="290" width="400" height="40" fill="#a8a6a4"/>
@@ -165,7 +166,7 @@ const PAGES = [
         <circle cx="280" cy="275" r="28" fill="#463e38" stroke="#473a2e" stroke-width="5"/><circle cx="280" cy="275" r="10" fill="#c3c2bf"/>
         <g transform="translate(190 200) scale(.38)">${CAT}</g>
       </g>`,
-    tap: s => anim(s.querySelector('#car'), 'drive', 1600) },
+    tap: s => anim(s.querySelector('#car'), 'drive', 1600), sfx: 'horn', say: 'ぶーぶー' },
 
   { text: 'ちょうちょ ひらひら', svg: `
       <rect x="0" y="320" width="400" height="80" rx="30" fill="#c2d7aa"/>
@@ -175,7 +176,7 @@ const PAGES = [
         <ellipse cx="0" cy="5" rx="11" ry="55" fill="#513f36"/>
         <path d="M-4 -48 q-10 -30 -25 -35 M4 -48 q10 -30 25 -35" stroke="#513f36" stroke-width="4" fill="none" stroke-linecap="round"/>
       </g></g>`,
-    tap: s => { const b = s.querySelector('#bfly'); b.style.transformBox = 'fill-box'; anim(b, 'flutter', 1800); } },
+    tap: s => { const b = s.querySelector('#bfly'); b.style.transformBox = 'fill-box'; anim(b, 'flutter', 1800); }, sfx: 'sparkle', say: 'ひらひら' },
 
   { text: 'おはな いいにおい', svg: `
       <rect x="0" y="320" width="400" height="80" rx="30" fill="#c2d7aa"/>
@@ -188,7 +189,7 @@ const PAGES = [
         <circle cx="-7" cy="-168" r="3.5" fill="#473a2e"/><circle cx="7" cy="-168" r="3.5" fill="#473a2e"/>
         <path d="M-7 -158 q7 7 14 0" stroke="#473a2e" stroke-width="3" fill="none" stroke-linecap="round"/>
       </g>`).join('')}`,
-    tap: s => s.querySelectorAll('.flower').forEach((f, i) => setTimeout(() => anim(f, 'grow'), i * 150)) },
+    tap: s => s.querySelectorAll('.flower').forEach((f, i) => setTimeout(() => anim(f, 'grow'), i * 150)), sfx: 'pop' },
 
   { text: 'あめ ざーざー', svg: `
       <g id="rain">
@@ -202,7 +203,7 @@ const PAGES = [
           <g transform="translate(0 70) scale(.55)">${CAT}</g>
         </g>
       </g>`,
-    tap: s => { const r = s.querySelector('#rain'); r.classList.add('rain-on'); anim(s.querySelector('#cloud'), 'pop'); clearTimeout(r._t); r._t = setTimeout(() => r.classList.remove('rain-on'), 1500); } },
+    tap: s => { const r = s.querySelector('#rain'); r.classList.add('rain-on'); anim(s.querySelector('#cloud'), 'pop'); clearTimeout(r._t); r._t = setTimeout(() => r.classList.remove('rain-on'), 1500); }, sfx: 'swish', say: 'ざーざー' },
 
   { text: 'にじ でたね', svg: `
       <g id="rainbow" fill="none" stroke-width="22">
@@ -210,7 +211,7 @@ const PAGES = [
       </g>
       <g fill="#fbf4e6" stroke="#e2e0de" stroke-width="4"><ellipse cx="55" cy="295" rx="50" ry="26"/><ellipse cx="345" cy="295" rx="50" ry="26"/></g>
       <g transform="translate(200 360) scale(.6)">${CAT}</g>`,
-    tap: s => anim(s.querySelector('#rainbow'), 'shine', 1200) },
+    tap: s => anim(s.querySelector('#rainbow'), 'shine', 1200), sfx: 'chime' },
 
   { text: 'おうちで おやすみ', svg: `
       <circle cx="200" cy="200" r="190" fill="#666fa6"/>
@@ -224,7 +225,7 @@ const PAGES = [
       <g fill="#fbf4e6" font-size="34" font-weight="800" font-family="sans-serif">
         <text x="270" y="230" class="zz">z</text><text x="290" y="210" class="zz" style="animation-delay:.8s">z</text><text x="310" y="190" class="zz" style="animation-delay:1.6s">Z</text>
       </g>`,
-    tap: s => anim(s.querySelector('#moon'), 'pop') },
+    tap: s => anim(s.querySelector('#moon'), 'pop'), sfx: 'sparkle', say: 'おやすみ' },
 ];
 
 function anim(el, cls, ms = 1000) {
@@ -243,7 +244,7 @@ const pages = PAGES.map((p, i) => {
   el.className = 'page hidden';
   el.style.background = ['#f7eedb', '#dde9f0', '#f6ead7', '#e2ecdf', '#f4dde1', '#eaefde', '#e5e7e6', '#dcecf1', '#393550'][i] || '#f7eedb';
   el.innerHTML = `<div class="art"><svg viewBox="0 0 400 400" aria-hidden="true">${p.svg}</svg></div><div class="text" style="${i === PAGES.length - 1 ? 'color:#ede5aa' : ''}">${p.text.replace(' ', '<br>')}</div>`;
-  el.querySelector('.art').addEventListener('click', ev => { ev.stopPropagation(); p.tap(el.querySelector('svg')); buzz(30); });
+  el.querySelector('.art').addEventListener('click', ev => { ev.stopPropagation(); p.tap(el.querySelector('svg')); buzz(30); if (BT) { BT.sfx(p.sfx); if (p.say) BT.say(p.say); } });
   book.appendChild(el);
   dots.appendChild(document.createElement('i'));
   return el;
@@ -260,6 +261,7 @@ function go(dir) {
   const next = (cur + dir + pages.length) % pages.length;
   const a = pages[cur], b = pages[next];
   busy = true; buzz(15);
+  if (BT) { BT.sfx('swish'); BT.say(PAGES[next].text, { rate: 0.85 }); }
   if (dir > 0) {
     // forward: current page flips away to the left, revealing the next page underneath
     b.className = 'page'; b.style.zIndex = 1; a.style.zIndex = 2;

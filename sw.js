@@ -1,7 +1,7 @@
 // オフライン用キャッシュ。
 // ネットにつながるときは常に最新版を取りにいき（network-first）、つながらないときはキャッシュで動く。
 // おもちゃを追加したら FILES に足して VERSION を上げる（上げ忘れても、開いたページは自動でキャッシュされる）。
-const VERSION = 'v7';
+const VERSION = 'v9';
 const CACHE = 'babytoys-' + VERSION;
 const TIMEOUT_MS = 3000;
 const FILES = [
