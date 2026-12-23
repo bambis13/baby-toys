@@ -44,7 +44,7 @@
 **セリフを足したり変えたりしたら、声も作り直す**（作らないと、そのセリフだけ端末の声になる）：
 1. `node tools/voice/collect.js` … アプリのセリフを集めて `lines.json` に書く（要 Playwright）
 2. 読みやアクセントがおかしいものは `tools/voice/readings.py` で直す（漢字への置きかえ、アクセント辞書、文まるごとの読み）
-3. `python tools/voice/build.py <VOICEVOX の置き場所> [パック名 …]` … 音声を作る。必要なものはファイルの先頭に書いてある。話しかける調子（速さ・高さ・抑揚・語尾）は `TONE` と `shape()` で決めている
+3. `python tools/voice/build.py <VOICEVOX の置き場所> [パック名 …]` … 音声を作る。必要なものはファイルの先頭に書いてある。話しかける調子（子ども番組のように抑揚を大きく、語尾は基本あげる）は `TONE` と `shape()` で決めている
 4. 新しいパックは `sw.js` の `FILES` に足し、`VERSION` を上げる
 
 ## アプリアイコン
