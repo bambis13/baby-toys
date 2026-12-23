@@ -249,7 +249,7 @@ function cry(a, withName) {
   const text = a.name + '、 ' + a.sound;
   BT.say(text, { pitch: a.pitch, onend: () => setTimeout(next, 150) });
   // 読み上げの終わりが分からない端末・声がない端末でも鳴くように
-  setTimeout(next, BT.soundOn() ? 600 + text.length * 230 : 300);
+  setTimeout(next, BT.soundOn() ? 2000 + text.length * 300 : 300);
 }
 
 let quickTaps = 0, lastTap = 0;
