@@ -1,9 +1,9 @@
 // オフライン用キャッシュ。
-// ネットにつながるときは常に最新版を取りにいき（network-first）、つながらないときはキャッシュで動く。
-// おもちゃを追加したら FILES に足して VERSION を上げる（上げ忘れても、開いたページは自動でキャッシュされる）。
-const VERSION = 'v17';
+// 画面は端末に保存した分をすぐ出す（cache-first）。ネットの速さに左右されない。
+// 新しい版は裏で別のキャッシュに全部そろえておき、トップ画面を開いたときにまとめて切り替える（新旧のファイルは混ざらない）。
+// ファイルを変えたら必ず VERSION を上げる（上げないと、インストール済みのアプリに自動では届かない）。追加したら FILES にも足す。
+const VERSION = 'v18';
 const CACHE = 'babytoys-' + VERSION;
-const TIMEOUT_MS = 3000;
 const FILES = [
   './',
   'index.html',
@@ -62,74 +62,77 @@ const FILES = [
   'icons/peekcat-apple-180.png'
 ];
 
-self.addEventListener('install', (e) => {
-  e.waitUntil(
-    caches.open(CACHE)
-      .then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' }))))
-      .then(() => self.skipWaiting())
-  );
-});
+const DONE = '__complete'; // 全部そろったキャッシュに付ける印
+const TOP = new URL('./', location.href).pathname;
 
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('babytoys-') && k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
-});
-
-function fromNetwork(req) {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('timeout')), TIMEOUT_MS);
-    fetch(req, { cache: 'no-cache' }).then((res) => {
-      clearTimeout(timer);
-      if (res && res.ok) resolve(res); else reject(new Error('bad response'));
-    }, (err) => { clearTimeout(timer); reject(err); });
-  });
+// 全部取れたときだけ保存する（1つでも失敗したら何も変えない）
+async function saveAll() {
+  const got = await Promise.all(FILES.map(async (f) => {
+    // no-cache：必ずサーバーに確認し、変わっていないファイルはダウンロードし直さない
+    const r = await fetch(f, { cache: 'no-cache' });
+    if (!r.ok) throw new Error(f);
+    // ブラウザのメモリに残った古いファイルが、版の切り替え後に使われないようにする
+    const headers = new Headers(r.headers);
+    headers.set('Cache-Control', 'no-cache');
+    return [f, new Response(await r.blob(), { headers })];
+  }));
+  const cache = await caches.open(CACHE);
+  await Promise.all(got.map(([f, r]) => cache.put(f, r)));
+  await cache.put(DONE, new Response(''));
 }
 
-// 最新版を優先、だめならキャッシュ
+// いま使う版のキャッシュ名（keys は作られた順なので、いちばん古いもの）。
+// Service Worker の交代はいつ起きるか当てにできないので、どの版を出すかは交代と切り離してここで決める。
+const saved = async () => (await caches.keys()).filter((k) => k.startsWith('babytoys-'));
+const current = async () => (await saved())[0] || CACHE;
+
+// そろっている中でいちばん新しい版に切り替える（それより古い版を消す）
+async function switchToNewest() {
+  const keys = await saved();
+  for (let i = keys.length - 1; i > 0; i--) {
+    if (await (await caches.open(keys[i])).match(DONE)) {
+      await Promise.all(keys.slice(0, i).map((k) => caches.delete(k)));
+      return;
+    }
+  }
+}
+
+// 失敗したらインストールごと取りやめ、いまの版のまま動く
+self.addEventListener('install', (e) => {
+  self.skipWaiting();
+  e.waitUntil(saveAll());
+});
+self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+
+// 保存済みをすぐ返す。FILES に入れ忘れたファイルだけネットから取り、次からは保存分を使う
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== location.origin) return;
   e.respondWith((async () => {
-    const cache = await caches.open(CACHE);
+    if (req.mode === 'navigate' && (url.pathname === TOP || url.pathname === TOP + 'index.html')) await switchToNewest();
+    const cache = await caches.open(await current());
+    const cached = await cache.match(req, { ignoreSearch: true });
+    if (cached) return cached;
     try {
-      if (self.navigator && self.navigator.onLine === false) throw new Error('offline');
-      const res = await fromNetwork(req);
-      cache.put(req, res.clone());
+      const res = await fetch(req);
+      if (res.status === 200) e.waitUntil(cache.put(req, res.clone()));
       return res;
     } catch (err) {
-      const cached = await cache.match(req, { ignoreSearch: true });
-      if (cached) return cached;
-      if (req.mode === 'navigate') {
-        const home = await cache.match('./');
-        if (home) return home;
-      }
-      return Response.error();
+      const home = req.mode === 'navigate' && await cache.match('./');
+      return home || Response.error();
     }
   })());
 });
 
-// 設定画面の「アップデート」から呼ばれる
+// トップ画面の「アップデート」と版数表示（common.js）から呼ばれる
 self.addEventListener('message', (e) => {
   const port = e.ports && e.ports[0];
   if (!port) return;
-  if (e.data === 'version') { port.postMessage({ version: VERSION }); return; }
+  if (e.data === 'version') {
+    e.waitUntil(current().then((k) => port.postMessage({ version: k.replace('babytoys-', '') })));
+  }
   if (e.data === 'refresh') {
-    (async () => {
-      try {
-        // 先に全部取ってこられたときだけ入れ替える（オフラインで押しても壊れない）
-        const res = await Promise.all(FILES.map((f) => fetch(new Request(f, { cache: 'reload' })).then((r) => {
-          if (!r.ok) throw new Error(f);
-          return [f, r];
-        })));
-        const cache = await caches.open(CACHE);
-        await Promise.all(res.map(([f, r]) => cache.put(f, r)));
-        port.postMessage({ ok: true });
-      } catch (err) {
-        port.postMessage({ ok: false });
-      }
-    })();
+    e.waitUntil(saveAll().then(() => port.postMessage({ ok: true }), () => port.postMessage({ ok: false })));
   }
 });

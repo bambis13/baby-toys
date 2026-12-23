@@ -57,16 +57,9 @@
     if (document.visibilityState === 'visible' && window.__wantAwake) keepAwake(true);
   });
 
-  // reloadOnUpdate: 新しい版が入ったらすぐ読み込み直す（遊んでいる途中で切り替わらないよう、トップ画面だけで使う）
-  function registerSW(path, opts) {
+  // 新しい版は sw.js が裏でそろえ、次にトップ画面を開いたときに切り替わる（遊んでいる途中では切り替わらない）
+  function registerSW(path) {
     if (!('serviceWorker' in navigator)) return;
-    const hadController = !!navigator.serviceWorker.controller;
-    if (opts && opts.reloadOnUpdate) {
-      let reloaded = false;
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (hadController && !reloaded) { reloaded = true; location.reload(); }
-      });
-    }
     window.addEventListener('load', () => {
       navigator.serviceWorker.register(path).then((reg) => reg.update()).catch(() => {});
     });
@@ -84,7 +77,7 @@
   }
   function version() { return askSW('version').then((d) => (d && d.version) || ''); }
 
-  // 最新版を取りにいく。取れたときだけ入れ替えて true を返す（オフラインなら何も壊さず false）
+  // 最新版を取りにいく。取れたら true を返す（トップを読み込み直すと切り替わる。オフラインなら何も壊さず false）
   async function update() {
     if (!('serviceWorker' in navigator)) return false;
     try {
@@ -92,15 +85,17 @@
       if (reg) {
         await reg.update();
         const w = reg.installing || reg.waiting;
+        // 新しい版があれば、全部そろうのを待つ
         if (w) {
-          await new Promise((r) => {
-            const done = () => (w.state === 'activated' || w.state === 'redundant') && r();
-            w.addEventListener('statechange', done); done();
-            setTimeout(r, 8000);
+          return await new Promise((r) => {
+            const check = () => { if (w.state !== 'installing') r(w.state !== 'redundant'); };
+            w.addEventListener('statechange', check); check();
+            setTimeout(() => r(false), 30000);
           });
         }
       }
     } catch (e) { return false; }
+    // 版数が同じでも、念のため中身を取り直す
     const d = await askSW('refresh', 20000);
     return !!(d && d.ok);
   }
