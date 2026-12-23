@@ -2,7 +2,7 @@
 // 画面は端末に保存した分をすぐ出す（cache-first）。ネットの速さに左右されない。
 // 新しい版は裏で別のキャッシュに全部そろえておき、トップ画面を開いたときにまとめて切り替える（新旧のファイルは混ざらない）。
 // ファイルを変えたら必ず VERSION を上げる（上げないと、インストール済みのアプリに自動では届かない）。追加したら FILES にも足す。
-const VERSION = 'v21';
+const VERSION = 'v22';
 const CACHE = 'babytoys-' + VERSION;
 const FILES = [
   './',
@@ -36,6 +36,26 @@ const FILES = [
   'shared/sounds/shinkansen.mp3',
   'shared/sounds/steam.mp3',
   'shared/sounds/train.mp3',
+  'shared/voice/animals.bin',
+  'shared/voice/ehon-dareka.bin',
+  'shared/voice/ehon-iro.bin',
+  'shared/voice/ehon-kabu.bin',
+  'shared/voice/ehon-katachi.bin',
+  'shared/voice/ehon-kazu.bin',
+  'shared/voice/ehon-kobuta.bin',
+  'shared/voice/ehon-manekko.bin',
+  'shared/voice/ehon-mogumogu.bin',
+  'shared/voice/ehon-momotaro.bin',
+  'shared/voice/ehon-neko.bin',
+  'shared/voice/ehon-omusubi.bin',
+  'shared/voice/ehon-ookii.bin',
+  'shared/voice/ehon-oto.bin',
+  'shared/voice/ehon-oyasumi.bin',
+  'shared/voice/ehon-seikatsu.bin',
+  'shared/voice/ehon-usagikame.bin',
+  'shared/voice/peekaboo.bin',
+  'shared/voice/phone.bin',
+  'shared/voice/toothbrush.bin',
   'toys/phone/',
   'toys/phone/index.html',
   'toys/phone/style.css',

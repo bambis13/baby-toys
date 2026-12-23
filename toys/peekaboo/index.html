@@ -333,6 +333,7 @@ if (BT) {
   window.__wantAwake = true;
   BT.keepAwake(true);
   BT.registerSW('../../sw.js');
+  BT.useVoice('peekaboo');
 } else {
   document.addEventListener('contextmenu', e => e.preventDefault());
   document.addEventListener('gesturestart', e => e.preventDefault());

@@ -1,12 +1,24 @@
 // 電話ごっこの中身
 // {name}   → 「〇〇ちゃん」（未設定なら消える）
 // {nameno} → 「〇〇ちゃんの」（未設定なら消える）
+// caller.voice は録音の声の高さと速さ（1 がそのまま）。pitch と rate は端末の声で話すとき用
+// セリフを変えたら tools/voice/ で声を作り直す（録音がないセリフは端末の声になる）
 // 1ステップ = { say: 読み上げ文, show: 画面に出す絵文字, pause: 話した後に待つms }
 
+window.PHONE_TEST_LINE = 'もしもし、{name}？ きこえるかな？';
 window.PHONE_CONTENT = (function () {
+  // 文字の差し込み。name が空なら {name} の部分は消える
+  function fill(text, name) {
+    return text
+      .replace(/\{nameno\}/g, name ? name + 'ちゃんの ' : '')
+      .replace(/\{name\}/g, name ? name + 'ちゃん' : '')
+      .replace(/^[、\s]+/, '')
+      .replace(/、\s*([？！。])/g, '$1');
+  }
+
   const callers = [
     {
-      id: 'dog', name: 'わんちゃん', emoji: '🐶', color: '#e2b674', pitch: 1.35, rate: 1.0,
+      id: 'dog', name: 'わんちゃん', emoji: '🐶', color: '#e2b674', pitch: 1.35, rate: 1.0, voice: 1,
       hello: [
         { say: 'もしもし、{name}？', show: '🐶' },
         { say: 'わんちゃんだよ。わんわん！', show: '🐶' }
@@ -17,7 +29,7 @@ window.PHONE_CONTENT = (function () {
       ]
     },
     {
-      id: 'cat', name: 'にゃんこ', emoji: '🐱', color: '#e3a2b5', pitch: 1.6, rate: 1.0,
+      id: 'cat', name: 'にゃんこ', emoji: '🐱', color: '#e3a2b5', pitch: 1.6, rate: 1.0, voice: 1.03,
       hello: [
         { say: 'もしもーし。にゃんこだにゃ。', show: '🐱' },
         { say: '{name}、げんきかにゃ？', show: '🐱', pause: 1800 }
@@ -28,7 +40,7 @@ window.PHONE_CONTENT = (function () {
       ]
     },
     {
-      id: 'rabbit', name: 'うさぎさん', emoji: '🐰', color: '#c8a3ca', pitch: 1.5, rate: 1.05,
+      id: 'rabbit', name: 'うさぎさん', emoji: '🐰', color: '#c8a3ca', pitch: 1.5, rate: 1.05, voice: 1.02,
       hello: [
         { say: 'もしもし！ うさぎさんだよ。ぴょんぴょん！', show: '🐰' },
         { say: '{name}、きこえるかな？', show: '🐰', pause: 1800 }
@@ -39,7 +51,7 @@ window.PHONE_CONTENT = (function () {
       ]
     },
     {
-      id: 'bear', name: 'くまさん', emoji: '🐻', color: '#a5958d', pitch: 0.85, rate: 0.9,
+      id: 'bear', name: 'くまさん', emoji: '🐻', color: '#a5958d', pitch: 0.85, rate: 0.9, voice: 0.94,
       hello: [
         { say: 'もしもし。くまさんだよ。', show: '🐻' },
         { say: '{name}、なに してたの？', show: '🐻', pause: 2500 },
@@ -51,7 +63,7 @@ window.PHONE_CONTENT = (function () {
       ]
     },
     {
-      id: 'elephant', name: 'ぞうさん', emoji: '🐘', color: '#a5c8e2', pitch: 0.95, rate: 0.9,
+      id: 'elephant', name: 'ぞうさん', emoji: '🐘', color: '#a5c8e2', pitch: 0.95, rate: 0.9, voice: 0.96,
       hello: [
         { say: 'ぱおーん！ もしもし、ぞうさんだよ。', show: '🐘' },
         { say: '{name}、こんにちは！', show: '🐘', pause: 1500 }
@@ -62,7 +74,7 @@ window.PHONE_CONTENT = (function () {
       ]
     },
     {
-      id: 'chick', name: 'ひよこちゃん', emoji: '🐥', color: '#e7dd8f', pitch: 1.8, rate: 1.1,
+      id: 'chick', name: 'ひよこちゃん', emoji: '🐥', color: '#e7dd8f', pitch: 1.8, rate: 1.1, voice: 1.05,
       hello: [
         { say: 'ぴよぴよ！ もしもし、ひよこだよ。', show: '🐥' },
         { say: '{name}、あそぼ！', show: '🐥', pause: 1500 }
@@ -299,6 +311,6 @@ window.PHONE_CONTENT = (function () {
     ]
   ];
 
-  return { callers, words, wordSeg, sounds, soundSeg, vehicles, vehicleSeg,
+  return { fill, callers, words, wordSeg, sounds, soundSeg, vehicles, vehicleSeg,
     body, bodySeg, colors, colorSeg, chats, plays, stories };
 })();

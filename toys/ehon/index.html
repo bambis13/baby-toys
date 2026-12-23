@@ -330,6 +330,7 @@ let book = null, pages = [], specs = [], cur = 0, busy = false;
 function open(id, at) {
   book = books.find(b => b.id === id);
   if (!book) { close(); return; }
+  if (BT) BT.useVoice('ehon-' + id);
   bookEl.innerHTML = ''; dots.innerHTML = '';
   specs = [{ text: book.title, svg: book.cover, cover: true, bg: book.coverBg, tap: s => anim(s.querySelector('.ch'), 'bounce', 900), sfx: 'chime' },
     ...book.pages, { end: true, text: 'おしまい', svg: book.endSvg || book.cover, bg: book.coverBg }];

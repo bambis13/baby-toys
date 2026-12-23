@@ -249,7 +249,7 @@ function cry(a, withName) {
   const text = a.name + '、 ' + a.sound;
   BT.say(text, { pitch: a.pitch, onend: () => setTimeout(next, 150) });
   // 読み上げの終わりが分からない端末・声がない端末でも鳴くように
-  setTimeout(next, BT.soundOn() && window.speechSynthesis ? 600 + text.length * 230 : 300);
+  setTimeout(next, BT.soundOn() ? 600 + text.length * 230 : 300);
 }
 
 let quickTaps = 0, lastTap = 0;
@@ -325,6 +325,7 @@ if (window.BabyToys) {
   const warm = () => { BT.preload(ANIMALS.filter(a => a.snd).map(a => a.snd)); document.removeEventListener('pointerdown', warm, true); };
   document.addEventListener('pointerdown', warm, true);
   BabyToys.registerSW('../../sw.js');
+  BT.useVoice('animals');
 } else {
   document.addEventListener('contextmenu', e => e.preventDefault());
   document.addEventListener('gesturestart', e => e.preventDefault());

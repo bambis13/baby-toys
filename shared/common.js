@@ -8,8 +8,7 @@
     volume: 0.6,        // 0〜1（iOSの読み上げには効かない）
     ringtone: false,    // 着信音（初期値オフ：画面と振動だけで着信）
     vibrate: true,
-    autoCall: true,     // 待ち受け画面で放っておくと電話がかかってくる
-    voiceChoice: ''     // 読み上げの声（'' = おまかせ：いちばん自然な声）
+    autoCall: true      // 待ち受け画面で放っておくと電話がかかってくる
   };
 
   function load() {
@@ -352,7 +351,62 @@
   };
   function sfx(name) { if (soundOn() && SFX[name]) SFX[name](); }
 
-  // 読み上げ（端末の日本語の声）。声がない端末では何もしない。
+  // ---------- こえ（録音ずみのセリフ：VOICEVOX 春日部つむぎ）----------
+  // shared/voice/<パック名>.bin に、おもちゃごとのセリフがまとまっている（作り方は tools/voice/）。
+  // 形は [見出しの長さ uint32][見出し JSON {セリフ: [位置, 長さ]}][mp3 …]。mp3 は話すときに1文ずつ展開するので軽い。
+  const VOICE_BASE = new URL('../voice/', SOUND_BASE).href;
+  const packs = {};      // パック名 -> Promise<{ index, data } | null>
+  let packName = null;   // いま使うパック
+  let voiceToken = 0, voiceSrc = null;
+  function loadPack(name) {
+    if (!packs[name]) {
+      packs[name] = fetch(VOICE_BASE + name + '.bin')
+        .then((r) => { if (!r.ok) throw new Error(name); return r.arrayBuffer(); })
+        .then((ab) => {
+          const n = new DataView(ab).getUint32(0, true);
+          return { index: JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 4, n))), data: ab.slice(4 + n) };
+        })
+        .catch(() => { delete packs[name]; return null; });
+    }
+    return packs[name];
+  }
+  // このあと say() で使うパックを決めて、先に読んでおく
+  function useVoice(name) { packName = name; if (soundOn()) loadPack(name); }
+  function stopVoice() {
+    voiceToken++;
+    if (voiceSrc) { try { voiceSrc.stop(); } catch (e) { /* noop */ } voiceSrc = null; }
+  }
+  // 録音ずみの声で話す。話し終わったら true、とちゅうで止められたら null、録音がなければ false
+  async function sayRecorded(text, rate) {
+    stopVoice();
+    const token = voiceToken;
+    const a = audio();
+    const pack = a && packName ? await loadPack(packName) : null;
+    if (token !== voiceToken) return null;
+    const at = pack && pack.index[text];
+    if (!at) return false;
+    let buf;
+    try {
+      buf = await new Promise((res, rej) => a.decodeAudioData(pack.data.slice(at[0], at[0] + at[1]), res, rej));
+    } catch (e) { return token === voiceToken ? false : null; }
+    if (token !== voiceToken) return null;
+    const src = a.createBufferSource(), g = a.createGain();
+    src.buffer = buf;
+    src.playbackRate.value = rate || 1;
+    g.gain.value = Math.min(1, load().volume * 1.3);
+    src.connect(g).connect(a.destination);
+    voiceSrc = src;
+    src.start();
+    await new Promise((res) => {
+      src.onended = res;
+      setTimeout(res, buf.duration / (rate || 1) * 1000 + 1000); // 音が出せない状態でも先へ進む
+    });
+    if (token !== voiceToken) return null;
+    voiceSrc = null;
+    return true;
+  }
+
+  // 読み上げ（端末の日本語の声）。録音がないセリフだけで使う。声がない端末では何もしない。
   // ロボットっぽさを減らすために：
   //  ・端末にある日本語の声から、いちばん自然な声（Premium/Enhanced、Siri、Google、Edgeの Natural など）を選ぶ
   //  ・声を高くしすぎない（高くするほど機械っぽく聞こえるので、各おもちゃの pitch はゆるめて使う）
@@ -379,12 +433,7 @@
     return synth.getVoices().filter((v) => /^ja/i.test(v.lang))
       .sort((a, b) => voiceScore(b) - voiceScore(a));
   }
-  // settings.voiceChoice: '' = おまかせ（いちばん自然な声）、それ以外は voiceURI
-  function jaVoice() {
-    const vs = jaVoices();
-    const uri = load().voiceChoice;
-    return (uri && vs.find((v) => v.voiceURI === uri)) || vs[0] || null;
-  }
+  const jaVoice = () => jaVoices()[0] || null;
   // おもちゃごとの pitch（0.6〜2）を、自然に聞こえる幅（だいたい 0.9〜1.25）へ寄せる
   function naturalPitch(p) {
     p = p || 1;
@@ -413,21 +462,29 @@
     return t;
   }
   try { synth && synth.getVoices(); } catch (e) { /* noop */ } // 声の一覧を先に読み込ませておく
-  // opts: { pitch, rate, queue, onend }  queue=false（初期値）なら前の読み上げを止めてから話す
-  function say(text, opts) {
-    opts = opts || {};
-    if (!soundOn() || !synth || !text) return;
-    const voice = jaVoice();
+  function sayDevice(text, opts) {
+    const voice = synth && jaVoice();
+    if (!voice) { if (opts.onend) opts.onend(); return; }
     try {
-      if (!opts.queue) synth.cancel();
       const u = new SpeechSynthesisUtterance(readable(text));
-      u.lang = 'ja-JP'; if (voice) u.voice = voice;
+      u.lang = 'ja-JP'; u.voice = voice;
       u.pitch = naturalPitch(opts.pitch); u.rate = naturalRate(opts.rate); u.volume = load().volume;
       if (opts.onend) { u.onend = opts.onend; u.onerror = opts.onend; }
       synth.speak(u);
     } catch (e) { /* noop */ }
   }
-  function hush() { try { synth && synth.cancel(); } catch (e) { /* noop */ } stopAll(); }
+  // 話す。前の声は止める。useVoice() のパックに録音があればその声、なければ端末の声。
+  // opts: { voiceRate（録音の声の高さと速さ。1 がそのまま）, pitch, rate（端末の声用）, onend（話し終わったとき） }
+  function say(text, opts) {
+    opts = opts || {};
+    if (!soundOn() || !text) return;
+    if (synth) synth.cancel();
+    sayRecorded(text, opts.voiceRate).then((done) => {
+      if (done === false) sayDevice(text, opts);
+      else if (done && opts.onend) opts.onend();
+    });
+  }
+  function hush() { stopVoice(); try { synth && synth.cancel(); } catch (e) { /* noop */ } stopAll(); }
 
   // iPhoneは「タップの中」で一度音を出さないと鳴らないので、最初のタップで準備する
   let unlocked = false;
@@ -442,6 +499,6 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') hush(); });
 
   window.BabyToys = { load, save, DEFAULTS, babyProof, vibrate, keepAwake, registerSW, update, version,
-    soundOn, setSound, holdButton, tone, noise, sfx, say, hush,
-    jaVoices, jaVoice, naturalPitch, naturalRate, readable, audio, play, preload };
+    soundOn, setSound, holdButton, tone, noise, sfx, say, hush, useVoice,
+    naturalRate, audio, play, preload };
 })();
