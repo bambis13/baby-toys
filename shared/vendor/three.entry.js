@@ -1,0 +1,3 @@
+// three.js のうち、おもちゃで使うものだけを選んで three.min.js にまとめる（作り方は README.md）
+export { BackSide, BufferGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, DirectionalLight, DoubleSide, Euler, ExtrudeGeometry, Float32BufferAttribute, Group, HemisphereLight, IcosahedronGeometry, InstancedMesh, LatheGeometry, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Quaternion, Raycaster, RepeatWrapping, SRGBColorSpace, Scene, ShaderMaterial, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, Vector2, Vector3, WebGLRenderer } from 'three';
+export { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
