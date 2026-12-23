@@ -1,7 +1,7 @@
 // オフライン用キャッシュ。
 // ネットにつながるときは常に最新版を取りにいき（network-first）、つながらないときはキャッシュで動く。
 // おもちゃを追加したら FILES に足して VERSION を上げる（上げ忘れても、開いたページは自動でキャッシュされる）。
-const VERSION = 'v17';
+const VERSION = 'v19';
 const CACHE = 'babytoys-' + VERSION;
 const TIMEOUT_MS = 3000;
 const FILES = [
@@ -61,10 +61,10 @@ const FILES = [
   'toys/snowdome/app.js',
   'toys/snowdome/worlds.js',
   'shared/vendor/three.min.js',
-  'icons/toybox-192.png',
-  'icons/toybox-512.png',
-  'icons/toybox-maskable-512.png',
-  'icons/toybox-apple-180.png'
+  'icons/omochabako-192.png',
+  'icons/omochabako-512.png',
+  'icons/omochabako-maskable-512.png',
+  'icons/omochabako-apple-180.png'
 ];
 
 self.addEventListener('install', (e) => {

@@ -11,8 +11,8 @@
   "background_color": "#efe3cc",
   "theme_color": "#efe3cc",
   "icons": [
-    { "src": "icons/toybox-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/toybox-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/toybox-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icons/omochabako-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/omochabako-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/omochabako-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
