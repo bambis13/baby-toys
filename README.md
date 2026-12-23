@@ -39,7 +39,7 @@
 - 各おもちゃ固有のCSSはそれぞれの index.html に持つ。マニフェストはルートの `manifest.webmanifest` を `../../manifest.webmanifest` で参照。
 
 ## アプリアイコン
-- 木のおもちゃばこから、ボール・「お」の積み木・くるまがあふれている絵（`icons/omochabako-*.png`）。元の絵と書き出しは `tools/make-icons.js`（要 Playwright）。
+- ロゴを兼ねた、白い箱からボールと積み木がのぞくシンプルな絵。テラコッタ `#c4614b`・生成り `#fbf4e6`・からし `#f0c56a`・うす桃 `#e6b9a9` の4色（`icons/hako-*.png`）。元の絵と書き出しは `tools/make-icons.js`（要 Playwright）。
 - 絵を変えるときはファイル名も変え、`manifest.webmanifest`・`sw.js`・各 `index.html` の参照を直す。Android の Chrome は、アイコンの URL が同じだと変更に気づかない。
 
 ## 公開

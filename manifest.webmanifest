@@ -11,8 +11,8 @@
   "background_color": "#efe3cc",
   "theme_color": "#efe3cc",
   "icons": [
-    { "src": "icons/omochabako-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/omochabako-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/omochabako-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icons/hako-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/hako-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/hako-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
