@@ -1,7 +1,7 @@
 // オフライン用キャッシュ。
 // ネットにつながるときは常に最新版を取りにいき（network-first）、つながらないときはキャッシュで動く。
 // おもちゃを追加したら FILES に足して VERSION を上げる（上げ忘れても、開いたページは自動でキャッシュされる）。
-const VERSION = 'v18';
+const VERSION = 'v19';
 const CACHE = 'babytoys-' + VERSION;
 const TIMEOUT_MS = 3000;
 const FILES = [
@@ -56,6 +56,11 @@ const FILES = [
   'toys/ehon/books/manabu.js',
   'toys/animals/',
   'toys/animals/index.html',
+  'toys/snowdome/',
+  'toys/snowdome/index.html',
+  'toys/snowdome/app.js',
+  'toys/snowdome/worlds.js',
+  'shared/vendor/three.min.js',
   'icons/omochabako-192.png',
   'icons/omochabako-512.png',
   'icons/omochabako-maskable-512.png',
@@ -94,6 +99,11 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
+    // 同梱ライブラリは大きくて中身も変わらないので、保存ずみならすぐ使う（版が上がればキャッシュごと入れ替わる）
+    if (new URL(req.url).pathname.includes('/shared/vendor/')) {
+      const lib = await cache.match(req);
+      if (lib) return lib;
+    }
     try {
       if (self.navigator && self.navigator.onLine === false) throw new Error('offline');
       const res = await fromNetwork(req);

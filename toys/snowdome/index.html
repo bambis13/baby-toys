@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#efe3cc">
+<title>スノードーム</title>
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="stylesheet" href="../../shared/theme.css">
+<style>
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; font-family: var(--font);
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  }
+  #back {
+    position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: calc(env(safe-area-inset-left) + 10px);
+    width: 44px; height: 44px; font-size: 22px; line-height: 44px; text-align: center; text-decoration: none; z-index: 10;
+  }
+  /* common.js が html,body に touch-action:manipulation を付けるので、遊ぶ面では自分で none にする */
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #sorry { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 30px; color: var(--ink); }
+  #sorry[hidden] { display: none; }
+</style>
+</head>
+<body class="wood">
+<a id="back" href="../../" aria-label="もどる">⌂</a>
+<canvas id="stage" aria-label="スノードーム"></canvas>
+<p id="sorry" hidden>この端末では 3D を表示できませんでした</p>
+<script src="../../shared/common.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
