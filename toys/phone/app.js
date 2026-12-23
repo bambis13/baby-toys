@@ -14,15 +14,7 @@
     if (name === 'home') scheduleAutoCall(); else clearTimeout(autoTimer);
   }
 
-  // ---------- 文字の差し込み ----------
-  function fill(text) {
-    const n = (S.childName || '').trim();
-    return text
-      .replace(/\{nameno\}/g, n ? n + 'ちゃんの ' : '')
-      .replace(/\{name\}/g, n ? n + 'ちゃん' : '')
-      .replace(/^[、\s]+/, '')
-      .replace(/、\s*([？！。])/g, '$1');
-  }
+  const fill = (text) => C.fill(text, (S.childName || '').trim());
 
   // ---------- 音（WebAudio）----------
   let actx = null;
@@ -58,54 +50,24 @@
     tone(420, 0, 1.0, 0.08 * S.volume, 'sine');
   }
 
-  // ---------- 読み上げ ----------
-  const synth = window.speechSynthesis;
-  let jaVoices = [];
-  function loadVoices() {
-    if (!synth) return;
-    // いちばん自然に聞こえる声が先頭（shared/common.js で並べる）
-    jaVoices = BT.jaVoices();
-    renderVoiceOptions();
-  }
-  if (synth) {
-    loadVoices();
-    synth.addEventListener && synth.addEventListener('voiceschanged', loadVoices);
-  }
-  function pickVoice() {
-    return (S.voiceChoice && jaVoices.find((v) => v.voiceURI === S.voiceChoice)) || jaVoices[0] || null;
-  }
-  let unlocked = false;
-  function unlock() {
-    audio();
-    if (unlocked || !synth) return;
-    unlocked = true;
-    try { // iOSは最初の読み上げをタップの中で行う必要がある
-      const u = new SpeechSynthesisUtterance(' ');
-      u.volume = 0; synth.speak(u);
-    } catch (e) { /* noop */ }
-  }
-  document.addEventListener('pointerdown', unlock, true);
+  // ---------- こえ ----------
+  BT.useVoice('phone');
+  document.addEventListener('pointerdown', audio, true);
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   function estimate(text, rate) { return Math.max(1100, text.length * 190 / (rate || 1)); }
 
-  function speak(text, caller, token) {
+  // 録音の声は名前を呼ばない（公開リポジトリに名前を置かないため）。名前は画面の文字にだけ出る
+  function speak(line, caller, token) {
+    const text = C.fill(line, '');
     const rate = BT.naturalRate(caller.rate || 1);
-    const voice = pickVoice();
-    if (!S.sound || !synth || !voice) {
-      // 音なし：話しているつもりの時間だけ待つ
-      return sleep(estimate(text, rate));
-    }
+    // 音なし：話しているつもりの時間だけ待つ
+    if (!S.sound) return sleep(estimate(text, rate));
     return new Promise((resolve) => {
-      let done = false;
-      const finish = () => { if (!done) { done = true; clearTimeout(fallback); resolve(); } };
-      const u = new SpeechSynthesisUtterance(BT.readable(text));
-      u.lang = 'ja-JP'; u.voice = voice;
-      u.pitch = BT.naturalPitch(caller.pitch || 1); u.rate = rate; u.volume = S.volume;
-      u.onend = finish; u.onerror = finish;
+      const finish = () => { clearTimeout(fallback); resolve(); };
       const fallback = setTimeout(finish, text.length * 450 + 3000);
       token.cancelers.push(finish);
-      synth.speak(u);
+      BT.say(text, { voiceRate: caller.voice, pitch: caller.pitch, rate: caller.rate, onend: finish });
     });
   }
 
@@ -191,7 +153,7 @@
       setCard(step.show || caller.emoji);
       $('caption').textContent = text;
       $('callAvatar').classList.add('talking');
-      await speak(text, caller, t);
+      await speak(step.say, caller, t);
       $('callAvatar').classList.remove('talking');
       if (t.cancelled) return;
       $('card').classList.add('idle');
@@ -206,7 +168,7 @@
       token.cancelers.forEach((f) => f());
       token = null;
     }
-    if (synth) synth.cancel();
+    BT.hush();
     clearInterval(timerId);
     $('callAvatar').classList.remove('talking');
     $('caption').textContent = '';
@@ -286,24 +248,6 @@
 
   // ---------- 設定 ----------
   const dlg = $('settings');
-  function renderVoiceOptions() {
-    const sel = $('setVoice');
-    sel.innerHTML = '';
-    const auto = document.createElement('option');
-    auto.value = '';
-    auto.textContent = 'おまかせ（いちばん しぜんな こえ' + (jaVoices[0] ? '：' + jaVoices[0].name : '') + '）';
-    sel.appendChild(auto);
-    jaVoices.forEach((v) => {
-      const o = document.createElement('option');
-      o.value = v.voiceURI;
-      o.textContent = v.name + (v.localService ? '' : '（ネット必要）');
-      sel.appendChild(o);
-    });
-    sel.value = (S.voiceChoice && jaVoices.some((v) => v.voiceURI === S.voiceChoice)) ? S.voiceChoice : '';
-    $('voiceHint').textContent = jaVoices.length
-      ? '「ネット必要」と出ていない声ならオフラインでも話せます。iPhoneは「設定 > アクセシビリティ > 読み上げコンテンツ > 声 > 日本語」で Kyoko（拡張）や O-Ren（プレミアム）などを追加すると、ずっと自然になります。'
-      : '日本語の声が見つかりません。こえなしで、絵とバイブだけで遊べます。端末の設定で日本語の読み上げ音声を追加すると話すようになります。';
-  }
   function fillForm() {
     $('setName').value = S.childName;
     $('setSound').checked = S.sound;
@@ -311,7 +255,6 @@
     $('setRingtone').checked = S.ringtone;
     $('setVibrate').checked = S.vibrate;
     $('setAutoCall').checked = S.autoCall;
-    renderVoiceOptions();
   }
   function readForm() {
     S.childName = $('setName').value.trim();
@@ -320,7 +263,6 @@
     S.ringtone = $('setRingtone').checked;
     S.vibrate = $('setVibrate').checked;
     S.autoCall = $('setAutoCall').checked;
-    S.voiceChoice = $('setVoice').value || '';
     BT.save(S);
   }
   $('openSettings').addEventListener('click', () => {
@@ -333,8 +275,7 @@
   dlg.addEventListener('close', () => { readForm(); scheduleAutoCall(); });
   $('testVoice').addEventListener('click', () => {
     readForm();
-    if (synth) synth.cancel();
-    speak(fill('もしもし、{name}？ きこえるかな？'), C.callers[0], { cancelers: [] });
+    speak(window.PHONE_TEST_LINE, C.callers[0], { cancelers: [] });
   });
 
   // 他の画面から戻ったら通話を止める
