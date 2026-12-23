@@ -35,6 +35,10 @@
   - 新しい絵は、あざやかすぎる色を避けて上のくすみ色に寄せる（原色→少しくすませる、白→クリーム、黒→こげ茶）
 - 各おもちゃ固有のCSSはそれぞれの index.html に持つ。マニフェストはルートの `manifest.webmanifest` を `../../manifest.webmanifest` で参照。
 
+## アプリアイコン
+- 積み木の耳をつけたねこが、おもちゃばこから「ばあ」とのぞく絵（`icons/peekcat-*.png`）。元の絵と書き出しは `tools/make-icons.js`（要 Playwright）。
+- 絵を変えるときはファイル名も変え、`manifest.webmanifest`・`sw.js`・各 `index.html` の参照を直す。Android の Chrome は、アイコンの URL が同じだと変更に気づかない。
+
 ## 公開
 main にマージすると GitHub Actions（`.github/workflows/publish.yml`）が gh-pages ブランチへ反映し、https://bambis13.github.io/baby-toys/ が更新されます。
 
