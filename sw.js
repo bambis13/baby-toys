@@ -2,7 +2,7 @@
 // 画面は端末に保存した分をすぐ出す（cache-first）。ネットの速さに左右されない。
 // 新しい版は裏で別のキャッシュに全部そろえておき、トップ画面を開いたときにまとめて切り替える（新旧のファイルは混ざらない）。
 // ファイルを変えたら必ず VERSION を上げる（上げないと、インストール済みのアプリに自動では届かない）。追加したら FILES にも足す。
-const VERSION = 'v18';
+const VERSION = 'v20';
 const CACHE = 'babytoys-' + VERSION;
 const FILES = [
   './',
@@ -56,10 +56,15 @@ const FILES = [
   'toys/ehon/books/manabu.js',
   'toys/animals/',
   'toys/animals/index.html',
-  'icons/peekcat-192.png',
-  'icons/peekcat-512.png',
-  'icons/peekcat-maskable-512.png',
-  'icons/peekcat-apple-180.png'
+  'toys/snowdome/',
+  'toys/snowdome/index.html',
+  'toys/snowdome/app.js',
+  'toys/snowdome/worlds.js',
+  'shared/vendor/three.min.js',
+  'icons/omochabako-192.png',
+  'icons/omochabako-512.png',
+  'icons/omochabako-maskable-512.png',
+  'icons/omochabako-apple-180.png'
 ];
 
 const DONE = '__complete'; // 全部そろったキャッシュに付ける印
