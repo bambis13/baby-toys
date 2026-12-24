@@ -79,6 +79,8 @@
       <label class="row"><input id="setRingtone" type="checkbox"> ちゃくしんおん（オフでも画面とバイブで着信します）</label>
       <label class="row"><input id="setVibrate" type="checkbox"> バイブ（Androidのみ）</label>
       <label class="row"><input id="setAutoCall" type="checkbox"> ほうっておくと でんわが かかってくる</label>
+      <label class="row"><input id="setListen" type="checkbox"> こえに はんのうする（マイク）</label>
+      <p class="hint" id="listenHint">おへんじを待って、こえがしたら返事が変わります。声は端末の中で大きさを見るだけで、録音も送信もしません。</p>
       <p class="hint">こえ：VOICEVOX:春日部つむぎ</p>
       <div class="buttons">
         <button type="button" id="testVoice">こえを ためす</button>
@@ -89,6 +91,7 @@
 
   <script src="../../shared/common.js"></script>
   <script src="content.js"></script>
+  <script src="listen.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

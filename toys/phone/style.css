@@ -109,3 +109,11 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
 .buttons button { padding: 10px 16px; border-radius: 10px; background: #eeedea; color: #342d26; }
 .buttons button[value=close] { background: #60b472; color: #fbf4e6; }
 .hang { display: inline-block; transform: rotate(135deg); filter: brightness(0) invert(1); }
+
+/* おへんじを待っているあいだ：耳のマークがふわっと光る */
+#call.listening .call-top .avatar::after {
+  content: '👂'; position: absolute; right: -8px; bottom: -6px; font-size: 26px;
+  animation: listen 1.2s ease-in-out infinite;
+}
+#call .call-top .avatar { position: relative; }
+@keyframes listen { 0%, 100% { opacity: .35; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.1); } }

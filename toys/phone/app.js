@@ -1,5 +1,6 @@
 (function () {
   const C = window.PHONE_CONTENT;
+  const Ear = window.PhoneEar;
   const BT = window.BabyToys;
   let S = BT.load();
   BT.babyProof();
@@ -79,34 +80,29 @@
     }
     return list[bags[key].pop()];
   }
-  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  const pick = C.pick;
 
   const makers = {
-    word: () => C.wordSeg(draw('word', C.words)),
-    sound: () => C.soundSeg(draw('sound', C.sounds)),
+    talk: () => draw('talk', C.talks),
+    echo: () => draw('echo', C.echoes),
+    call: () => C.callSeg(draw('call', C.calls)),
     vehicle: () => C.vehicleSeg(draw('vehicle', C.vehicles)),
-    color: () => C.colorSeg(draw('color', C.colors)),
-    body: () => C.bodySeg(draw('body', C.body)),
-    chat: () => draw('chat', C.chats),
+    word: () => C.wordSeg(draw('word', C.words)),
+    body: () => C.bodySeg(draw('body', C.bodies)),
     play: () => draw('play', C.plays),
     story: () => draw('story', C.stories)
   };
+  // 本当の電話みたいに：あいさつ → おしゃべり → あそび → おしゃべり →（ときどき おはなし）→ ばいばい
   function buildScript(caller) {
     const plan = [
-      pick(['word', 'word', 'sound']),
-      pick(['sound', 'vehicle', 'color', 'body']),
-      pick(['chat', 'play']),
-      pick(['story', 'story', 'play', 'word']),
-      pick(['chat', 'body', 'sound', 'word'])
+      'talk',
+      pick(['call', 'call', 'echo', 'vehicle', 'word']),
+      pick(['play', 'play', 'echo', 'body']),
+      'talk'
     ];
-    // 同じ種類が続かないように
-    const seen = new Set();
+    if (Math.random() < 0.35) plan.push('story');
     const steps = [].concat(caller.hello);
-    plan.forEach((k) => {
-      if (seen.has(k) && k !== 'word') k = 'word';
-      seen.add(k);
-      steps.push(...makers[k]());
-    });
+    plan.forEach((k) => steps.push(...makers[k]()));
     steps.push(...caller.bye);
     return steps;
   }
@@ -145,21 +141,62 @@
       $('callTimer').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
     }, 500);
 
-    await sleep(500);
-    const steps = buildScript(caller);
+    if (S.listen) await Ear.open(audio());
+    await sleep(600);
+    await runSteps(buildScript(caller), caller, t);
+    if (!t.cancelled) endCall();
+  }
+
+  // 1ステップずつ話す。ask があれば子どものこえを待って、返事を変える
+  const GAP = 1000; // セリフとセリフの間（ゆっくりめ）
+  async function line(step, caller, t) {
+    const text = fill(step.say);
+    setCard(step.show || caller.emoji);
+    $('caption').textContent = text;
+    $('callAvatar').classList.add('talking');
+    await speak(step.say, caller, t);
+    $('callAvatar').classList.remove('talking');
+    $('card').classList.add('idle');
+  }
+  async function hear(t, wait) {
+    if (!Ear.isOpen()) return null;
+    $('call').classList.add('listening');
+    await sleep(250); // 自分の声の余韻を聞かないように
+    const r = t.cancelled ? null : await Ear.listen({ wait: wait || 6000 });
+    $('call').classList.remove('listening');
+    return r;
+  }
+  const heardLine = (r) => draw(r.ms > 2000 ? 'heardLong' : 'heardShort', r.ms > 2000 ? C.HEARD.long : C.HEARD.short);
+  async function reply(v, fallback, caller, t) {
+    if (t.cancelled) return;
+    if (Array.isArray(v)) return runSteps(v, caller, t);
+    await sleep(350);
+    await line({ say: v || fallback, show: null }, caller, t);
+    await sleep(GAP);
+  }
+  async function runSteps(steps, caller, t) {
     for (const step of steps) {
       if (t.cancelled) return;
-      const text = fill(step.say);
-      setCard(step.show || caller.emoji);
-      $('caption').textContent = text;
-      $('callAvatar').classList.add('talking');
-      await speak(step.say, caller, t);
-      $('callAvatar').classList.remove('talking');
+      await line(step, caller, t);
       if (t.cancelled) return;
-      $('card').classList.add('idle');
-      await sleep(step.pause || 450);
+      const ask = step.ask;
+      if (!ask) { await sleep(step.pause || GAP); continue; }
+      let r = await hear(t, ask.wait);
+      if (t.cancelled) return;
+      if (!r) { // マイクなし：待ってから返事
+        await sleep(ask.wait || 3500);
+        if (ask.heard) await reply(ask.heard, null, caller, t);
+        else await sleep(GAP);
+        continue;
+      }
+      if (r.spoke) { await reply(ask.heard, heardLine(r), caller, t); continue; }
+      if (ask.quiet) { await reply(ask.quiet, null, caller, t); continue; }
+      // 聞こえなかったら、もう一度だけ呼びかける
+      await reply(null, draw('quiet', C.QUIET), caller, t);
+      r = await hear(t, 5000);
+      if (t.cancelled) return;
+      if (r && r.spoke) await reply(null, heardLine(r), caller, t);
     }
-    if (!t.cancelled) endCall();
   }
 
   function endCall() {
@@ -169,6 +206,8 @@
       token = null;
     }
     BT.hush();
+    Ear.close();
+    $('call').classList.remove('listening');
     clearInterval(timerId);
     $('callAvatar').classList.remove('talking');
     $('caption').textContent = '';
@@ -255,6 +294,7 @@
     $('setRingtone').checked = S.ringtone;
     $('setVibrate').checked = S.vibrate;
     $('setAutoCall').checked = S.autoCall;
+    $('setListen').checked = !!S.listen;
   }
   function readForm() {
     S.childName = $('setName').value.trim();
@@ -263,6 +303,7 @@
     S.ringtone = $('setRingtone').checked;
     S.vibrate = $('setVibrate').checked;
     S.autoCall = $('setAutoCall').checked;
+    S.listen = $('setListen').checked;
     BT.save(S);
   }
   $('openSettings').addEventListener('click', () => {
@@ -271,6 +312,18 @@
     dlg.showModal();
   });
   dlg.addEventListener('change', readForm);
+  // マイクを使うときは、ここ（おとなが触る画面）で許可をもらっておく
+  if (!Ear.supported()) { $('setListen').disabled = true; $('listenHint').textContent = 'この端末では使えません。'; }
+  $('setListen').addEventListener('change', async () => {
+    if (!$('setListen').checked) return;
+    $('listenHint').textContent = 'マイクの許可を聞いています…';
+    const ok = await Ear.ask();
+    $('setListen').checked = ok;
+    readForm();
+    $('listenHint').textContent = ok
+      ? 'オンにしました。おへんじを待って、こえがしたら返事が変わります（何を言ったかまではわかりません）。録音や送信はしません。'
+      : 'マイクが使えませんでした。ブラウザの設定でマイクを許可してください。';
+  });
   dlg.addEventListener('input', readForm);
   dlg.addEventListener('close', () => { readForm(); scheduleAutoCall(); });
   $('testVoice').addEventListener('click', () => {
