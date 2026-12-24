@@ -43,6 +43,10 @@ NIGHT = (0.72, -0.02, 1.25, 0.14)  # ねんねの場面は、ゆっくり低く�
 NIGHT_RE = re.compile('おやすみ|ねんね|すやすや|夜になった|またあした|こんばんは')
 PITCH_RANGE = (5.25, 6.50)  # つむぎの声が自然に聞こえる高さ（log Hz。約190〜665Hz）
 VOWELS = {'a': 'ア', 'i': 'イ', 'u': 'ウ', 'e': 'エ', 'o': 'オ', 'N': 'ン'}
+# 間のとりかた。でんわごっこは耳だけで聞くので、文節・読点・文の間をゆっくりめにする
+#              文節の間  読点の間  文と文の間（秒）
+GAPS = {'normal': (0.00, 0.26, 0.22), 'slow': (0.10, 0.40, 0.55)}
+SLOW_PACKS = {'phone'}
 
 
 def make_synth(home):
@@ -62,7 +66,7 @@ def clamp(pitch):
     return min(PITCH_RANGE[1], max(PITCH_RANGE[0], pitch))
 
 
-def shape(query, text, mark):
+def shape(query, text, mark, gaps=GAPS['normal']):
     """子どもに話しかける調子に整える。"""
     speed, pitch, inton, rise = NIGHT if NIGHT_RE.search(text) else TONE[mark]
     query.speed_scale = speed
@@ -87,28 +91,30 @@ def shape(query, text, mark):
     elif len(moras) > 1:
         voiced[-1].pitch = clamp(voiced[-1].pitch + rise / 2)
     # 文のなかの間は、赤ちゃんが追えるように少し長く
-    for p in query.accent_phrases:
+    for i, p in enumerate(query.accent_phrases):
         if p.pause_mora:
             pause = p.pause_mora  # voicevox_core 0.17 では dict で返る
             if isinstance(pause, dict):
-                pause['vowel_length'] = max(0.26, pause['vowel_length'])
+                pause['vowel_length'] = max(gaps[1], pause['vowel_length'])
             else:
-                pause.vowel_length = max(0.26, pause.vowel_length)
+                pause.vowel_length = max(gaps[1], pause.vowel_length)
+        elif gaps[0] and i < len(query.accent_phrases) - 1:
+            p.pause_mora = Mora(text='、', vowel='pau', vowel_length=gaps[0], pitch=0.0)
     query.pre_phoneme_length = 0.04
     query.post_phoneme_length = 0.08
     return query
 
 
-def speak(synth, text):
+def speak(synth, text, gaps=GAPS['normal']):
     out = []
     for body, mark in re.findall(r'([^。！？]+)([。！？]?)', text):
         mark = mark or '。'
         query = synth.create_audio_query(body, STYLE)
-        wav = synth.synthesis(shape(query, body, mark), STYLE)
+        wav = synth.synthesis(shape(query, body, mark, gaps), STYLE)
         with wave.open(io.BytesIO(wav)) as w:
             pcm = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
         if out:
-            out.append(np.zeros(int(RATE * 0.22), np.float32))
+            out.append(np.zeros(int(RATE * gaps[2]), np.float32))
         out.append(pcm)
     pcm = np.concatenate(out)
     # 声の大きさをそろえる（声の出ているところの平均で合わせる）
@@ -130,21 +136,23 @@ def start(home):
     SYNTH = make_synth(home)
 
 
-def render(text):
-    return mp3(speak(SYNTH, text))
+def render(job):
+    text, gap = job
+    return mp3(speak(SYNTH, text, GAPS[gap]))
 
 
 def main():
     packs = json.loads((HERE / 'lines.json').read_text())
     names = sys.argv[2:] or list(packs)
-    texts = sorted({reading(line) for name in names for line in packs[name]})
+    gap = lambda name: 'slow' if name in SLOW_PACKS else 'normal'
+    jobs = sorted({(reading(line), gap(name)) for name in names for line in packs[name]})
     with Pool(os.cpu_count(), start, (Path(sys.argv[1]),)) as pool:
-        made = dict(zip(texts, pool.map(render, texts, chunksize=4)))
+        made = dict(zip(jobs, pool.map(render, jobs, chunksize=4)))
     OUT.mkdir(exist_ok=True)
     for name in names:
         index, blobs, at = {}, [], 0
         for line in packs[name]:
-            data = made[reading(line)]
+            data = made[(reading(line), gap(name))]
             index[line] = [at, len(data)]
             blobs.append(data)
             at += len(data)

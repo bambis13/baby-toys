@@ -36,14 +36,7 @@ server.listen(0, async () => {
   await page.goto(base + 'toys/phone/');
   packs.phone = await page.evaluate(() => {
     const C = window.PHONE_CONTENT;
-    const steps = [{ say: window.PHONE_TEST_LINE }];
-    C.callers.forEach((c) => steps.push(...c.hello, ...c.bye));
-    C.words.forEach((x) => steps.push(...C.wordSeg(x)));
-    C.sounds.forEach((x) => steps.push(...C.soundSeg(x)));
-    C.vehicles.forEach((x) => steps.push(...C.vehicleSeg(x)));
-    C.colors.forEach((x) => steps.push(...C.colorSeg(x)));
-    C.body.forEach((x) => steps.push(...C.bodySeg(x)));
-    [C.chats, C.plays, C.stories].forEach((l) => l.forEach((s) => steps.push(...s)));
+    const steps = C.allSteps();
     return steps.map((s) => C.fill(s.say, '')); // 名前は入れない（公開リポジトリに置くため）
   });
 
