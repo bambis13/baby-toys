@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#efe3cc">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="おもちゃばこ">
+<title>おんがく</title>
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../icons/hako-apple-180.png">
+<link rel="icon" href="../../icons/hako-192.png">
+<link rel="stylesheet" href="../../shared/theme.css">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; color: var(--ink); font-family: var(--font);
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #back { position: absolute; top: calc(env(safe-area-inset-top) + 8px); left: 10px; z-index: 5;
+    width: 44px; height: 44px; text-decoration: none; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  /* アイコンの大きさ：横4つ・縦5段（曲3段＋がっき2段）が必ず1画面に入るように、幅と高さの小さいほうで決める */
+  #phone { --ic: min(20vw, 10.6vh, 96px); --gap: calc(var(--ic) * .17);
+    position: absolute; inset: 0; touch-action: none; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 6px;
+    padding: calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 12px); }
+  /* スマホの上のところ（時計と電池） */
+  #bar { width: 100%; height: 44px; flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-right: 8px;
+    font-size: 16px; font-weight: 800; color: var(--walnut); }
+  #bar svg { width: 26px; height: 14px; }
+
+  /* ウィジェット：3びきのバンド */
+  #band { position: relative; flex: none; width: calc(var(--ic) * 4 + var(--gap) * 3); height: calc(var(--ic) * 1.55);
+    border-radius: 26px; background: var(--cream); box-shadow: inset 0 -3px 0 rgba(74,58,44,.06), 0 4px 0 var(--birch-dark), 0 8px 14px rgba(74,58,44,.12);
+    display: flex; align-items: flex-end; justify-content: center; gap: 3%; padding-bottom: calc(var(--ic) * .17); overflow: hidden; }
+  #band::before { content: ""; position: absolute; inset: 0; background: var(--now, #dcc8a6); opacity: .28; transition: background .4s; }
+  #band .pal { position: relative; width: calc(var(--ic) * 1.12); height: calc(var(--ic) * 1.18); transform-origin: 50% 100%; }
+  #band .pal svg { width: 100%; height: 100%; overflow: visible; display: block; }
+  .awake, .playing .asleep { display: none; } .playing .awake { display: inline; }
+  .arm { transform-box: fill-box; transition: transform .12s; }
+  .arm.l { transform-origin: 100% 100%; } .arm.r { transform-origin: 0 100%; }
+  .playing .arm.l { transform: rotate(-38deg); } .playing .arm.r { transform: rotate(38deg); }
+  .playing .up .arm.l { transform: rotate(18deg); } .playing .up .arm.r { transform: rotate(-18deg); }
+  #zzz { position: absolute; right: 4%; top: 10%; font-weight: 900; font-size: calc(var(--ic) * .26); color: var(--walnut); opacity: .55; animation: zz 3s ease-in-out infinite; }
+  .playing #zzz { display: none; }
+  @keyframes zz { 50% { transform: translateY(-5px); } }
+  #prog { position: absolute; left: 0; bottom: 0; height: calc(var(--ic) * .09); width: 100%; background: var(--now, transparent); transform-origin: 0 50%; transform: scaleX(0); }
+  /* おとな用：長押しで曲をとめる */
+  #stop { display: none; position: absolute; right: 8px; top: 8px; width: 32px; height: 32px; border: 0; border-radius: 50%; padding: 0; z-index: 3;
+    background: conic-gradient(var(--paint-red) calc(var(--bt-p, 0) * 1turn), rgba(74,58,44,.18) 0); touch-action: none; }
+  #stop::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--cream) linear-gradient(var(--walnut), var(--walnut)) 50% / 9px 9px no-repeat; }
+  .playing #stop { display: block; }
+
+  .grid { display: grid; grid-template-columns: repeat(4, var(--ic)); gap: calc(var(--gap) * .55) var(--gap); flex: none; }
+  .app { appearance: none; border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; width: var(--ic); display: flex; flex-direction: column; align-items: center; touch-action: none; }
+  .app .sq { position: relative; width: var(--ic); height: var(--ic); border-radius: 26%; display: block; }
+  .app .sq.block { box-shadow: inset 0 2px 0 rgba(255,255,255,.28), inset 0 -2px 0 rgba(0,0,0,.08), 0 4px 0 color-mix(in srgb, var(--paint) 70%, #3a2a1c), 0 7px 9px rgba(74,58,44,.16); }
+  .app svg { position: absolute; inset: 11%; width: 78%; height: 78%; overflow: visible; }
+  .app .nm { margin-top: 7px; font-size: clamp(8.5px, calc(var(--ic) * .135), 12px); line-height: 1.15; font-weight: 800; white-space: nowrap; letter-spacing: -.05em; }
+  .app.now { z-index: 2; }
+  .app.now .sq { outline: 4px solid var(--cream); outline-offset: 1px; }
+  #dots { display: flex; gap: 7px; flex: none; } #dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--walnut); opacity: .3; } #dots i:first-child { opacity: .75; }
+  /* いちばん下のドック：がっき */
+  #dock { padding: calc(var(--gap) * .75) var(--gap); border-radius: 30px; background: rgba(255,255,255,.5); box-shadow: inset 0 0 0 2px rgba(255,255,255,.5), 0 4px 12px rgba(74,58,44,.12); gap: calc(var(--gap) * .75) var(--gap); }
+  #dock .app .sq { background: var(--cream); box-shadow: inset 0 -3px 0 rgba(74,58,44,.07), 0 3px 0 var(--birch-dark); }
+
+  #fx { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 10; contain: strict; }
+  #fx > * { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+  #fx .note { font-size: calc(min(20vw, 10.6vh, 96px) * .42); font-weight: 900; line-height: 1; text-shadow: 0 2px 0 var(--cream), 0 0 3px var(--cream); }
+  #fx svg { width: 56px; height: 56px; overflow: visible; }
+
+  /* よこむき：左に曲、右にバンドとがっき */
+  @media (orientation: landscape) and (max-height: 600px) {
+    #phone { --ic: min(9.8vw, 21vh, 96px); display: grid; grid-template-columns: auto auto; grid-template-rows: auto 1fr; justify-content: center; align-content: center; justify-items: center; align-items: center;
+      gap: 8px 26px; padding: 8px calc(env(safe-area-inset-right) + 10px) 8px calc(env(safe-area-inset-left) + 60px); }
+    #bar, #dots { display: none; }
+    #songs { grid-column: 1; grid-row: 1 / 3; } #band { grid-column: 2; grid-row: 1; height: calc(var(--ic) * 1.35); } #dock { grid-column: 2; grid-row: 2; }
+    #fx .note { font-size: 36px; }
+  }
+</style>
+</head>
+<body class="wood">
+<a id="back" href="../../" aria-label="もどる">‹</a>
+<div id="phone">
+  <div id="bar"><span id="clock"></span><svg viewBox="0 0 26 14" aria-hidden="true"><rect x="1" y="1" width="21" height="12" rx="3.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="4" width="13" height="6" rx="1.5" fill="currentColor"/><rect x="23" y="4.5" width="3" height="5" rx="1.5" fill="currentColor"/></svg></div>
+  <div id="band"><span id="zzz">z z</span><i id="prog"></i><button id="stop" type="button" aria-label="ながおしで とめる"></button></div>
+  <div id="songs" class="grid"></div>
+  <div id="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div id="dock" class="grid"></div>
+</div>
+<div id="fx" aria-hidden="true"></div>
+<script src="../../shared/common.js"></script>
+<script src="icons.js"></script>
+<script src="songs.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

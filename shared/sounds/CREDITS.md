@@ -37,3 +37,31 @@ CC BY / CC BY-SA の音は、下の作者名とライセンスの表示を条件
 - `rocket.mp3` … ロケット発射の低い轟音
 - `balloon.mp3` … 熱気球のバーナーの「ごぉー」
 - うさぎは鳴き声がほとんどないので、ぴょんと跳ねる合成音（`sfx("boing")`）にしています。
+
+## おんがくの がっきの音
+
+`toys/music/band.bin` は、サウンドフォント Fluid R3 GM から がっきごとに数音ずつ書き出したものです（`tools/music/build.py`）。MIT ライセンスで使っています。
+
+> Copyright © 2000-2002, 2008 Frank Wen
+> Copyright © 2008 Toby Smithe
+>
+> Permission is hereby granted, free of charge, to any person
+> obtaining a copy of this software and associated documentation
+> files (the "Software"), to deal in the Software without
+> restriction, including without limitation the rights to use,
+> copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the
+> Software is furnished to do so, subject to the following
+> conditions:
+>
+> The above copyright notice and this permission notice shall be
+> included in all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+> EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+> OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+> NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+> HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+> WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+> FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+> OTHER DEALINGS IN THE SOFTWARE.
