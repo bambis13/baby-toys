@@ -25,7 +25,13 @@
     if (block) b.style.setProperty('--paint', item.color);
     return b;
   }
-  const songEls = SONGS.map((s, i) => { const b = tile(s, SONG_ICONS[s.id], true); b.dataset.song = i; $('songs').appendChild(b); return b; });
+  const PER_PAGE = 12;
+  const pages = [], dots = [];
+  for (let i = 0; i < SONGS.length; i += PER_PAGE) {
+    const d = document.createElement('div'); d.className = 'page grid'; $('songs').appendChild(d); pages.push(d);
+    dots.push($('dots').appendChild(document.createElement('i')));
+  }
+  const songEls = SONGS.map((s, i) => { const b = tile(s, SONG_ICONS[s.id], true); b.dataset.song = i; pages[Math.floor(i / PER_PAGE)].appendChild(b); return b; });
   INSTS.forEach((s, i) => { const b = tile(s, INST_ICONS[s.id], false); b.dataset.inst = i; $('dock').appendChild(b); });
   const pals = BAND_ICONS.map((inner) => { const d = document.createElement('div'); d.className = 'pal'; d.innerHTML = svg(inner); $('band').appendChild(d); return d; });
   const tick = () => { const d = new Date(); $('clock').textContent = d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); };
@@ -158,7 +164,7 @@
     while (me.mi < me.melody.length && me.melody[me.mi][0] <= t) hit = me.melody[me.mi++];
     while (me.bi < beats.length && beats[me.bi] <= t) beat = me.bi++;
     if (hit) {
-      noteAt(el, hit[2]);
+      noteAt(pageOf(me.i) === page ? el : $('band'), hit[2]); // べつのページを見ているときは バンドから音符が出る
       const pal = pals[hit[2] % 3];
       if (!calm) pal.animate([{ transform: 'translateY(0) scale(1.06,.94)' }, { transform: 'translateY(-16%) scale(.97,1.05)' }, { transform: 'none' }], { duration: 240, easing: 'ease-out' });
     }
@@ -224,12 +230,66 @@
     ring('glock', p + 12, 0.35);
     noteAt(b, p);
   }
+
+  // ---------- ページめくり ----------
+  // 指を横に動かしたらページが動く。曲は「動かさずに離した」ときだけ始まる（がっきは さわった瞬間に鳴る）。
+  // 2まいを輪のようにつなぐので、右にも左にも めくれる。
+  const TAP_MOVE = 18; // 小さい子は指がぶれるので、このくらいまではタップとみなす
+  let page = 0, sliding = null;
+  const pageOf = (i) => Math.floor(i / PER_PAGE);
+  const wrap = (n) => (n + pages.length) % pages.length;
+  const showDots = () => dots.forEach((d, k) => d.classList.toggle('on', k === page));
+  function place(dx) {
+    const w = $('songs').clientWidth, side = dx < 0 ? 1 : -1, other = wrap(page + side);
+    pages.forEach((p, k) => {
+      const on = k === page || (dx !== 0 && k === other);
+      p.classList.toggle('on', on);
+      p.style.transform = on && dx !== 0 ? `translateX(${k === page ? dx : dx + side * w}px)` : '';
+    });
+  }
+  function settle(dx, turn) {
+    const w = $('songs').clientWidth, side = dx < 0 ? 1 : -1, cur = pages[page], other = pages[wrap(page + side)];
+    const to = turn ? -side * w : 0, opt = { duration: calm ? 1 : 230, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' };
+    const a = cur.animate([{ transform: `translateX(${dx}px)` }, { transform: `translateX(${to}px)` }], opt);
+    const b = other.animate([{ transform: `translateX(${dx + side * w}px)` }, { transform: `translateX(${to + side * w}px)` }], opt);
+    if (turn) { page = wrap(page + side); showDots(); BT.vibrate(12); }
+    sliding = () => { sliding = null; a.cancel(); b.cancel(); place(0); };
+    const mine = sliding;
+    a.onfinish = () => { if (sliding === mine) mine(); };
+  }
+  place(0); showDots();
+
+  const touches = new Map(); // pointerId -> { b, x, y, t }
+  let dragId = null;
   $('phone').addEventListener('pointerdown', (e) => {
     const b = e.target.closest('.app');
-    if (!b) return;
     e.preventDefault();
-    if (b.dataset.song) tapSong(b); else tapInst(b);
+    if (b && b.dataset.inst) { tapInst(b); return; }
+    if (e.target.closest('#dock')) return;
+    if (sliding) sliding();
+    touches.set(e.pointerId, { b, x: e.clientX, y: e.clientY, t: performance.now() });
   });
+  document.addEventListener('pointermove', (e) => {
+    const p = touches.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (dragId === null && Math.abs(dx) > TAP_MOVE && Math.abs(dx) > Math.abs(dy)) dragId = e.pointerId;
+    if (dragId === e.pointerId) place(dx || 0.01);
+  });
+  function lift(e, cancelled) {
+    const p = touches.get(e.pointerId); if (!p) return;
+    touches.delete(e.pointerId);
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (dragId === e.pointerId) {
+      dragId = null;
+      const quick = Math.abs(dx) / Math.max(1, performance.now() - p.t) > 0.35;
+      settle(dx || 0.01, !cancelled && Math.abs(dx) > TAP_MOVE && (quick || Math.abs(dx) > innerWidth * 0.22));
+      return;
+    }
+    if (cancelled || dragId !== null || !p.b || Math.hypot(dx, dy) > TAP_MOVE * 1.6) return;
+    tapSong(p.b);
+  }
+  document.addEventListener('pointerup', (e) => lift(e, false));
+  document.addEventListener('pointercancel', (e) => lift(e, true));
   BT.holdButton($('stop'), () => { if (play) finish(play, true); BT.vibrate(30); });
 
   // 画面を閉じた・ほかのアプリへ行ったら とめる
