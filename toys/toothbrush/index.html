@@ -216,7 +216,6 @@
     } else {
       germs = order.slice(0, 4 + Math.floor(Math.random() * 3)).map((i, n) => makeGerm(TEETH[i], GERM_COLORS[n % GERM_COLORS.length]));
     }
-    if (roundType === 'boss' && window.BabyToys) setTimeout(() => BabyToys.say('おおきな ばいきん！', { pitch: 1.2 }), 400);
   }
   let rounds = 0, roundType = 'normal', escapeLeft = 0;
 
@@ -233,7 +232,7 @@
     Object.assign(g, n);
     g.node.animate([{ transform: 'translateY(-40px) scale(.4)', opacity: 0 }, { transform: 'none', opacity: 1 }],
       { duration: 400, easing: 'cubic-bezier(.3,1.6,.5,1)' });
-    if (window.BabyToys) { BabyToys.sfx('boing'); BabyToys.say('にげた！', { pitch: 1.6 }); }
+    if (window.BabyToys) BabyToys.sfx('boing');
   }
 
   // かおを こちょこちょ（口のそとをタップ）すると わらう
@@ -244,7 +243,7 @@
     const f = $('face');
     f.classList.remove('giggle'); void f.getBBox(); f.classList.add('giggle');
     buzz([20, 40, 20, 40, 20]);
-    if (BT) { BT.sfx('boing'); BT.say('くすぐったい！', { pitch: 1.6 }); }
+    if (BT) BT.sfx('boing');
     clearTimeout(giggleTimer);
     giggleTimer = setTimeout(() => { f.classList.remove('giggle'); if (!finished) drawEyes(false); }, 900);
   }
@@ -301,7 +300,7 @@
     drawEyes(true);
     $('face').classList.add('happy');
     buzz([80, 60, 80, 60, 200]);
-    if (BT) { BT.sfx('fanfare'); setTimeout(() => BT.say(roundType === 'boss' ? 'やっつけた！ ぴかぴか！' : 'ぴかぴか！', { pitch: 1.5 }), 500); }
+    if (BT) BT.sfx('fanfare');
     // おいわいも 毎回ちがう：きらきら／あわあわ／くるりん
     const style = ['sparkle', 'bubbles', 'spin'][Math.floor(Math.random() * 3)];
     if (style === 'spin') $('face').classList.add('spin');
@@ -398,7 +397,7 @@
 
   parkBrush();
   newRound();
-  if (BT) { BT.keepAwake(true); BT.registerSW('../../sw.js'); BT.useVoice('toothbrush'); }
+  if (BT) { BT.keepAwake(true); BT.registerSW('../../sw.js'); }
 })();
 </script>
 </body>
