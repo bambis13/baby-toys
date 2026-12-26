@@ -2,7 +2,8 @@
 // スマホ本体を ふる・ひねる・かたむけると、加速度とジャイロで なかの雪が舞う。
 // 指でも あそべる：よこになぞると なかが回り、タップで雪がとび、木の台のタップで せかいが変わる。
 import * as THREE from '../../shared/vendor/three.min.js';
-import { WORLDS, groundAt, starGeo, paint } from './worlds.js';
+import { paint, starGeo } from '../../shared/parts3d.js';
+import { WORLDS, groundAt } from './worlds.js';
 
 const BT = window.BabyToys;
 BT.babyProof(); BT.registerSW('../../sw.js'); window.__wantAwake = true; BT.keepAwake(true);

@@ -1,0 +1,536 @@
+// おしたく（three.js）：てあらい → かおあらい → はみがき（うがいまで）→ おきがえ → いってきます！
+// セリフは話さない（音は効果音だけ）。音なしでも わかるように、ことばは画面の文字で出す。
+// どの場面も「さわれば すすむ」：こする場面は よごれが ぜんぶ消えたら、待つ場面は タップするか少し待つと つぎへ行く。
+import * as THREE from '../../shared/vendor/three.min.js';
+import { starGeo } from '../../shared/parts3d.js';
+import { FRIENDS, TEETH, MOUTH, PAJAMAS, OUTFITS, BAGS, makeFriend, onHead, stick, putOn, takeOff, showcase } from './friends.js';
+import { BASIN, SPOUT, GERMS, makeRoom, makeTools, makeGerm, makeStain, makeDrop } from './room.js';
+
+const BT = window.BabyToys;
+BT.babyProof(); BT.registerSW('../../sw.js'); window.__wantAwake = true; BT.keepAwake(true);
+
+const canvas = document.getElementById('stage'), word = document.getElementById('word');
+const badges = [...document.querySelectorAll('.step')];
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const { clamp, lerp } = THREE.MathUtils;
+const smooth = (p) => p * p * (3 - 2 * p);
+const bouncy = (p) => 1 + 2.7 * Math.pow(p - 1, 3) + 1.7 * Math.pow(p - 1, 2);
+
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+} catch (e) {
+  document.getElementById('sorry').hidden = false; throw e;
+}
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(26, 1, 1, 60);
+scene.add(new THREE.HemisphereLight('#fff8ec', '#c9b496', 2.2));
+const sun = new THREE.DirectionalLight('#fff1da', 2.0);
+sun.position.set(-3, 7, 7); sun.target.position.set(0, 1.2, 0); sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 4; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.025;
+Object.assign(sun.shadow.camera, { left: -2.6, right: 2.6, top: 3, bottom: -3, near: 2, far: 17 });
+scene.add(sun, sun.target);
+
+const room = makeRoom(scene), tools = makeTools();
+for (const k in tools) { tools[k].visible = false; scene.add(tools[k]); }
+
+// ---------- とびちるもの（あわ・しずく・ほし）----------
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
+class Bits {
+  constructor(geo, mat, n) {
+    this.mesh = new THREE.InstancedMesh(geo, mat, n); this.mesh.count = 0; this.mesh.frustumCulled = false; this.n = n; this.list = [];
+    for (let i = 0; i < n; i++) this.mesh.setColorAt(i, C.set('#ffffff'));
+    scene.add(this.mesh);
+  }
+  // o: x,y,z,vx,vy,vz, g（重力）, life, s（大きさ）, color, spin, floor（この高さで きえる）
+  add(o) { if (this.list.length >= this.n) this.list.shift(); this.list.push(Object.assign({ vx: 0, vy: 0, vz: 0, g: 0, life: 1, t: 0, s: 0.05, color: '#ffffff', spin: 0, floor: -9, r: rand(0, 6) }, o)); }
+  step(dt) {
+    let j = 0;
+    for (const b of this.list) {
+      b.t += dt; b.vy -= b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+      if (b.t > b.life || b.y < b.floor) continue;
+      this.list[j++] = b;
+    }
+    this.list.length = j; this.mesh.count = j; this.mesh.visible = j > 0;
+    if (!j) return;
+    this.list.forEach((b, i) => {
+      const p = b.t / b.life, k = b.s * Math.min(1, p * 8 + 0.2) * (p > 0.7 ? (1 - p) / 0.3 : 1);
+      M.compose(P.set(b.x, b.y, b.z), b.spin ? Q.setFromEuler(E.set(Math.sin(b.r + b.t * b.spin) * 0.8, Math.cos(b.r * 2 + b.t * b.spin) * 0.8, b.r + b.t * b.spin)) : Q.identity(), S.setScalar(k));
+      this.mesh.setMatrixAt(i, M); this.mesh.setColorAt(i, C.set(b.color));
+    });
+    this.mesh.instanceMatrix.needsUpdate = this.mesh.instanceColor.needsUpdate = true;
+  }
+}
+const small = new THREE.SphereGeometry(1, 12, 9);
+const bubbles = new Bits(small, new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.8, emissive: '#ffffff', emissiveIntensity: 0.25 }), 90);
+const drops = new Bits(small, new THREE.MeshStandardMaterial({ color: '#a9d8ea', transparent: true, opacity: 0.85, roughness: 0.15 }), 160);
+const stars = new Bits(starGeo(1, 0.35), new THREE.MeshLambertMaterial({ emissive: '#ffffff', emissiveIntensity: 0.15 }), 130);
+const CONFETTI = ['#e4b14a', '#cf5f4a', '#6e9c68', '#4f80ab', '#d98c86', '#fbf4e6'], TWINKLE = ['#f6dd9c', '#fffdf4', '#bfe0ea'];
+function sparkle(p, n = 10, colors = TWINKLE, k = 1) {
+  for (let i = 0; i < n; i++) { const a = i / n * 6.283 + rand(0, 0.5), v = rand(0.5, 1) * k; stars.add({ x: p.x, y: p.y, z: p.z + 0.12, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: rand(0.1, 0.5), life: rand(0.5, 0.9), s: rand(0.03, 0.055) * k, color: pick(colors), spin: 5 }); }
+}
+function confetti(n = 60) {
+  for (let i = 0; i < n; i++) stars.add({ x: rand(-1.4, 1.4), y: rand(3.2, 4.6), z: rand(0.2, 1.3), vx: rand(-0.3, 0.3), vy: rand(-0.6, 0), g: 0.9, life: rand(1.8, 3.2), s: rand(0.05, 0.085), color: pick(CONFETTI), spin: rand(2, 6), floor: 0.03 });
+}
+function splash(x, y, z, n = 10, up = 1.6) {
+  for (let i = 0; i < n; i++) drops.add({ x: x + rand(-0.1, 0.1), y, z: z + rand(-0.05, 0.1), vx: rand(-0.9, 0.9), vy: rand(0.4, 1) * up, vz: rand(-0.2, 0.8), g: 6, life: 0.9, s: rand(0.02, 0.05), floor: BASIN.y });
+}
+
+// からだに くっつく あわ
+const N_FOAM = 110;
+const foamMesh = new THREE.InstancedMesh(small, new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#dff0f5', emissiveIntensity: 0.3 }), N_FOAM);
+foamMesh.frustumCulled = false; foamMesh.count = 0; scene.add(foamMesh);
+let foam = [];
+function addFoam(on, local, s, life = 1e9) { if (foam.length >= N_FOAM) foam.shift(); foam.push({ on, p: local.clone(), s, t: 0, life, fall: 0, v: 0 }); }
+function stepFoam(dt) {
+  let i = 0;
+  foam = foam.filter((f) => {
+    f.t += dt;
+    if (f.v) { f.fall += f.v * dt; f.v += dt * 2; }
+    const end = f.v ? 1 - f.fall / 0.9 : Math.min(1, (f.life - f.t) * 3);
+    if (end <= 0) return false;
+    P.copy(f.p); f.on.localToWorld(P); P.y -= f.fall;
+    M.compose(P, Q.identity(), S.setScalar(f.s * Math.min(1, f.t * 6 + 0.2) * end)); foamMesh.setMatrixAt(i++, M); return true;
+  });
+  foamMesh.count = i; foamMesh.visible = i > 0; foamMesh.instanceMatrix.needsUpdate = true;
+}
+const rinseFoam = () => foam.forEach((f) => { if (!f.v) f.v = rand(0.15, 0.9); });
+
+// ---------- じかんの ながれ ----------
+// 場面は async 関数で上から順に書く。とちゅうで別の場面へ とんだら jobs を捨てるので、前の場面の続きは二度と動かない
+let clock = 0, jobs = [];
+const run = (step) => new Promise((done) => jobs.push({ step, done }));
+const wait = (s) => run((dt) => (s -= dt) <= 0);
+const until = (f) => run(() => f());
+const tween = (dur, f, ease = smooth) => { let t = 0; return run((dt) => { t = Math.min(1, t + dt / dur); f(ease(t), t); return t === 1; }); };
+function stepJobs(dt) {
+  const now = jobs; jobs = [];
+  const left = now.filter((j) => { if (j.step(dt)) { j.done(); return false; } return true; });
+  jobs = left.concat(jobs);
+}
+// タップされるか、limit 秒たつまで待つ（1歳児が気づかなくても とまらない）
+function tapOr(limit) { const n = taps; return run((dt) => taps > n || (limit -= dt) <= 0); }
+
+function say(text, big) { word.textContent = text; word.classList.remove('pop'); word.classList.toggle('big', !!big); void word.offsetWidth; word.classList.add('pop'); }
+
+// ---------- カメラと へやの色 ----------
+const VIEWS = {
+  hands: { y: 1.2, z: 0.6, w: 1.06, h: 1.25, el: 0.17, wall: '#c3dde4', floor: '#e6d3ae' },
+  face: { y: 1.72, z: 0.4, w: 1.0, h: 1.2, el: 0.1, wall: '#cfe0c4', floor: '#e6d3ae' },
+  teeth: { y: 1.6, z: 0.6, w: 0.84, h: 0.86, el: 0.04, wall: '#f2dcae', floor: '#e6d3ae' },
+  spit: { y: 1.3, z: 0.6, w: 1.0, h: 1.3, el: 0.12, wall: '#f2dcae', floor: '#e6d3ae' },
+  dress: { y: 1.2, z: 0.4, w: 1.2, h: 1.95, el: 0.24, wall: '#f0cdbf', floor: '#ddc39a' },
+  bye: { y: 1.55, z: 0, w: 1.2, h: 1.85, el: 0.12, wall: '#f0cdbf', floor: '#ddc39a' },
+};
+const cam = { y: 1.2, z: 0.6, w: 1.06, h: 1.25, el: 0.17 }, tint = { wall: new THREE.Color(), floor: new THREE.Color() };
+let view = VIEWS.hands;
+function aim(dt) {
+  const m = dt ? 1 - Math.exp(-dt * 3.6) : 1;
+  for (const k in cam) cam[k] += (view[k] - cam[k]) * m;
+  room.wall.material.color.lerp(tint.wall.set(view.wall), m); room.floor.material.color.lerp(tint.floor.set(view.floor), m);
+  const t = Math.tan(camera.fov * Math.PI / 360), d = Math.max(cam.h / t, cam.w / (t * camera.aspect));
+  camera.position.set(0, cam.y + Math.sin(cam.el) * d, cam.z + Math.cos(cam.el) * d); camera.lookAt(0, cam.y, cam.z);
+}
+
+// ---------- どうぶつの うごき ----------
+let friend = null, kind = -1;
+const REST = { x: 0, in: -0.34, s: 1 };
+let pose = REST, wave = 0, headTilt = 0, smiling = 0, squint = 0, hopT = 9, hopH = 0.2, twirlT = 9, giggleT = 9, gulp = 0;
+const built = new Map();
+function newFriend() {
+  if (friend) friend.root.visible = false;
+  kind = (kind < 0 ? Math.floor(Math.random() * FRIENDS.length) : (kind + 1 + Math.floor(Math.random() * (FRIENDS.length - 1))) % FRIENDS.length);
+  if (!built.has(kind)) { const f = makeFriend(FRIENDS[kind]); scene.add(f.root); built.set(kind, f); }
+  friend = built.get(kind); friend.root.visible = true;
+}
+function wearPajamas() {
+  const p = pick(PAJAMAS);
+  for (const s of ['shoes', 'bag']) takeOff(friend, s);
+  for (const s of ['top', 'bottom', 'hat']) putOn(friend, s, p[s]);
+}
+function hop(h = 0.2) { hopT = 0; hopH = h; }
+function giggle() { giggleT = 0; smiling = Math.max(smiling, 0.9); BT.sfx('boing'); BT.vibrate([20, 40, 20, 40, 20]); }
+function mouthTo(w, h, dur = 0.35) { const a = friend.mouth.now.w, b = friend.mouth.now.h, a0 = b > 0.03 ? a : w * 0.6; return tween(dur, (p) => friend.mouth.set(lerp(a0, w, p), lerp(b, h, p))); }
+const look = { x: 0, y: 0 };
+function moveFriend(dt) {
+  const f = friend, m = 1 - Math.exp(-dt * 7);
+  hopT += dt; twirlT += dt; giggleT += dt; smiling = Math.max(0, smiling - dt); squint = Math.max(0, squint - dt);
+  const hp = clamp(hopT / 0.55, 0, 1), arc = Math.sin(hp * Math.PI), land = hp > 0.8 && hp < 1 ? Math.sin((hp - 0.8) / 0.2 * Math.PI) : 0;
+  f.root.position.y = arc * hopH;
+  f.root.scale.set(size * (1 + land * 0.05), size * (1 - land * 0.07 + Math.sin(clock * 2.4) * 0.006), size * (1 + land * 0.05));
+  f.root.rotation.y = turn + (twirlT < 0.9 ? smooth(twirlT / 0.9) * Math.PI * 2 : 0);
+  f.arms.forEach((a, i) => {
+    const s = i ? -1 : 1, w = i && wave ? wave : 0;
+    a.rotation.x += (lerp(pose.x, -0.25, w) + (pose.rub ? Math.sin(clock * 9 + i * 3.14) * pose.rub : 0) - a.rotation.x) * m;
+    a.rotation.z += (s * lerp(pose.in, -2.5 + Math.sin(clock * 11) * 0.35, w) - a.rotation.z) * (w ? 0.4 : m);
+    a.scale.setScalar(a.scale.x + (pose.s - a.scale.x) * m);
+  });
+  // さわっているほうを みる
+  const on = finger.down && busy ? 1 : 0;
+  look.x += (on * clamp(finger.nx, -1, 1) * 0.2 - look.x) * m; look.y += (on * clamp(finger.ny, -1, 1) * -0.1 - look.y) * m;
+  f.head.rotation.x += (headTilt + look.y - f.head.rotation.x) * m;
+  f.head.rotation.y = look.x + (gulp ? Math.sin(clock * 17) * 0.06 * gulp : 0);
+  f.head.rotation.z = giggleT < 0.8 ? Math.sin(giggleT * 28) * 0.09 * (1 - giggleT / 0.8) : Math.sin(clock * 1.3) * 0.015;
+  const happy = smiling > 0 || squint > 0;
+  f.happy.visible = happy; f.open.visible = !happy; f.open.scale.y = (clock + 1) % 3.7 < 0.13 ? 0.1 : 1;
+  f.puffs.forEach((p, i) => {
+    p.visible = gulp > 0.02; const k = 0.72 + gulp * (0.4 + Math.sin(clock * 15 + i * 2.6) * 0.13); p.scale.setScalar(k);
+  });
+}
+let size = 1, turn = 0;
+
+// ---------- こする ----------
+// 当たり判定は画面の上の距離で見る。小さな指が すこし ずれていても とどく
+let busy = null;   // いまの こする場面 { list, tool, sound, surf(こすると あわが つくところ), done }
+let lastFoam = 0, lastNoise = 0, lastBuzz = 0;
+const px = new THREE.Vector3();
+function onScreen(obj) { obj.getWorldPosition(px).project(camera); return { x: (px.x + 1) / 2 * innerWidth, y: (1 - px.y) / 2 * innerHeight }; }
+const unit = () => innerHeight / (2 * Math.tan(camera.fov * Math.PI / 360) * camera.position.distanceTo(P.set(0, cam.y, cam.z + 0.5))); // 1の長さが画面で何pxか
+function addSpot(obj, parent, n, r, o = {}) {
+  stick(obj, n, o.dist || 1); obj.scale.setScalar(0.001); parent.add(obj);
+  const spot = Object.assign({ obj, parent, n, r, hp: 1, max: 1, t: rand(0, 6), shown: 0, reach: 0.2 }, o); busy.list.push(spot); return spot;
+}
+function stepSpots(dt) {
+  if (!busy) return;
+  for (const s of busy.list) {
+    if (s.hp <= 0) continue;
+    s.t += dt; s.shown = Math.min(1, s.shown + dt * 4);
+    s.obj.scale.setScalar(s.r * (0.5 + s.hp * 0.5) * Math.max(0.01, bouncy(s.shown)) * (s.live ? 1 + Math.sin(s.t * 6) * 0.05 : 1));
+    if (s.live) { stick(s.obj, s.n, s.dist || 1); s.obj.rotateZ(Math.sin(s.t * 4) * 0.2); }
+  }
+}
+function clearSpots() { if (busy) for (const s of busy.list) s.obj.removeFromParent(); busy = null; }
+const ray = new THREE.Raycaster(), inv = new THREE.Matrix4(), lr = new THREE.Raycaster().ray, ball1 = new THREE.Vector3(), hitP = new THREE.Vector3(), ndc = new THREE.Vector2();
+// 半径1の球として作ってある あたま・手に、指の線が当たる点（その部品の座標）
+function touchBall(mesh) {
+  lr.copy(ray.ray).applyMatrix4(inv.copy(mesh.matrixWorld).invert());
+  const b = lr.origin.dot(lr.direction), c = lr.origin.lengthSq() - 1, d = b * b - c;
+  return d < 0 ? null : lr.at(-b - Math.sqrt(d), ball1);
+}
+function scrub(x, y, moved, tap) {
+  if (!busy) return false;
+  let hit = false; const u = unit();
+  for (const s of busy.list) {
+    if (s.hp <= 0 || s.shown < 0.6) continue;
+    const q = onScreen(s.obj), d = Math.hypot(q.x - x, q.y - y);
+    if (d > Math.max(30, u * s.reach)) continue;
+    hit = true; s.hp -= (tap ? 0.36 : 0.006 + Math.min(moved, 40) * 0.012) / s.max;
+    if (s.hp <= 0) {
+      s.obj.getWorldPosition(P); sparkle(P); s.obj.removeFromParent(); BT.vibrate(40); BT.sfx(s.sound || 'sparkle');
+      if (busy.clean) busy.clean(s);
+    } else if (busy.flee > 0 && s.live && s.max === 1 && s.hp < 0.5) flee(s);
+  }
+  const now = performance.now();
+  if (busy.surf && moved > 2 && now - lastFoam > 45) {
+    for (const mesh of busy.surf) {
+      const p = touchBall(mesh); if (!p) continue;
+      if (busy.foamIn && !busy.foamIn(p)) break;
+      lastFoam = now;
+      const w = mesh.getWorldScale(S).x; for (let i = 0; i < 2; i++) { hitP.copy(p); for (const a of ['x', 'y', 'z']) hitP[a] += rand(-0.08, 0.08) / w; hitP.normalize();
+      addFoam(mesh, hitP, rand(0.04, 0.085), busy.foamLife); }
+      if (Math.random() < 0.3) { mesh.localToWorld(P.copy(p)); bubbles.add({ x: P.x, y: P.y, z: P.z + 0.1, vx: rand(-0.2, 0.2), vy: rand(0.25, 0.6), vz: 0.15, life: rand(0.9, 1.6), s: rand(0.025, 0.06), color: pick(['#ffffff', '#e3f3f8', '#fbe6ea']) }); }
+      break;
+    }
+  }
+  if (hit && now - lastBuzz > 140) { BT.vibrate(12); lastBuzz = now; }
+  if (moved > 5 && now - lastNoise > 210) { lastNoise = now; if (busy.sound) BT.sfx(busy.sound); }
+  return hit;
+}
+// ばいきんが あいている歯へ ぴょんと にげる
+function flee(s) {
+  const free = TEETH.filter((n) => !busy.list.some((o) => o.hp > 0 && o.n.distanceTo(n) < 0.1)); if (!free.length) return;
+  busy.flee--; s.n = pick(free); s.shown = 0; s.hp = 0.6; BT.sfx('boing');
+}
+
+// ---------- ゆび ----------
+const finger = { id: null, down: false, x: 0, y: 0, nx: 0, ny: 0, idle: 0 };
+let taps = 0, onTap = null, tool = null, park = new THREE.Vector3();
+const toolGoal = new THREE.Vector3();
+function castTo(x, y) { ndc.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); finger.nx = ndc.x; finger.ny = ndc.y; ray.setFromCamera(ndc, camera); }
+canvas.addEventListener('pointerdown', (e) => {
+  e.preventDefault(); BT.keepAwake(true);
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
+  finger.id = e.pointerId; finger.down = true; finger.x = e.clientX; finger.y = e.clientY; finger.idle = 0; taps++;
+  castTo(e.clientX, e.clientY);
+  if (onTap) { onTap(e.clientX, e.clientY); return; }
+  const hit = scrub(e.clientX, e.clientY, 0, true);
+  if (!hit && friend && turn === 0) {
+    const p = touchBall(friend.skull), m = p && Math.abs(p.x) < MOUTH.w && Math.abs(p.y - MOUTH.y) < MOUTH.h;
+    // かおを こちょこちょ。それ以外の ところも、さわったら かならず なにか おこる
+    if (p && !(m && friend.mouth.now.h > 0.1)) giggle();
+    else if (!p) { ray.ray.at(camera.position.length() - 1.6, P); sparkle(P, 6); BT.vibrate(12); BT.sfx('tap'); }
+  }
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== finger.id || !finger.down) return;
+  const moved = Math.hypot(e.clientX - finger.x, e.clientY - finger.y);
+  finger.x = e.clientX; finger.y = e.clientY; finger.idle = 0; castTo(finger.x, finger.y);
+  if (!onTap) scrub(finger.x, finger.y, moved, false);
+});
+const release = (e) => { if (e.pointerId === finger.id) { finger.down = false; finger.id = null; } };
+canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
+
+function hold(t, x, y, z) {
+  if (tool) tool.visible = false;
+  tool = t || null; if (!t) return;
+  park.set(x, y, z); t.visible = true; t.position.set(x + 1.2, y - 0.6, z); t.rotation.set(0, 0, t.userData.rz); t.scale.setScalar(1);
+}
+function moveTool(dt) {
+  finger.idle += dt;
+  if (!tool) return;
+  let k = 30;
+  if (finger.down) { ray.ray.at((park.z - ray.ray.origin.z) / ray.ray.direction.z, toolGoal); } else {
+    k = 6; toolGoal.copy(park); toolGoal.y += Math.sin(clock * 3) * 0.03;
+    // しばらく さわらないと、どうぐが じぶんで うごいて「ここを こするよ」と さそう
+    const s = busy && finger.idle > 3.5 && busy.list.find((q) => q.hp > 0);
+    if (s) { s.obj.getWorldPosition(P); const c = (finger.idle - 3.5) % 4; if (c < 2.4) { toolGoal.set(P.x + Math.sin(c * 11) * 0.12 * (c > 0.5 ? 1 : 0), P.y, park.z); } }
+  }
+  tool.position.lerp(toolGoal, 1 - Math.exp(-dt * k));
+  tool.rotation.z = tool.userData.rz + Math.sin(clock * (finger.down ? 14 : 3)) * 0.05;
+}
+
+// ---------- みず ----------
+let flowing = false, flowT = 0;
+function flow(on) { flowing = on; room.stream.visible = on; if (on) { room.pool.visible = true; flowT = 0; } }
+function stepWater(dt) {
+  if (!flowing) { if (room.pool.visible) { room.pool.scale.setScalar(Math.max(0.01, room.pool.scale.x - dt)); if (room.pool.scale.x < 0.05) room.pool.visible = false; } return; }
+  flowT -= dt; room.pool.scale.setScalar(Math.min(1, room.pool.scale.x + dt * 1.5));
+  const top = 1.06, bottom = BASIN.y + 0.13; room.stream.scale.set(1 + Math.sin(clock * 31) * 0.12, top - bottom, 1 + Math.cos(clock * 27) * 0.12); room.stream.position.y = (top + bottom) / 2;
+  if (Math.random() < dt * 60) splash(rand(-0.3, 0.3), rand(0.85, 1.05), SPOUT.z + 0.1, 1, 1.2);
+  if (flowT <= 0) { flowT = 0.22; BT.noise(0, 0.32, 0.09, 1100); }
+}
+
+// ---------- ばめん ----------
+async function hands() {
+  view = VIEWS.hands; say('てを ごしごし'); pose = { x: -1.42, in: -0.05, s: 1.6 };
+  busy = { list: [], surf: friend.paws.map((p) => p.children[0]), sound: 'brush' };
+  await wait(0.5);
+  const spots = [[0, 0.1], [0.62, 0.35], [-0.6, 0.25], [0.35, -0.6], [-0.4, -0.55]];
+  friend.paws.forEach((paw) => shuffle(spots).slice(0, 3).forEach(([x, z], i) => {
+    const n = new THREE.Vector3(x, -1, z).normalize();
+    if (i < 2) addSpot(makeGerm(pick(GERMS)), paw, n, 0.34, { live: true, dist: 1.02, reach: 0.24 });
+    else addSpot(makeStain('#7d5b40'), paw, n, 0.4, { sound: 'pop', dist: 1.0, reach: 0.24 });
+  }));
+  hold(tools.soap, 0.6, 0.72, 1.62);
+  await until(() => busy.list.every((s) => s.hp <= 0));
+  clearSpots(); hold(null); smiling = 1; BT.sfx('chime');
+  // じゃぐちを ひねって ながす
+  let turning = true; run(() => { room.tap.rotation.y = Math.sin(clock * 9) * 0.35; room.tap.scale.setScalar(1.15 + Math.sin(clock * 9) * 0.12); return !turning; });
+  say('おみず じゃー'); await tapOr(2.2);
+  turning = false; await wait(0.02); room.tap.scale.setScalar(1); BT.sfx('tap'); tween(0.3, (p) => { room.tap.rotation.y = p * 3; });
+  flow(true); pose = { x: -1.42, in: 0.2, s: 1.6, rub: 0.08 }; rinseFoam(); await wait(2.3); rinseFoam();
+  flow(false); pose = { x: -1.6, in: -0.12, s: 1.6 }; await wait(0.4);
+  friend.paws.forEach((p) => { p.getWorldPosition(P); sparkle(P, 14, TWINKLE, 1.2); });
+  await praise('ぴかぴか！'); pose = REST;
+}
+
+async function face() {
+  view = VIEWS.face; say('おかおを あわあわ'); pose = REST;
+  busy = { list: [], surf: [friend.skull], sound: 'brush', clean: () => { squint = 0.8; } };
+  await wait(0.6);
+  const at = shuffle([[-0.62, -0.12], [0.6, -0.2], [0.05, 0.56], [-0.3, -0.62], [0.36, -0.58], [0.62, 0.36], [-0.58, 0.42]]).slice(0, 5);
+  at.forEach(([x, y], i) => addSpot(makeStain(['#c8564c', '#7a5238', '#d99a3e'][i % 3]), friend.head, onHead(x, y), rand(0.16, 0.21), { sound: 'pop', dist: 1.0, reach: 0.26 }));
+  hold(tools.sponge, 0.55, 0.85, 1.25);
+  await until(() => busy.list.every((s) => s.hp <= 0));
+  clearSpots(); hold(null); smiling = 1; BT.sfx('chime');
+  say('おみずで ばしゃばしゃ'); await tapOr(2); squint = 3;
+  flow(true); pose = { x: -2.05, in: 0.12, s: 1.35, rub: 0.14 };
+  for (let k = 0; k < 4; k++) {
+    for (let i = 0; i < 22; i++) drops.add({ x: rand(-0.45, 0.45), y: rand(0.9, 1.2), z: rand(1.0, 1.25), vx: rand(-0.7, 0.7), vy: rand(2.4, 4.2), vz: rand(-0.4, 0.5), g: 7, life: 1.1, s: rand(0.025, 0.06), floor: 0.5 });
+    BT.noise(0, 0.4, 0.18, 900); BT.vibrate(30); if (k) rinseFoam(); await wait(0.5);
+  }
+  flow(false); pose = REST; squint = 0.3;
+  // タオルで しずくを ふく
+  say('タオルで ふきふき');
+  busy = { list: [], sound: 'swish' };
+  for (const [x, y] of [[-0.55, 0.3], [0.5, 0.42], [-0.1, 0.62], [0.66, -0.2], [-0.62, -0.28], [0.12, -0.74]]) addSpot(makeDrop(), friend.head, onHead(x, y), 0.085, { max: 0.6, sound: 'tap', dist: 1.02, reach: 0.36 });
+  hold(tools.towel, 0.5, 0.85, 1.3);
+  await until(() => busy.list.every((s) => s.hp <= 0));
+  clearSpots(); hold(null); friend.head.getWorldPosition(P); P.z += 0.8; sparkle(P, 18, TWINKLE, 1.8);
+  await praise('さっぱり！');
+}
+
+let rounds = 0;
+async function teeth() {
+  view = VIEWS.teeth; say('あーん'); pose = REST; headTilt = -0.12;
+  busy = { list: [], surf: [friend.skull], sound: 'brush', foamLife: 1.7, flee: Math.random() < 0.4 ? 1 : 0,
+    foamIn: (p) => Math.abs(p.x) < MOUTH.w && Math.abs(p.y - MOUTH.y) < MOUTH.h };
+  await wait(0.35); await mouthTo(MOUTH.w, MOUTH.h, 0.45);
+  // ふつう／ボスばいきん（大きくて しぶとい）／ちびばいきん いっぱい
+  const type = rounds % 4 === 3 ? 'boss' : Math.random() < 0.25 ? 'many' : 'normal', order = shuffle(TEETH);
+  const germ = (n, r, o) => addSpot(makeGerm(pick(GERMS)), friend.head, n, r, Object.assign({ live: true, dist: 1.0, reach: 0.17 }, o));
+  if (type === 'boss') { order.slice(0, 2).forEach((n) => germ(n, 0.105)); addSpot(makeGerm('#b57fc7'), friend.head, onHead(0, MOUTH.y), 0.22, { live: true, max: 3, reach: 0.3 }); }
+  else if (type === 'many') order.slice(0, 9).forEach((n) => germ(n, 0.08, { max: 0.6 }));
+  else order.slice(0, 5).forEach((n) => germ(n, 0.105));
+  say('しゃかしゃか'); hold(tools.brush, 0.3, 1.02, 0.98);
+  await until(() => busy.list.every((s) => s.hp <= 0));
+  clearSpots(); hold(null); BT.sfx('chime'); smiling = 1; await wait(0.9);
+
+  // うがい：コップを のんで、ぶくぶくして、ぺっ
+  view = VIEWS.spit; headTilt = 0; await mouthTo(0.2, 0, 0.3); friend.mouth.set(0, 0);
+  const cup = tools.cup; cup.visible = true; cup.scale.setScalar(1.25); let calling = true;
+  cup.position.set(0.55, 0.82, 1.5); run(() => { cup.position.y = 0.84 + Math.abs(Math.sin(clock * 5)) * 0.1; cup.rotation.z = Math.sin(clock * 10) * 0.06; return !calling; });
+  say('うがい しよう'); await tapOr(2.6); calling = false; await wait(0.02);
+  const from = cup.position.clone(), to = new THREE.Vector3(0.02, 1.5, 1.08);
+  await tween(0.45, (p) => cup.position.lerpVectors(from, to, p));
+  headTilt = -0.2; friend.mouth.set(0.2, 0.1); BT.tone([500, 300], 0, 0.12, 0.15); BT.tone([540, 320], 0.25, 0.12, 0.15); BT.tone([580, 340], 0.5, 0.12, 0.15);
+  await tween(0.8, (p) => { cup.rotation.x = -p * 1.0; }); friend.mouth.set(0, 0); headTilt = 0;
+  tween(0.4, (p) => { cup.rotation.x = -1.0 * (1 - p); cup.position.lerpVectors(to, from, p); });
+  // さわるほど はやく ぶくぶくする
+  say('ぶくぶく'); foam = []; let left = 3.2, blip = 0, n = taps;
+  await run((dt) => {
+    gulp = Math.min(1, gulp + dt * 3); squint = 0.2; left -= dt; blip -= dt;
+    if (taps > n) { n = taps; left -= 0.25; blip = 0; hop(0.05); BT.vibrate(20); }
+    if (blip <= 0) { blip = 0.16; BT.tone([rand(180, 260), rand(300, 420)], 0, 0.1, 0.16);
+      bubbles.add({ x: rand(-0.12, 0.12), y: 1.6, z: 0.95, vx: rand(-0.35, 0.35), vy: rand(0.3, 0.7), vz: 0.2, life: rand(0.9, 1.5), s: rand(0.03, 0.07), color: '#e3f3f8' }); }
+    return left <= 0;
+  });
+  cup.visible = false; say('ぺっ！'); headTilt = 0.3; await wait(0.3); friend.mouth.set(0.15, 0.12);
+  tween(0.35, (p) => { gulp = 1 - p; }); BT.noise(0, 0.45, 0.2, 1400); BT.vibrate([60, 30, 30]); room.pool.visible = true;
+  await run((() => { let t = 0; return (dt) => { t += dt; room.pool.scale.setScalar(Math.min(1, t * 2));
+    for (let i = 0; i < 3; i++) drops.add({ x: rand(-0.05, 0.05), y: 1.5, z: 0.98, vx: rand(-0.18, 0.18), vy: rand(-0.4, 0.3), vz: rand(0.2, 0.6), g: 6, life: 0.8, s: rand(0.03, 0.06), floor: 0.6 });
+    return t > 0.6; }; })());
+  gulp = 0; splash(0, 0.65, 1.1, 14, 1.8); await wait(0.35);
+  // ぴかぴかの はを みせる
+  view = VIEWS.teeth; headTilt = -0.1; await mouthTo(MOUTH.w, MOUTH.h * 0.8, 0.4);
+  shuffle(TEETH).slice(0, 5).forEach((t, i) => wait(i * 0.16).then(() => { friend.head.localToWorld(P.copy(t)); sparkle(P, 8, TWINKLE, 0.7); BT.sfx('sparkle'); }));
+  await praise('ぴかぴか！'); headTilt = 0; await mouthTo(0.2, 0, 0.25); friend.mouth.set(0, 0);
+}
+
+let shelf = [];
+function clearShelf() { for (const s of shelf) s.obj.userData.dispose(); shelf = []; }
+async function dress() {
+  view = VIEWS.dress; say('おきがえ しよう'); pose = REST;
+  room.door.visible = true; room.mirror.visible = false; BT.sfx('swish');
+  tween(0.8, (p) => { room.sink.position.y = -p * 1.4; if (p === 1) room.sink.visible = false; });
+  await wait(0.7); await tapOr(3);
+  // パジャマが ぽーんと ぬげる
+  say('パジャマ ぬいで'); hop(0.25); pose = { x: 0, in: -2.4, s: 1 };
+  for (const slot of ['hat', 'top', 'bottom']) {
+    const list = friend.worn[slot] || [], g = list[0]; if (!g) continue;
+    list.slice(1).forEach((m) => { m.visible = false; });
+    const y = g.position.y, z = g.position.z, s = slot === 'top' ? -1 : 1;
+    tween(0.6, (p, t) => { g.position.set(s * t * 2.6, y + Math.sin(t * 2.2) * 1.3, z + t * 1.2); g.rotation.z = -s * t * 3; }).then(() => takeOff(friend, slot));
+    BT.sfx('pop'); BT.vibrate(25); await wait(0.3);
+  }
+  await wait(0.35); pose = REST; smiling = 1;
+  const o = pick(OUTFITS), slots = shuffle(['top', 'bottom', 'hat', 'shoes']);
+  slots.forEach((slot, i) => {
+    const obj = showcase(slot, o[slot]), home = new THREE.Vector3((i - 1.5) * 0.5, 0.3, 2.05);
+    obj.position.copy(home); obj.scale.setScalar(0.001); scene.add(obj);
+    shelf.push({ slot, obj, home, state: 'in', t: -i * 0.12 }); wait(i * 0.12).then(() => BT.sfx('pop'));
+  });
+  say('どれを きる？');
+  const K = { top: 0.38, bottom: 0.38, hat: 0.44, shoes: 0.52 }, NAME = { top: 'おようふく', bottom: 'ズボン', hat: 'ぼうし', shoes: 'くつ' };
+  if (o.bottom.skirt) NAME.bottom = 'スカート';
+  const TO = { top: 0.8, bottom: 0.45, hat: 2.75, shoes: 0.12 };
+  let last = 0;
+  const wear = (s) => {
+    s.state = 'fly'; s.from = s.obj.position.clone(); s.t = 0; BT.sfx('swish'); say(NAME[s.slot]);
+    tween(0.5, (p, t) => { s.obj.position.set(s.from.x * (1 - p), lerp(s.from.y, TO[s.slot], p) + Math.sin(t * Math.PI) * 0.4, lerp(s.from.z, 0.5, p)); s.obj.scale.setScalar(lerp(K[s.slot], 0.9, p)); s.obj.rotation.set(0, 0, 0); }).then(() => {
+      s.state = 'on'; s.obj.userData.dispose(); s.obj.removeFromParent();
+      const list = putOn(friend, s.slot, o[s.slot]); friend.root.localToWorld(P.set(0, TO[s.slot], 0.6)); sparkle(P, 12, CONFETTI, 1.1);
+      tween(0.35, (p) => list.forEach((m) => m.scale.setScalar(p)), (t) => 1 + Math.sin(t * Math.PI) * 0.16);
+      hop(0.18); smiling = 0.8; BT.sfx('boing'); BT.vibrate(40); last = clock;
+    });
+  };
+  onTap = (x, y) => {
+    const free = shelf.filter((s) => s.state === 'in' && s.t > 0.2); if (!free.length) return;
+    const near = free.map((s) => { const q = onScreen(s.obj); return [Math.hypot(q.x - x, q.y - y), s]; }).sort((a, b) => a[0] - b[0])[0];
+    if (near[0] < Math.max(48, unit() * 0.36)) wear(near[1]);
+    else if (touchBall(friend.skull) || (Math.abs(finger.nx) < 0.5 && y > innerHeight * 0.3)) wear(free[0]); // からだを さわっても つぎの服を きる
+    else { free.forEach((s) => { s.jump = clock; }); BT.sfx('tap'); BT.vibrate(12); }
+  };
+  await run((dt) => {
+    for (const s of shelf) {
+      if (s.state !== 'in') continue;
+      s.t += dt; const j = s.jump && clock - s.jump < 0.4 ? Math.sin((clock - s.jump) / 0.4 * Math.PI) * 0.15 : 0;
+      s.obj.scale.setScalar(K[s.slot] * Math.max(0.001, bouncy(clamp(s.t * 3, 0, 1))) * (1 + (finger.idle > 4 ? Math.max(0, Math.sin(clock * 5)) * 0.1 : 0)));
+      s.obj.position.y = s.home.y + j; s.obj.rotation.x = -0.3; s.obj.rotation.y = Math.sin(clock * 1.6 + s.home.x * 3) * 0.3; s.obj.rotation.z = Math.sin(clock * 2.6 + s.home.x * 4) * 0.05;
+    }
+    return shelf.every((s) => s.state === 'on') && clock - last > 0.7;
+  });
+  onTap = null; shelf = []; twirlT = 0; await praise('にあってる！');
+}
+
+// かばんを しょって、げんかんの ドアから「いってきます！」
+async function bye() {
+  view = VIEWS.bye; putOn(friend, 'bag', pick(BAGS)); hop(0.15); BT.sfx('pop'); await wait(0.6);
+  tween(0.8, (p) => { room.hinge.rotation.y = -p * 1.9; }); BT.sfx('swish'); await wait(0.5);
+  say('いってきます！', true); BT.sfx('fanfare'); BT.vibrate([80, 60, 80, 60, 200]); confetti(110);
+  const open = mouthTo(0.36, 0.2, 0.3); smiling = 3; tween(0.3, (p) => { wave = p; });
+  for (let i = 0; i < 4; i++) { hop(0.14); await wait(0.62); }
+  await open; tween(0.3, (p) => { wave = 1 - p; }); await wait(0.2);
+  // うしろを むいて、そとの みちを とことこ
+  await tween(0.5, (p) => { turn = Math.PI * p; });
+  let foot = 0;
+  await tween(2.2, (p, t) => {
+    const b = Math.floor(t * 7); if (b > foot) { foot = b; hop(0.1 * size); BT.tone(520 + (b % 2) * 90, 0, 0.09, 0.12, 'triangle'); BT.vibrate(12); }
+    size = lerp(1, 0.24, p); friend.root.position.set(0, 0, lerp(0, -1.1, Math.min(1, p * 1.5))); walkY = lerp(0, 0.98, Math.max(0, p - 0.3) / 0.7);
+  }, (t) => t);
+  // ふりかえって もういちど ばいばい
+  await tween(0.3, (p) => { turn = Math.PI * (1 - p); }); wave = 1; smiling = 2; BT.sfx('chime'); await wait(1.5); wave = 0;
+  await tween(0.35, (p) => { size = 0.24 * (1 - p) + 0.001; });
+  tween(0.5, (p) => { room.hinge.rotation.y = -1.9 * (1 - p); }); await wait(0.6); BT.sfx('tap'); say(''); await wait(0.5);
+}
+let walkY = 0;
+
+async function praise(text) {
+  const i = step; badges[i].classList.add('done'); say(text); BT.sfx('fanfare'); BT.vibrate([60, 50, 60, 50, 140]);
+  smiling = 1.8; hop(i === 2 ? 0.08 : 0.2); await wait(0.6); hop(i === 2 ? 0.08 : 0.2); await wait(1.3);
+}
+
+// ---------- じゅんばん ----------
+const SCENES = [hands, face, teeth, dress];
+let step = 0;
+function reset() {
+  jobs = []; clearSpots(); clearShelf(); hold(null); flow(false); foam = []; onTap = null; tools.cup.visible = false; tools.cup.rotation.set(0, 0, 0);
+  pose = REST; wave = headTilt = gulp = turn = walkY = 0; size = 1; twirlT = 9;
+  room.sink.visible = true; room.sink.position.y = 0; room.tap.scale.setScalar(1); room.door.visible = false; room.mirror.visible = true; room.hinge.rotation.y = 0;
+  friend.root.position.set(0, 0, 0); friend.mouth.set(0, 0); wearPajamas();
+}
+async function play(from) {
+  let i = from;
+  for (;;) {
+    for (; i < SCENES.length; i++) {
+      step = i; badges.forEach((b, k) => { b.classList.toggle('now', k === i); if (k >= i) b.classList.remove('done'); });
+      await SCENES[i]();
+    }
+    badges.forEach((b) => b.classList.remove('now')); await bye();
+    i = 0; rounds++; newFriend(); reset(); badges.forEach((b) => b.classList.remove('done'));
+    view = VIEWS.hands; size = 0.001; tween(0.5, (p) => { size = Math.max(0.001, p); }, bouncy); BT.sfx('pop');
+  }
+}
+badges.forEach((b, i) => BT.holdButton(b, () => { reset(); play(i); }, { onTap: () => { hop(0.12); BT.sfx('boing'); BT.vibrate(12); } }));
+
+// ---------- まわす ----------
+// 端末が追いつかないときは、画質を1段ずつ下げて なめらかさを守る（スノードームと同じ）
+let quality = 2, slow = 0, frames = 0, odd = false, last = performance.now();
+function resize() {
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality)); renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+}
+function watchSpeed(raw) {
+  if (++frames < 60 || raw > 0.25) return;
+  slow = slow * 0.97 + raw * 0.03;
+  if (slow > 0.027) {
+    if (quality > 1) { quality = Math.max(1, quality - 0.35); resize(); } else if (sun.castShadow) sun.castShadow = false;
+    slow = 0; frames = 0;
+  }
+}
+sun.shadow.autoUpdate = false; // かげは2回に1回だけ描きなおす
+function frame(now) {
+  const raw = (now - last) / 1000, dt = clamp(raw, 0.001, 0.033); last = now; clock += dt;
+  watchSpeed(raw);
+  stepJobs(dt); moveFriend(dt); friend.root.position.y += walkY;
+  aim(dt); scene.updateMatrixWorld(); camera.updateMatrixWorld();
+  if (finger.down) castTo(finger.x, finger.y);
+  stepSpots(dt); moveTool(dt); stepWater(dt); stepFoam(dt); bubbles.step(dt); drops.step(dt); stars.step(dt);
+  odd = !odd; if (odd) sun.shadow.needsUpdate = true;
+  renderer.render(scene, camera);
+}
+window.addEventListener('resize', resize);
+newFriend(); reset(); resize(); aim(0); play(0);
+renderer.setAnimationLoop(frame);

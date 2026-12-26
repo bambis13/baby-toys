@@ -2,7 +2,7 @@
 // 画面は端末に保存した分をすぐ出す（cache-first）。ネットの速さに左右されない。
 // 新しい版は裏で別のキャッシュに全部そろえておき、トップ画面を開いたときにまとめて切り替える（新旧のファイルは混ざらない）。
 // ファイルを変えたら必ず VERSION を上げる（上げないと、インストール済みのアプリに自動では届かない）。追加したら FILES にも足す。
-const VERSION = 'v27';
+const VERSION = 'v28';
 const CACHE = 'babytoys-' + VERSION;
 const FILES = [
   './',
@@ -10,6 +10,7 @@ const FILES = [
   'manifest.webmanifest',
   'shared/common.js',
   'shared/theme.css',
+  'shared/parts3d.js',
   'shared/sounds/ambulance.mp3',
   'shared/sounds/balloon.mp3',
   'shared/sounds/bear.mp3',
@@ -67,6 +68,9 @@ const FILES = [
   'toys/vehicles/index.html',
   'toys/toothbrush/',
   'toys/toothbrush/index.html',
+  'toys/toothbrush/app.js',
+  'toys/toothbrush/friends.js',
+  'toys/toothbrush/room.js',
   'toys/ehon/',
   'toys/ehon/index.html',
   'toys/ehon/books/kit.js',
