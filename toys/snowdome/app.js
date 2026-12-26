@@ -380,7 +380,7 @@ canvas.addEventListener('pointerdown', (e) => {
   if (h.pop) {
     const hero = h.pop.userData.hero;
     react(h.pop, h.pop.userData.eyes ? (Math.random() < 0.25 ? 'twirl' : 'hop') : 'jiggle');
-    if (hero) { BT.sfx('boing'); BT.say(WORLDS[world].name, { pitch: 1.3 }); }
+    if (hero) BT.sfx('boing');
   }
 });
 canvas.addEventListener('pointermove', (e) => {

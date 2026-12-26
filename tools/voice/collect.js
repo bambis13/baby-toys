@@ -56,7 +56,6 @@ server.listen(0, async () => {
   packs.animals = (await page.evaluate(() => ANIMALS.map((a) => a.name + '、 ' + a.sound)))
     .concat(literals('toys/animals/index.html'));
   packs.peekaboo = literals('toys/peekaboo/index.html');
-  packs.toothbrush = literals('toys/toothbrush/index.html');
 
   Object.keys(packs).forEach((k) => { packs[k] = [...new Set(packs[k])]; });
   fs.writeFileSync(path.join(__dirname, 'lines.json'), JSON.stringify(packs, null, 1) + '\n');
