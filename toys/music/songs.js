@@ -1,4 +1,4 @@
-// おんがくの曲（12曲）。録音ではなく楽譜で持ち、band.bin のがっきの音で app.js が演奏する。
+// おんがくの曲（1ページ12曲ずつ、画面に並ぶ順）。録音ではなく楽譜で持ち、band.bin のがっきの音で app.js が演奏する。
 // どれもメロディの著作権が切れている曲（作者と出どころは README の「おんがくの曲」）。歌詞は入れない。
 //
 // 楽譜の書きかた
@@ -91,7 +91,81 @@
           " E' E' E'2 E' E' E'2 E' G' C'1.5 D'.5 E'4 F' F' F'1.5 F'.5 F' E' E' E'.5 E'.5 G' G' F' D' C'4",
         ch: 'C | C | C | C | F | C | D | G | C | C | C | C | F | C | G | C' } },
       form: [['A', ['musicbox'], 0], ['B', ['glock', 'trumpet-12'], 0], ['B', ['glock+12', 'accordion'], 0]],
-      bass: ['bass', '1---5---'], chord: ['piano', '--x---x-'], drums: { kick: 'x---x---', bell: 'x-x-x-x-', snare: '--o---o-' } }
+      bass: ['bass', '1---5---'], chord: ['piano', '--x---x-'], drums: { kick: 'x---x---', bell: 'x-x-x-x-', snare: '--o---o-' } },
+
+    // ---------- 2ページ目 ----------
+    { id: 'chocho', name: 'ちょうちょう', color: '#8fb46a', bpm: 138, bar: 4,
+      parts: { A: { mel: 'G E E2 F D D2 C D E F G G G2 G E E E F D D D C E G G E E E2 D D D D D E F2 E E E E E F G2 G E E E F D D D C E G G E E C2',
+        ch: 'C | G | C | C | C | G | C | C | G | G | C | C | C | G | C | C' } },
+      form: [['A', ['recorder'], 0], ['A', ['musicbox', 'glock+12'], 2]],
+      bass: ['bass', '1---5---'], chord: ['pizz', '--x---x-'], drums: { triangle: 'x-------', tamb: '--o---oo', kick: 'x---o---' } },
+
+    { id: 'momo', name: 'ももたろう', color: '#e29a94', bpm: 112, bar: 2,
+      parts: { A: { mel: 'G.75 A.25 G.5 G.5 E1.5 _.5 G.5 G.5 E.5 C.5 D1.5 _.5 C.5 C.5 D.5 D.5 E.5 E.5 D1 E.5 E.5 A.5 A.5 G1.5 _.5' +
+        ' C.5 C.5 G1 E.5 E.5 A.5 A.5 G.5 G.5 E.5 D.5 C1.5 _.5',
+        ch: 'C | C | C | G | C | G | F | C | C | F | C G | C' } },
+      form: [['A', ['trumpet'], 2], ['A', ['recorder', 'marimba'], 2], ['A', ['trumpet', 'xylo+12'], 4]],
+      bass: ['tuba', '1-5-'], chord: ['piano', '-x-x'], drums: { taiko: 'o-o-', snare: '-x-xx-x-', wood: 'x-xxx-x-' } },
+
+    { id: 'oshogatsu', name: 'おしょうがつ', color: '#c65a50', bpm: 100, bar: 4,
+      parts: { A: { mel: "F.75 G.25 F.5 G.5 A.5 C'.5 A1 G.5 G.5 A.5 G.5 F2 F.5 F.5 D.5 D.5 C.5 C.5 C1 F.5 F.5 G.5 G.5 A2" +
+        " A.5 A.5 G.5 G.5 F.5 F.5 F1 G.5 G.5 A.5 A.5 C'2 F.75 G.25 F.5 G.5 A.5 C'.5 A.5 A.5 G.5 G.5 A.5 G.5 F2",
+        ch: 'F | C F | Bb F | F | F | C | F | C F' } },
+      form: [['A', ['recorder'], 0], ['A', ['marimba', 'glock+12'], 2]],
+      bass: ['bass', '1---5---'], chord: ['pizz', '--x---x-'], drums: { taiko: 'x---o---', wood: '--x---xx', bell: 'o---o---' } },
+
+    { id: 'mary', name: 'メリーさん', color: '#7fa7c9', bpm: 138, bar: 4,
+      parts: { A: { mel: 'E1.5 D.5 C D E E E2 D D D2 E G G2 E1.5 D.5 C D E E E2 D D E1.5 D.5 C3 _', ch: 'C | C | G | C | C | C | G | C' } },
+      form: [['A', ['marimba'], 5], ['A', ['recorder', 'pizz'], 5], ['A', ['accordion', 'glock+12'], 7]],
+      bass: ['bass', '1---5---'], chord: ['piano', '--x---x-'], drums: { kick: 'x---x---', castanet: '--x---xx', hat: 'o-o-o-o-' } },
+
+    { id: 'london', name: 'ロンドンばし', color: '#6d7fae', bpm: 144, bar: 4,
+      parts: { A: { mel: 'G1.5 A.5 G F E F G2 D E F2 E F G2 G1.5 A.5 G F E F G2 D2 G2 E C2 _', ch: 'C | C | G | C | C | C | G | C' } },
+      form: [['A', ['accordion'], 0], ['A', ['trumpet', 'xylo+12'], 0], ['A', ['recorder', 'glock+12'], 2], ['A', ['accordion', 'trumpet'], 2]],
+      bass: ['tuba', '1---5---'], chord: ['pizz', '--x---x-'], drums: { kick: 'x---x---', snare: '--x---xx', bell: 'o---o---' } },
+
+    { id: 'gucho', name: 'グーチョキパー', color: '#e0a04a', bpm: 132, bar: 4,
+      parts: { A: { mel: 'C D E C C D E C E F G2 E F G2 G.5 A.5 G.5 F.5 E C G.5 A.5 G.5 F.5 E C C G, C2 C G, C2', ch: 'C | C | C | C | C | C | C G C C | C G C C' } },
+      canon: { after: 2, inst: 'marimba+12' },
+      form: [['A', ['piano'], 5], ['A', ['recorder'], 5], ['A', ['accordion', 'xylo'], 7]],
+      bass: ['bass', '1---5---'], chord: ['banjo', '--x---x-'], drums: { kick: 'x---x---', clap: '--x---x-', wood: 'o-oxo-ox' } },
+
+    { id: 'kitsune', name: 'こぎつね', color: '#5f9a7d', bpm: 144, bar: 4,
+      parts: { A: { mel: "C D E F G2 G2 A F C' A G4 A F C' A G4 G F F F F E E E E D E D C E G2 G F F F F E E E E D E D C4",
+        ch: 'C | C | F | C | F | C | G | C | G | C | G | C | G | C' } },
+      form: [['A', ['marimba'], 2], ['A', ['fiddle', 'pizz+12'], 4]],
+      bass: ['bass', '1---5---'], chord: ['pizz', '--x---x-'], drums: { kick: 'x---x---', wood: '--x---xx', tamb: 'o---o---' } },
+
+    { id: 'avignon', name: 'アビニョンのはし', color: '#a07bb0', bpm: 138, bar: 4,
+      parts: { A: { mel: 'C C C2 D D D2 E F G C B, C D G, C C C2 D D D2 E F G C D B, C2', ch: 'C | G | C | G | C | G | C | G C' } },
+      form: [['A', ['accordion'], 5], ['A', ['fiddle', 'xylo+12'], 5], ['A', ['accordion', 'glock+12'], 7]],
+      bass: ['bass', '1---5---'], chord: ['piano', '--x---x-'], drums: { kick: 'x---x---', tamb: '--x---x-', castanet: 'o--oo-o-' } },
+
+    { id: 'gonbe', name: 'ごんべさん', color: '#5aa0a0', bpm: 176, bar: 4,
+      parts: { A: { mel: "G1.5 G.5 G1.5 F.5 E1.5 G.5 C'1.5 D'.5 E'1.5 E'.5 E'1.5 D'.5 C'3 _ A1.5 A.5 A1.5 B.5 C'1.5 B.5 C'1.5 A.5 G1.5 A.5 G1.5 E.5 G3 _" +
+        " G1.5 G.5 G1.5 F.5 E1.5 G.5 C'1.5 D'.5 E'1.5 E'.5 E'1.5 D'.5 C'3 _ C'1.5 C'.5 D'1.5 D'.5 C'1.5 C'.5 B1.5 B.5 C'4 _4",
+        ch: 'C | C | C | C | F | F | C | C | C | C | C | C | F G | C G | C | C' } },
+      form: [['A', ['trumpet'], 0], ['A', ['recorder', 'banjo'], 0]],
+      bass: ['tuba', '1---5---'], chord: ['banjo', '--x---x-'], drums: { kick: 'x---x---', snare: '--x---xo', clap: '--x---x-' } },
+
+    { id: 'susanna', name: 'おおスザンナ', color: '#c98448', bpm: 184, bar: 4, pick: 1,
+      parts: { A: { mel: 'C.5 D.5 E G G1.5 A.5 G E C1.5 D.5 E E D C D3 C.5 D.5 E G G1.5 A.5 G E C1.5 D.5 E E D D C4' +
+        ' F2 F2 A A2 A G G E C D3 C.5 D.5 E G G1.5 A.5 G E C1.5 D.5 E E D D C3', ch: 'C | C | C | G | C | C | C G | C | F | F | C | G | C | C | C G | C' } },
+      form: [['A', ['banjo'], 2], ['A', ['fiddle', 'harmonica'], 4]],
+      bass: ['bass', '1---5---'], chord: ['banjo', '--x---x-'], drums: { kick: 'x---x---', snare: '--o---o-', wood: 'x-xxx-xx' } },
+
+    { id: 'saints', name: 'せいじゃのこうしん', color: '#b5586a', bpm: 192, bar: 4,
+      parts: { A: { mel: '_ C E F G4 _ C E F G4 _ C E F G2 E2 C2 E2 D4 _ E E D C3 C E2 G G F4 _2 E F G2 E2 C2 D2 C4',
+        ch: 'C | C | C | C | C | C | C | G | C | C | C | F | C | C | C G | C' } },
+      form: [['A', ['trumpet'], 5], ['A', ['trumpet', 'piano'], 7]],
+      bass: ['tuba', '1---5---'], chord: ['banjo', '--x---x-'], drums: { kick: 'x---x---', snare: '--x---x-', hat: 'o-xoo-xo' } },
+
+    { id: 'yorokobi', name: 'よろこびのうた', color: '#6d9bd0', bpm: 144, bar: 4,
+      parts: { A: { mel: 'E E F G G F E D C C D E E1.5 D.5 D2 E E F G G F E D C C D E D1.5 C.5 C2' +
+        ' D D E C D E.5 F.5 E C D E.5 F.5 E D C D G,2 E E F G G F E D C C D E D1.5 C.5 C2',
+        ch: 'C | C G | C | C G | C | C G | C | G C | G C | G C | G C | C G | C | C G | C | G C' } },
+      form: [['A', ['recorder'], 2], ['A', ['trumpet', 'glock+12'], 4]],
+      bass: ['bass', '1---5---'], chord: ['piano', '--x---x-'], drums: { kick: 'x---x---', snare: '--o---o-', triangle: 'x-------' } }
   ];
 
   // ---------- 楽譜を「何秒に・どの音を」の並びにする ----------

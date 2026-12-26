@@ -50,6 +50,10 @@
   .playing #stop { display: block; }
 
   .grid { display: grid; grid-template-columns: repeat(4, var(--ic)); gap: calc(var(--gap) * .55) var(--gap); flex: none; }
+  /* 曲のページ：2まいを重ねておき、スワイプで左右に動かす */
+  #songs { position: relative; flex: none; width: 100vw; margin: 0 -10px; display: grid; justify-items: center; overflow-x: clip; }
+  .page { grid-area: 1 / 1; padding: 6px; margin: -6px 0; visibility: hidden; }
+  .page.on { visibility: visible; }
   .app { appearance: none; border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; width: var(--ic); display: flex; flex-direction: column; align-items: center; touch-action: none; }
   .app .sq { position: relative; width: var(--ic); height: var(--ic); border-radius: 26%; display: block; }
   .app .sq.block { box-shadow: inset 0 2px 0 rgba(255,255,255,.28), inset 0 -2px 0 rgba(0,0,0,.08), 0 4px 0 color-mix(in srgb, var(--paint) 70%, #3a2a1c), 0 7px 9px rgba(74,58,44,.16); }
@@ -57,7 +61,7 @@
   .app .nm { margin-top: 7px; font-size: clamp(8.5px, calc(var(--ic) * .135), 12px); line-height: 1.15; font-weight: 800; white-space: nowrap; letter-spacing: -.05em; }
   .app.now { z-index: 2; }
   .app.now .sq { outline: 4px solid var(--cream); outline-offset: 1px; }
-  #dots { display: flex; gap: 7px; flex: none; } #dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--walnut); opacity: .3; } #dots i:first-child { opacity: .75; }
+  #dots { display: flex; gap: 9px; flex: none; } #dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--walnut); opacity: .28; transition: opacity .2s; } #dots i.on { opacity: .85; }
   /* いちばん下のドック：がっき */
   #dock { padding: calc(var(--gap) * .75) var(--gap); border-radius: 30px; background: rgba(255,255,255,.5); box-shadow: inset 0 0 0 2px rgba(255,255,255,.5), 0 4px 12px rgba(74,58,44,.12); gap: calc(var(--gap) * .75) var(--gap); }
   #dock .app .sq { background: var(--cream); box-shadow: inset 0 -3px 0 rgba(74,58,44,.07), 0 3px 0 var(--birch-dark); }
@@ -71,8 +75,8 @@
   @media (orientation: landscape) and (max-height: 600px) {
     #phone { --ic: min(9.8vw, 21vh, 96px); display: grid; grid-template-columns: auto auto; grid-template-rows: auto 1fr; justify-content: center; align-content: center; justify-items: center; align-items: center;
       gap: 8px 26px; padding: 8px calc(env(safe-area-inset-right) + 10px) 8px calc(env(safe-area-inset-left) + 60px); }
-    #bar, #dots { display: none; }
-    #songs { grid-column: 1; grid-row: 1 / 3; } #band { grid-column: 2; grid-row: 1; height: calc(var(--ic) * 1.35); } #dock { grid-column: 2; grid-row: 2; }
+    #bar { display: none; } #dots { position: absolute; bottom: 5px; left: 50%; }
+    #songs { grid-column: 1; grid-row: 1 / 3; width: calc(var(--ic) * 4 + var(--gap) * 3 + 20px); } #band { grid-column: 2; grid-row: 1; height: calc(var(--ic) * 1.35); } #dock { grid-column: 2; grid-row: 2; }
     #fx .note { font-size: 36px; }
   }
 </style>
@@ -82,8 +86,8 @@
 <div id="phone">
   <div id="bar"><span id="clock"></span><svg viewBox="0 0 26 14" aria-hidden="true"><rect x="1" y="1" width="21" height="12" rx="3.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="4" width="13" height="6" rx="1.5" fill="currentColor"/><rect x="23" y="4.5" width="3" height="5" rx="1.5" fill="currentColor"/></svg></div>
   <div id="band"><span id="zzz">z z</span><i id="prog"></i><button id="stop" type="button" aria-label="ながおしで とめる"></button></div>
-  <div id="songs" class="grid"></div>
-  <div id="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div id="songs"></div>
+  <div id="dots" aria-hidden="true"></div>
   <div id="dock" class="grid"></div>
 </div>
 <div id="fx" aria-hidden="true"></div>
