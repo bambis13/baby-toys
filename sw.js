@@ -2,7 +2,7 @@
 // 画面は端末に保存した分をすぐ出す（cache-first）。ネットの速さに左右されない。
 // 新しい版は裏で別のキャッシュに全部そろえておき、トップ画面を開いたときにまとめて切り替える（新旧のファイルは混ざらない）。
 // ファイルを変えたら必ず VERSION を上げる（上げないと、インストール済みのアプリに自動では届かない）。追加したら FILES にも足す。
-const VERSION = 'v25';
+const VERSION = 'v26';
 const CACHE = 'babytoys-' + VERSION;
 const FILES = [
   './',
@@ -80,6 +80,12 @@ const FILES = [
   'toys/snowdome/index.html',
   'toys/snowdome/app.js',
   'toys/snowdome/worlds.js',
+  'toys/music/',
+  'toys/music/index.html',
+  'toys/music/icons.js',
+  'toys/music/songs.js',
+  'toys/music/app.js',
+  'toys/music/band.bin',
   'shared/vendor/three.min.js',
   'icons/hako-192.png',
   'icons/hako-512.png',
