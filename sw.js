@@ -78,6 +78,7 @@ const FILES = [
   'toys/ehon/books/mukashi.js',
   'toys/ehon/books/hajimete.js',
   'toys/ehon/books/manabu.js',
+  'toys/ehon/books/yomikikase.js',
   'toys/animals/',
   'toys/animals/index.html',
   'toys/snowdome/',

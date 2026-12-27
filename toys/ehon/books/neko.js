@@ -130,5 +130,5 @@ const PAGES = [
 const BG = ['#f7eedb', '#dde9f0', '#f6ead7', '#e2ecdf', '#f4dde1', '#eaefde', '#e5e7e6', '#dcecf1', '#393550'];
 PAGES.forEach((p, i) => { p.bg = BG[i]; });
 PAGES[PAGES.length - 1].dark = true;
-EHON.add({ id: 'neko', shelf: 'hajimete', title: 'ねこの おさんぽ', cover: '🐱', color: 'var(--paint-orange)', pages: PAGES });
+EHON.add({ id: 'neko', shelf: 'hajimete', sky: 'page', title: 'ねこの おさんぽ', cover: '🐱', color: 'var(--paint-orange)', pages: PAGES });
 })();

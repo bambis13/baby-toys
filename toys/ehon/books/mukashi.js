@@ -9,7 +9,7 @@ const Y = (s, g = 310) => g - 88 * s; // 地面 g に足がつく y
 // ===================== おおきな かぶ（クレヨン） =====================
 {
   const G = '#cfe0b0', soil = '#b98c5e';
-  const field = (y = 300) => `<path d="M-20 ${y} Q200 ${y - 16} 420 ${y} V420 H-20Z" fill="${soil}"/><path d="M-20 ${y + 10} Q200 ${y - 6} 420 ${y + 10}" stroke="#8f6a45" stroke-width="5" fill="none" opacity=".5"/>`;
+  const field = (y = 300) => K.furrows(y, soil);
   const bigKabu = (y = 250, s = 1.25, face = false) => `<g class="kb">${at(K.kabu({ face }), 90, y, s)}</g>`;
   const pullers = (n) => {
     const list = [
@@ -24,10 +24,11 @@ const Y = (s, g = 310) => g - 88 * s; // 地面 g に足がつく y
   };
   const pullPage = (text, n, say) => ({ text, svg: `${bigKabu(232)}${field()}${pullers(n)}`,
     tap: s => { anim(q(s, '.line'), 'tug', 500); anim(q(s, '.kb .ch'), 'wiggle', 800); }, sfx: 'boing', say: say || 'うんとこしょ どっこいしょ' });
+  const back = `${K.clouds(2, 1)}${K.far(262, '#b9cf98')}${K.farTrees(262, '#9cbc82', 4, 3)}${K.farHouse(330, 238, .55)}${K.fence(300, '#d2b183')}`;
   EHON.add({
-    id: 'kabu', shelf: 'mukashi', title: 'おおきな かぶ', style: 'crayon', paper: 'paper', color: 'var(--paint-green)', bg: '#f6efda', coverBg: '#f3ead0',
+    id: 'kabu', shelf: 'mukashi', sky: 'warm', title: 'おおきな かぶ', style: 'crayon', paper: 'paper', color: 'var(--paint-green)', bg: '#f6efda', coverBg: '#f3ead0',
     cover: `${at(K.sun(), 330, 70, .55)}${at(K.kabu({ face: true }), 200, 200, 1.35)}${field(310)}${at(K.animal('mouse', { arms: 'up' }), 330, Y(.4, 315), .4)}`,
-    pages: [
+    pages: K.backdrop([
       { text: 'おじいさん\nかぶの たねを まいたよ', svg: `${at(K.sun(), 330, 70, .55)}${field(290)}${at(K.person('grandpa', { arms: ['down', 'out'] }), 150, Y(.9, 290), .9)}<g class="sprout">${at(`<path d="M0 0 V-24" stroke="#6f9a52" stroke-width="6"/><path class="o" d="M0 -22 Q-26 -40 -30 -20 Q-14 -12 0 -22Z M0 -22 Q26 -42 32 -22 Q14 -12 0 -22Z" fill="#8bbd6a"/>`, 290, 296, 1.2, { cls: 'sp' })}</g>`,
         tap: s => anim(q(s, '.sp'), 'grow'), sfx: 'pop', say: 'ぱらぱら' },
       { text: 'おおきく なあれ\nあまく なあれ', svg: `${at(K.sun(), 320, 80, .7, { cls: 'sn' })}${field(290)}${at(K.kabu({ face: true, eyes: 'closed' }), 200, 330, 1, { cls: 'kk' })}${field(300).replace(soil, soil)}`,
@@ -45,11 +46,11 @@ const Y = (s, g = 310) => g - 88 * s; // 地面 g に足がつく y
           else seq(qa(s, '.line .ch'), 'jump', 80, 700);
         },
         sfx: n => n === 3 ? 'fanfare' : 'boing', say: n => n < 3 ? 'うんとこしょ どっこいしょ' : n === 3 ? 'すっぽーん！ ぬけた！' : 'やったね' },
-      { text: 'みんなで\nいただきます', svg: `${at(K.kabu({ face: true }), 200, 180, 1.1, { cls: 'kk' })}${field(300)}
+      { text: 'みんなで\nいただきます', sky: 'dusk', svg: `${at(K.kabu({ face: true }), 200, 180, 1.1, { cls: 'kk' })}${field(300)}
         ${at(K.person('grandpa', { arms: 'up' }), 60, Y(.5, 330), .5)}${at(K.person('grandma', { arms: 'up' }), 120, Y(.48, 340), .48)}${at(K.person('girl', { arms: 'up' }), 180, Y(.42, 350), .42)}
         ${at(K.animal('dog', { arms: 'up' }), 240, Y(.36, 350), .36)}${at(K.animal('cat', { arms: 'up' }), 295, Y(.32, 345), .32)}${at(K.animal('mouse', { arms: 'up' }), 345, Y(.26, 340), .26)}`,
         tap: s => { anim(q(s, '.kk'), 'bounce', 900); seq(qa(s, '.ch:not(.kk)'), 'jump', 80, 700); }, sfx: 'chime', say: 'おいしいね' },
-    ],
+    ], back),
   });
   function sparkleHidden() { return `<g class="spk-wrap" hidden><g transform="translate(90 120)">${K.sparkle(7, 90)}</g></g>`; }
 }
@@ -68,10 +69,11 @@ const Y = (s, g = 310) => g - 88 * s; // 地面 g に足がつく y
   const blowPage = (text, h, fly) => ({ text, svg: `${gr}${at(h, 280, 230, 1.05, { cls: 'hs' })}${wolf(90, Y(.75, 320), .75, { mouth: 'puff', arms: 'down' })}${blowPuff}`,
     tap: s => { anim(q(s, '.puff'), 'pop'); if (fly) { stay(q(s, '.hs'), 'flyaway'); setTimeout(() => setText(s, 'ひゅーん！\nとんでいった'), 600); } else { anim(q(s, '.hs'), 'shake', 500); anim(q(s, '.wf'), 'wiggle', 800); } },
     sfx: 'swish', say: fly ? 'ふーっ！' : 'ふーっ！ ふーっ！' });
+  const back = `${K.clouds(3, 2)}${K.farTrees(300, '#9cbf86', 6, 5)}${K.birds(60, 60)}`;
   EHON.add({
-    id: 'kobuta', shelf: 'mukashi', title: '3びきの こぶた', style: 'collage', paper: 'paper', color: 'var(--paint-pink)', bg: '#f1e6d2', coverBg: '#e9dcc4',
+    id: 'kobuta', shelf: 'mukashi', sky: 'day', title: '3びきの こぶた', style: 'collage', paper: 'paper', color: 'var(--paint-pink)', bg: '#f1e6d2', coverBg: '#e9dcc4',
     cover: `${gr}${at(brick, 200, 190, 1)}${pig(90, Y(.55, 320), .55, { arms: 'up' })}${pig(200, Y(.5, 330), .5, { arms: 'up' })}${pig(310, Y(.55, 320), .55, { arms: 'up' })}`,
-    pages: [
+    pages: K.backdrop([
       { text: 'こぶたの\nさんきょうだい', svg: `${gr}${pig(90, Y(.7), .7, { arms: 'wave' })}${pig(205, Y(.62), .62, { arms: 'up' })}${pig(315, Y(.55), .55, { arms: 'wave' })}`,
         tap: s => seq(qa(s, '.pg'), 'jump', 160, 700), sfx: 'boing', say: 'ぶーぶー' },
       housePage('わらの おうち\nできた', straw, .55, 'わらの おうち'),
@@ -84,7 +86,7 @@ const Y = (s, g = 310) => g - 88 * s; // 地面 g に足がつく y
         tap: s => { anim(q(s, '.wf'), 'run', 1400); anim(q(s, '.pg'), 'jump', 700); }, sfx: 'zoom', say: 'すたこら さっさ' },
       { text: 'みんな なかよし\nれんがの おうち', svg: `${gr}${at(brick, 200, 170, .9)}${pig(90, Y(.55, 330), .55, { arms: 'up', eyes: 'happy' })}${pig(200, Y(.5, 340), .5, { arms: 'up', eyes: 'happy' })}${pig(310, Y(.55, 330), .55, { arms: 'up', eyes: 'happy' })}`,
         tap: s => seq(qa(s, '.pg'), 'dance', 120, 1200), sfx: 'fanfare', say: 'ばんざーい' },
-    ],
+    ], back),
   });
 }
 
@@ -98,10 +100,12 @@ const Y = (s, g = 310) => g - 88 * s; // 地面 g に足がつく y
   const dango = `<g transform="translate(46 -6)"><circle class="o" r="9" fill="#efe6c8"/></g>`;
   const oni = (o = {}) => K.person('oni', o);
   const sea = K.water('#8fb2c2', 300);
+  const kasumi = (y) => `<rect x="-20" y="${y}" width="300" height="14" rx="7" fill="#fbf6e8" opacity=".75"/><rect x="150" y="${y + 26}" width="300" height="12" rx="6" fill="#fbf6e8" opacity=".6"/>`;
+  const back = p => K.isRoom(p) ? `<g transform="translate(320 150) scale(.9)">${K.picture()}</g><g transform="translate(80 170)"><rect x="-36" y="-56" width="72" height="110" rx="3" fill="#f1e6cc" stroke="#a88a64" stroke-width="3"/><path d="M0 -56 V54 M-36 0 H36" stroke="#a88a64" stroke-width="2"/></g>` : `${K.mtns(235, '#8ea3a8')}${kasumi(70)}`;
   EHON.add({
-    id: 'momotaro', shelf: 'mukashi', title: 'ももたろう', style: 'washi', paper: 'fibers', color: 'var(--paint-red)', bg: '#efe3c8', coverBg: '#ead9b8',
+    id: 'momotaro', shelf: 'mukashi', sky: 'washi', title: 'ももたろう', style: 'washi', paper: 'fibers', color: 'var(--paint-red)', bg: '#efe3c8', coverBg: '#ead9b8',
     cover: `${K.hills('#c9cfa2', '#b5c08e', 280)}${at(momo({ arms: ['down', 'up'] }), 200, Y(1, 330), 1)}${at(K.peach(), 80, 300, .55)}${at(K.animal('dog'), 320, Y(.45, 345), .45)}`,
-    pages: [
+    pages: K.backdrop([
       { text: 'おばあさんが\nかわで せんたく', svg: `${bank}${river}${at(K.person('grandma', { arms: 'clap' }), 130, Y(.8, 280), .8, { cls: 'gm' })}<g transform="translate(250 290)"><ellipse class="o" rx="46" ry="16" fill="#a87a55"/></g>`,
         tap: s => anim(q(s, '.gm'), 'nod', 900), sfx: 'swish', say: 'じゃぶじゃぶ' },
       { text: 'どんぶらこ\nどんぶらこ', svg: `${bank}${river}<g class="bob">${at(K.peach(), 220, 300, 1.2, { cls: 'pc' })}</g>${at(K.person('grandma', { eyes: 'wide', mouth: 'o', arms: 'up' }), 70, Y(.55, 262), .55)}`,
@@ -126,7 +130,7 @@ const Y = (s, g = 310) => g - 88 * s; // 地面 g に足がつく y
       { text: 'みんな なかよし\nただいま！', svg: `${K.floor('#d9c49a', 300)}${at(K.box({ c: '#c9a35a' }), 200, 120, .6)}<g transform="translate(200 90)">${K.sparkle(6, 70)}</g>
         ${at(K.person('grandpa', { arms: 'up', eyes: 'happy' }), 50, Y(.5), .5)}${at(K.person('grandma', { arms: 'up', eyes: 'happy' }), 110, Y(.5), .5)}${at(momo({ arms: 'up', eyes: 'happy' }), 190, Y(.6), .6)}${at(K.animal('dog', { arms: 'up' }), 265, Y(.38), .38)}${at(K.animal('monkey', { arms: 'up' }), 315, Y(.36), .36)}${at(oni({ arms: 'up', eyes: 'happy' }), 365, Y(.42), .42)}`,
         tap: s => seq(qa(s, '.ch'), 'jump', 70, 700), sfx: 'fanfare', say: 'ばんざーい' },
-    ],
+    ], back),
   });
 }
 
@@ -137,10 +141,11 @@ const Y = (s, g = 310) => g - 88 * s; // 地面 g に足がつく y
   const mice = (y, s = .4, n = 3) => `<g class="mice">${Array.from({ length: n }, (_, i) => at(K.animal('mouse', { arms: 'up', eyes: 'happy', mouth: 'open' }), 120 + i * 80, Y(s, y), s)).join('')}</g>`;
   const grandpa = (o, x, y, s, cls = 'gp') => at(K.person('grandpa', Object.assign({ c: '#8a9a6a' }, o)), x, y, s, { cls });
   const under = '#5e4a3c';
+  const back = p => p.dark ? '' : `${K.mtns(200, '#93a78f')}${K.farTrees(196, '#8aa86e', 5, 7)}${K.birds(250, 50)}`;
   EHON.add({
-    id: 'omusubi', shelf: 'mukashi', title: 'おむすび ころりん', style: 'washi', paper: 'fibers', color: 'var(--paint-teal)', bg: '#ece6cc', coverBg: '#e6dcbc',
+    id: 'omusubi', shelf: 'mukashi', sky: 'washi', title: 'おむすび ころりん', style: 'washi', paper: 'fibers', color: 'var(--paint-teal)', bg: '#ece6cc', coverBg: '#e6dcbc',
     cover: `${slope}${at(K.tree({ c: '#8aa86e' }), 70, 190, .9)}${at(K.onigiri({ face: true }), 230, 260, .9)}${holeAt(330, 345, 1.1)}${at(K.animal('mouse', { arms: 'up' }), 330, 300, .35)}`,
-    pages: [
+    pages: K.backdrop([
       { text: 'おじいさん\nやまで おしごと', svg: `${slope}${at(K.tree({ c: '#8aa86e' }), 300, 220, 1)}${grandpa({ arms: ['down', 'up'] }, 130, Y(.8, 210) + 20, .8)}`,
         tap: s => anim(q(s, '.gp'), 'nod', 900), sfx: 'tap', say: 'とんとん' },
       { text: 'おなか すいた\nおむすび たべよう', svg: `${slope}${at(K.tree({ c: '#8aa86e' }), 320, 220, .9)}${grandpa({ arms: ['down', 'clap'], eyes: 'happy' }, 150, Y(.85, 210) + 20, .85)}${at(K.onigiri(), 205, 175, .4, { cls: 'om' })}`,
@@ -158,7 +163,7 @@ const Y = (s, g = 310) => g - 88 * s; // 地面 g に足がつく y
       { text: 'おみやげ\nありがとう', svg: `${slope}${grandpa({ arms: 'up', eyes: 'happy' }, 110, Y(.7, 230) + 10, .7)}<g transform="translate(270 250)"><g class="spk-wrap" hidden>${K.sparkle(6, 80)}</g></g>${at(K.box({ c: '#9a6a4a' }), 270, 270, .6)}${at(K.lid({ c: '#7a5a3a' }), 270, 236, .6, { cls: 'ld' })}`,
         tap: (s, n) => { if (n === 1) { stay(q(s, '.ld'), 'lift'); q(s, '.spk-wrap').removeAttribute('hidden'); setText(s, 'わあ！\nきらきら'); } else anim(q(s, '.gp'), 'jump', 700); },
         sfx: n => n === 1 ? 'sparkle' : 'chime', say: n => n === 1 ? 'わあ！ きらきら' : 'ありがとう' },
-    ],
+    ], back),
   });
 }
 
@@ -168,10 +173,11 @@ const Y = (s, g = 310) => g - 88 * s; // 地面 g に足がつく y
   const flag = (c = '#d77975') => `<path d="M0 0 V-90" stroke="#8a6a4b" stroke-width="5"/><path class="o" d="M0 -90 L50 -74 L0 -58Z" fill="${c}"/>`;
   const rab = (o = {}, x, y, s, cls = 'rb') => at(K.animal('rabbit', Object.assign({ c: '#dcc6aa', c2: '#efb3b0' }, o)), x, y, s, { cls });
   const tur = (o = {}, x, y, s, cls = 'tt') => at(K.turtle(o), x, y, s, { cls });
+  const back = `${K.clouds(3, 4)}${K.farTrees(232, '#a6c896', 7, 2)}${K.birds(200, 60)}`;
   EHON.add({
-    id: 'usagikame', shelf: 'mukashi', title: 'うさぎと かめ', style: 'watercolor', paper: 'paper', color: 'var(--paint-blue)', bg: '#f4f1e8', coverBg: '#eef0e6',
+    id: 'usagikame', shelf: 'mukashi', sky: 'day', title: 'うさぎと かめ', style: 'watercolor', paper: 'paper', color: 'var(--paint-blue)', bg: '#f4f1e8', coverBg: '#eef0e6',
     cover: `${gr}${rab({ arms: 'wave' }, 130, Y(.7, 320), .7)}${tur({}, 290, 290, .9)}${at(K.sun(), 330, 70, .5)}`,
-    pages: [
+    pages: K.backdrop([
       { text: 'うさぎさんと\nかめさん', svg: `${gr}${rab({ arms: 'wave' }, 120, Y(.75, 320), .75)}${tur({}, 290, 290, 1)}`,
         tap: s => { anim(q(s, '.rb'), 'jump', 700); setTimeout(() => anim(q(s, '.tt'), 'squish', 500), 300); }, sfx: 'boing', say: 'こんにちは' },
       { text: 'かけっこ しよう\nよーい どん！', svg: `${gr}<path d="M60 270 V360" stroke="#fbf8f0" stroke-width="8" stroke-dasharray="14 10"/>${rab({ arms: ['out', 'up'] }, 120, Y(.6, 330), .6)}${tur({}, 205, 340, .6)}${at(flag(), 330, 300, 1)}`,
@@ -188,7 +194,7 @@ const Y = (s, g = 310) => g - 88 * s; // 地面 g に足がつく y
         tap: s => anim(q(s, '.tt'), 'bounce', 900), sfx: 'fanfare', say: 'やったー！' },
       { text: 'また いっしょに\nかけっこ しようね', svg: `${gr}${rab({ arms: 'up', eyes: 'happy' }, 130, Y(.7, 320), .7)}${tur({ eyes: 'happy' }, 290, 300, .9)}`,
         tap: s => { anim(q(s, '.rb'), 'jump', 700); anim(q(s, '.tt'), 'bounce', 900); }, sfx: 'chime', say: 'またね' },
-    ],
+    ], back),
   });
 }
 })();
