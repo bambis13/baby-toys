@@ -82,29 +82,30 @@ const steam = (x, y) => `<g stroke="#fffaf0" stroke-width="5" fill="none" stroke
   });
 }
 
-// ===================== 3びきの こぶた =====================
+// ===================== 3びきの こぶた（線なしの 色の面） =====================
 {
-  const door = (c, w = 17, h = 44) => `<path class="o" d="M${-w} 72 V${72 - h + w} a${w} ${w} 0 0 1 ${w * 2} 0 V72Z" fill="${c}"/><circle cx="${w - 7}" cy="${72 - h * .4}" r="3" fill="#eac25a"/>`;
-  const straw = `<path class="o" d="M-78 72 C-88 6 -42 -58 0 -70 C42 -58 88 6 78 72Z" fill="#edc866"/><g stroke="#c79f44" stroke-width="3.5" stroke-linecap="round" fill="none">${[-56, -36, -16, 16, 36, 56].map(x => `<path d="M${x} 66 Q${x * .82} 4 ${x * .26} -54"/>`).join('')}<path d="M-72 26 Q0 44 72 26" stroke-width="6" stroke="#b98a3a"/></g><path class="o" d="M-10 -66 L-16 -92 L-4 -80 L0 -98 L4 -80 L16 -92 L10 -66Z" fill="#e2b950"/>${door('#8f6a4c')}`;
-  const wood = `<rect class="o" x="-66" y="-8" width="132" height="80" fill="#c8925e"/><g stroke="#a26f43" stroke-width="3" opacity=".8">${[10, 28, 46].map(y => `<path d="M-66 ${y} H66"/>`).join('')}</g><path class="o" d="M-86 -2 L0 -80 L86 -2Z" fill="#8f5f3f"/><path d="M-50 -22 L0 -68 L50 -22" stroke="#a9774f" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${door('#7a5238')}<rect class="o" x="30" y="10" width="24" height="24" rx="2" fill="#f6e3a4"/><path d="M42 10 v24 M30 22 h24" stroke="#a26f43" stroke-width="3"/>`;
-  const brick = `<rect class="o" x="34" y="-78" width="24" height="44" fill="#b9614c"/><rect class="o" x="30" y="-84" width="32" height="10" rx="3" fill="#8f5f3f"/><rect class="o" x="-70" y="-10" width="140" height="82" fill="#cf6e55"/><g stroke="#f3dccb" stroke-width="2.5" opacity=".85">${[8, 24, 40, 56].map((y, i) => `<path d="M-70 ${y} H70"/>${[-52, -18, 16, 50].map(x => `<path d="M${x + (i % 2 ? 17 : 0)} ${y - 16} V${y}"/>`).join('')}`).join('')}</g><path class="o" d="M-90 -6 L0 -84 L90 -6Z" fill="#6f5d6b"/><g stroke="#8a7786" stroke-width="3" stroke-linecap="round">${[[-40, -32], [0, -52], [38, -32], [-16, -22], [20, -24]].map(([x, y]) => `<path d="M${x - 8} ${y} h16"/>`).join('')}</g>${door('#5f4a44')}<rect class="o" x="-56" y="8" width="26" height="26" rx="2" fill="#f6e3a4"/><path d="M-43 8 v26 M-56 21 h26" stroke="#8f5f3f" stroke-width="3"/><rect class="o" x="30" y="8" width="26" height="26" rx="2" fill="#f6e3a4"/><path d="M43 8 v26 M30 21 h26" stroke="#8f5f3f" stroke-width="3"/>`;
-  const scarf = c => `<path class="o" d="M-24 -8 Q0 6 24 -8 L22 4 Q0 18 -22 4Z" fill="${c}"/><path class="o" d="M10 6 l12 16 l-14 -2Z" fill="${c}"/>`;
-  const COL = ['#5f9460', '#4f86c0', '#e8b54a'];
-  const pig = (i, x, y, s, o = {}) => at(K.animal('pig', Object.assign({ extra: scarf(COL[i]) }, o)), x, y, s, { cls: o.cls || 'pg' });
-  const wolf = (x, y, s, o = {}) => at(K.animal('wolf', o), x, y, s, { cls: 'wf', flip: o.flip });
-  const gr = K.ground('#a9c78e', 312);
-  const blowPuff = `<g class="puff" opacity=".9"><path d="M150 214 q22 -10 44 0 M144 234 q30 -8 58 6 M150 254 q22 8 44 0" stroke="#fffaf0" stroke-width="7" fill="none" stroke-linecap="round"/></g>`;
+  const T = K.F, { piece, ell, rect } = T;
+  const WHITE = '#fbf6ea', NAVY = '#2b2f5a';
+  const door = (c, w = 17, h = 46) => `${piece([[-w, 72], [-w, 72 - h + 10], [-w + 6, 72 - h], [w - 6, 72 - h], [w, 72 - h + 10], [w, 72]], c)}${ell(w - 7, 72 - h * .45, 3, 3, '#f2c53a')}`;
+  const windowAt = (x, y) => `${rect(x, y, 26, 26, '#f6e08a', { sharp: true })}${T.line(`M${x + 13} ${y} v26 M${x} ${y + 13} h26`, NAVY, 3)}`;
+  const straw = `${piece([[-78, 72], [-84, 20], [-62, -30], [-30, -60], [0, -70], [30, -60], [62, -30], [84, 20], [78, 72]], '#f2c53a')}${T.line([-56, -36, -16, 16, 36, 56].map(x => `M${x} 66 Q${x * .82} 4 ${x * .26} -54`).join(' '), '#c9962a', 3.5)}${T.line('M-74 26 Q0 44 74 26', '#a9772a', 6)}${piece([[-10, -64], [-18, -92], [-4, -80], [0, -98], [4, -80], [18, -92], [10, -64]], '#d9a630', { sharp: true })}${door('#7a5236')}`;
+  const wood = `${rect(-66, -8, 132, 80, '#c98b4e', { sharp: true })}${T.line([10, 28, 46].map(y => `M-66 ${y} H66`).join(' '), '#9a6534', 3)}${piece([[-88, -2], [0, -82], [88, -2]], '#7a4a2c')}${door('#5a3a26')}${windowAt(30, 10)}`;
+  const brick = `${rect(34, -80, 24, 46, '#b9412f', { sharp: true })}${rect(-70, -10, 140, 82, '#d9523c', { sharp: true })}${T.line([8, 24, 40, 56].map((y, i) => `M-70 ${y} H70 ` + [-52, -18, 16, 50].map(x => `M${x + (i % 2 ? 17 : 0)} ${y - 16} V${y}`).join(' ')).join(' '), '#f6d9c6', 2.5)}${piece([[-92, -6], [0, -86], [92, -6]], NAVY)}${door('#5a3a26')}${windowAt(-56, 8)}${windowAt(30, 8)}`;
+  const COL = ['#3f9a5a', '#3f7fd0', '#f08a2e'];
+  const pig = (i, x, y, s, o = {}) => at(T.animal('pig', Object.assign({ c: COL[i] }, o)), x, y, s, { cls: o.cls || 'pg' });
+  const wolf = (x, y, s, o = {}) => at(T.animal('wolf', Object.assign({ c: '#4f5578' }, o)), x, y, s, { cls: 'wf', flip: o.flip });
+  const gr = K.ground('#7fbf5a', 312);
+  const blowPuff = `<g class="puff" opacity=".95"><path d="M150 214 q22 -10 44 0 M144 234 q30 -8 58 6 M150 254 q22 8 44 0" stroke="#fffaf0" stroke-width="7" fill="none" stroke-linecap="round"/></g>`;
   const housePage = (text, i, h, say) => ({ text, svg: `${gr}${at(h, 150, 226, 1.3, { cls: 'hs' })}${pig(i, 322, Y(.72, 334), .72, { arms: ['wave', 'down'], look: -1, mouth: 'open' })}`,
     tap: s => { anim(q(s, '.pg'), 'jump', 700); anim(q(s, '.hs'), 'squish', 500); }, sfx: 'pop', say });
   const blowPage = (text, h, fly) => ({ text, svg: `${gr}${at(h, 290, 232, 1.12, { cls: 'hs' })}${wolf(86, Y(.9, 334), .9, { mouth: 'puff', arms: ['down', 'out'], look: 1 })}${blowPuff}`,
     tap: s => { anim(q(s, '.puff'), 'pop'); if (fly) { stay(q(s, '.hs'), 'flyaway'); setTimeout(() => setText(s, 'ひゅーん！\nとんでいった'), 600); } else { anim(q(s, '.hs'), 'shake', 500); anim(q(s, '.wf'), 'wiggle', 800); } },
     sfx: 'swish', say: fly ? 'ふーっ！' : 'ふーっ！ ふーっ！' });
-  const back = `${K.clouds(3, 2)}${K.birds(60, 60)}`;
-  const sweat = `<g fill="#9fd0e6">${[[300, 222], [286, 240], [306, 246]].map(([x, y]) => `<path d="M${x} ${y} q-5 8 0 11 q5 -3 0 -11Z"/>`).join('')}</g>`;
+  const sweat = `<g fill="#4f9fd0">${[[300, 222], [286, 240], [306, 246]].map(([x, y]) => `<path d="M${x} ${y} q-5 8 0 11 q5 -3 0 -11Z"/>`).join('')}</g>`;
   EHON.add({
-    id: 'kobuta', shelf: 'mukashi', sky: 'day', title: '3びきの こぶた', style: 'naive', paper: 'paper', color: 'var(--paint-pink)', bg: '#f1e6d2', coverBg: '#e9dcc4',
-    cover: `${K.clouds(2, 2)}${gr}${at(brick, 200, 180, 1.2)}${pig(0, 84, Y(.66, 336), .66, { arms: 'up', look: 1 })}${pig(1, 200, Y(.62, 350), .62, { arms: 'up', mouth: 'open' })}${pig(2, 316, Y(.66, 336), .66, { arms: 'up', look: -1 })}`,
-    pages: K.backdrop([
+    id: 'kobuta', shelf: 'mukashi', sky: 'day', title: '3びきの こぶた', style: 'naive', color: 'var(--paint-pink)', bg: '#f1e6d2', coverBg: '#e9dcc4',
+    cover: `${gr}${at(brick, 200, 180, 1.2)}${pig(0, 84, Y(.66, 336), .66, { arms: 'up', look: 1 })}${pig(1, 200, Y(.62, 350), .62, { arms: 'up', mouth: 'open' })}${pig(2, 316, Y(.66, 336), .66, { arms: 'up', look: -1 })}`,
+    pages: [
       { text: 'こぶたの\nさんきょうだい', svg: `${gr}${pig(0, 84, Y(.9, 330), .9, { arms: ['wave', 'down'], look: 1 })}${pig(1, 206, Y(.82, 338), .82, { arms: 'up', mouth: 'open' })}${pig(2, 322, Y(.72, 330), .72, { arms: ['down', 'wave'], look: -1 })}`,
         tap: s => seq(qa(s, '.pg'), 'jump', 160, 700), sfx: 'boing', say: 'ぶーぶー' },
       housePage('わらの おうち\nできた', 0, straw, 'わらの おうち'),
@@ -117,7 +118,7 @@ const steam = (x, y) => `<g stroke="#fffaf0" stroke-width="5" fill="none" stroke
         tap: s => { anim(q(s, '.wf'), 'run', 1400); seq(qa(s, '.pg'), 'jump', 120, 700); }, sfx: 'zoom', say: 'すたこら さっさ' },
       { text: 'みんな なかよし\nれんがの おうち', svg: `${gr}${at(brick, 200, 176, 1.15)}${pig(0, 84, Y(.72, 340), .72, { arms: 'up', eyes: 'happy', look: 1 })}${pig(1, 200, Y(.68, 352), .68, { arms: 'up', eyes: 'happy', mouth: 'open' })}${pig(2, 316, Y(.72, 340), .72, { arms: 'up', eyes: 'happy', look: -1 })}`,
         tap: s => seq(qa(s, '.pg'), 'dance', 120, 1200), sfx: 'fanfare', say: 'ばんざーい' },
-    ], back),
+    ],
   });
 }
 
