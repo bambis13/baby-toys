@@ -199,6 +199,78 @@ function cloth(kind, a, b) {
 const shell = (p, mat, x, y, z, s, a, b) => add(p, new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, a * Math.PI, (b - a) * Math.PI), mat, x, y, z, { s });
 
 const SKIRT = [[0.5, 0.62], [0.56, 0.5], [0.66, 0.34], [0.74, 0.24], [0.72, 0.23]].map(([x, y]) => new THREE.Vector2(x, y));
+// ---------- くつ ----------
+// 足さき（foot）を原点に作る。s は 1 が右・-1 が左（ベルトは 外がわから うちがわへ とめる）。
+// kind：tape テープ1本／tape2 テープ2本／lace ひも／sandal サンダル。
+// close(j, c) で j 本目の とめ具を 0（あいている）〜1（とまっている）に する。grab(j, i) は そのとき 手 i が つまむ ところ。
+export const SHOES = ['tape', 'tape2', 'lace', 'sandal'];
+// くつの上を またぐ ベルト。closed の形を 折れ線の角度で持っておき、あいているほど まっすぐ 立てる
+function strap(g, color, z, w, s, rx, ry, cy, from = -0.1, to = Math.PI + 0.05) {
+  const N = 18, H = 0.02, mid = [], ang = [], len = [], at = Array.from({ length: N + 1 }, () => new THREE.Vector2());
+  for (let j = 0; j <= N; j++) { const t = from + (to - from) * j / N; mid.push(new THREE.Vector2(rx * Math.cos(t), cy + ry * Math.sin(t))); }
+  for (let j = 0; j < N; j++) { const d = mid[j + 1].clone().sub(mid[j]); let a = Math.atan2(d.y, d.x); if (a < -1) a += Math.PI * 2; ang.push(a); len.push(d.length()); }
+  const geo = new THREE.BufferGeometry(), pos = new Float32Array((N * 4 + 2) * 18), quad = (v, k, a, b, c, d) => { for (const q of s > 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c]) { v[k++] = q[0]; v[k++] = q[1]; v[k++] = q[2]; } return k; };
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  const mesh = add(g, geo, color, 0, 0, 0); mesh.frustumCulled = false;
+  const set = (c) => {
+    at[0].copy(mid[0]); const out = [];
+    const normal = (j) => { const a = at[Math.max(0, j - 1)], b = at[Math.min(N, j + 1)], l = a.distanceTo(b) || 1; return [(b.y - a.y) / l * H, -(b.x - a.x) / l * H]; };
+    for (let j = 0; j < N; j++) { const k = clamp01(c * 2 - j / N), a = 1.1 + 0.5 * j / N, t = a + (ang[j] - a) * k * k * (3 - 2 * k); at[j + 1].set(at[j].x + Math.cos(t) * len[j], at[j].y + Math.sin(t) * len[j]); }
+    for (let j = 0; j <= N; j++) { const [nx, ny] = normal(j), { x, y } = at[j], P = (u, v) => [s * (x + nx * u), y + ny * u, z + w * v]; out.push([P(1, -0.5), P(1, 0.5), P(0, 0.5), P(0, -0.5)]); }
+    const v = geo.attributes.position.array; let k = 0;
+    for (let j = 0; j < N; j++) for (let e = 0; e < 4; e++) k = quad(v, k, out[j][e], out[j + 1][e], out[j + 1][(e + 1) % 4], out[j][(e + 1) % 4]);
+    k = quad(v, k, out[0][0], out[0][1], out[0][2], out[0][3]); quad(v, k, out[N][3], out[N][2], out[N][1], out[N][0]);
+    geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
+  };
+  set(1); return { set, tip: (v) => v.set(s * at[N].x, at[N].y, z) };
+}
+export function makeShoe(o, s, hollow) {
+  const g = new THREE.Group(), kind = o.kind || 'tape', x = s * 0.01, straps = [], tint = (k) => '#' + new THREE.Color(o.a).multiplyScalar(k).getHexString();
+  let mouth = null, bow = null;
+  if (kind === 'sandal') {
+    ball(g, 1, '#c79a68', x, -0.075, 0.1, [0.225, 0.055, 0.31]); ball(g, 1, o.a, x, -0.058, 0.1, [0.205, 0.05, 0.29]);
+    const q = (z) => Math.sqrt(1 - ((z - 0.1) / 0.31) ** 2);
+    strap(g, o.a, 0.235, 0.13, s, 0.215 * q(0.235), 0.135 * q(0.235), -0.02, -0.35, Math.PI + 0.35);
+    straps.push(strap(g, o.a, 0.03, 0.085, s, 0.215, 0.16, -0.01, -0.35, Math.PI + 0.1));
+    add(g, new THREE.TorusGeometry(0.2, 0.024, 8, 24, Math.PI), o.a, x, 0.035, 0.02, { r: [-Math.PI / 2, 0, 0], s: [1, 1.05, 1.5] }); // かかとの ベルト
+    ball(g, 0.035, o.b, x, 0.115, 0.235, [1, 0.6, 1]);
+  } else {
+    ball(g, 1, o.a, x, 0.02, 0.1, [0.225, 0.15, 0.31]); ball(g, 1, CREAM, x, -0.065, 0.1, [0.235, 0.06, 0.32]);
+    const top = (z) => 0.02 + 0.15 * Math.sqrt(1 - ((z - 0.1) / 0.31) ** 2), q = (z) => (top(z) - 0.02) / 0.15;
+    ringOf(g, 0.165, 0.032, kind === 'lace' ? CREAM : tint(0.82), x, 0.135, -0.03, [Math.PI / 2 - 0.12, 0, 0]);
+    if (hollow) { mouth = tube(g, 0.165, 0.165, 0.012, tint(0.3), x, 0.15, -0.03, [-0.12, 0, 0]); mouth.castShadow = false; }
+    if (kind === 'lace') {
+      ball(g, 1, CREAM, x, 0.0, 0.33, [0.16, 0.085, 0.1]);
+      for (const z of [0.2, 0.27]) for (const d of [-1, 1]) box(g, 0.19, 0.022, 0.024, o.b === CREAM ? CREAM : o.b, x, top(z) + 0.01, z, [0.5 * (z - 0.1) / 0.17, d * 0.4, 0], 0.008);
+      // ちょうちょむすび：わっか2つ と、ひもの はし2本
+      bow = new THREE.Group(); bow.position.set(x, 0.195, 0.15); bow.rotation.x = 0.35; g.add(bow);
+      const lace = '#fffaf0', knot = ball(bow, 0.03, lace, 0, 0.005, 0);
+      bow.userData = [-1, 1].map((d) => {
+        const loop = new THREE.Group(), end = new THREE.Group(); bow.add(loop, end); add(loop, new THREE.TorusGeometry(0.06, 0.0165, 8, 22), lace, d * 0.085, 0.02, 0, { s: [1.35, 0.8, 1], r: [-0.7, 0, d * 0.25] });
+        tube(end, 0.0155, 0.0155, 0.17, lace, 0, 0.085, 0); ball(end, 0.021, o.b === CREAM ? YELLOW : o.b, 0, 0.17, 0); return { d, loop, end };
+      });
+      bow.userData.knot = knot;
+    } else {
+      for (const z of kind === 'tape2' ? [0.27, 0.15] : [0.2]) {
+        straps.push(strap(g, o.b, z, kind === 'tape2' ? 0.095 : 0.13, s, 0.225 * q(z) + 0.006, 0.15 * q(z) + 0.006, 0.02));
+        ball(g, 1, tint(0.7), -s * 0.2 * q(z), 0.02 + 0.075 * q(z), z, [0.035, 0.05, 0.045]); // テープが くっつく ところ
+      }
+    }
+  }
+  const lace = (c) => {
+    const cross = clamp01(c / 0.4), loops = clamp01((c - 0.35) / 0.4), pull = clamp01((c - 0.75) / 0.25);
+    for (const { d, loop, end } of bow.userData) {
+      end.rotation.set(0.5 * pull, 0, -d * (1.9 - Math.sin(cross * Math.PI) * 2.3)); end.scale.y = 1.5 - 0.6 * loops;
+      loop.scale.setScalar(Math.max(0.001, loops * (1.35 - 0.2 * pull))); loop.visible = loops > 0;
+    }
+    bow.userData.knot.scale.setScalar(0.03 * Math.max(0.01, cross));
+  };
+  if (bow) lace(1);
+  return { g, mouth, count: bow ? 1 : straps.length,
+    close(j, c) { if (bow) lace(c); else straps[j].set(c); },
+    grab(j, i, c, v) { if (!bow) return straps[j].tip(v); return v.set((i ? 1 : -1) * (0.23 + 0.07 * Math.sin(c * Math.PI * 3)), 0.2 + 0.06 * Math.sin(c * Math.PI), 0.16); } };
+}
+export const dropShoe = (shoe) => drop([shoe.g]);
 const DRESS = {
   top(P, o) {
     const m = cloth(o.kind, o.a, o.b), g = new THREE.Group(); P.torso.add(g);
@@ -231,12 +303,7 @@ const DRESS = {
     return [bake(g)];
   },
   shoes(P, o) {
-    return P.legs.map((leg, i) => {
-      const g = new THREE.Group(), x = (i ? 1 : -1) * 0.01; leg.foot.add(g);
-      ball(g, 1, o.a, x, 0.02, 0.1, [0.225, 0.15, 0.31]); ball(g, 1, CREAM, x, -0.065, 0.1, [0.235, 0.06, 0.32]);
-      box(g, 0.3, 0.05, 0.09, o.b, x, 0.125, 0.14, [0.25, 0, 0], 0.02);
-      return bake(g);
-    });
+    return P.legs.map((leg, i) => { const shoe = makeShoe(o, i ? 1 : -1, P.show); leg.foot.add(shoe.g); return bake(shoe.g); });
   },
   bag(P, o) {
     const g = new THREE.Group(); P.torso.add(g);
@@ -359,7 +426,7 @@ export function shirtRig(f, o) {
 const CENTER = { top: [0.78, 1.0], bottom: [0.42, 1.0], hat: [2.8, 0.95], shoes: [0.12, 1.15] };
 export function showcase(slot, o) {
   const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner);
-  const P = { torso: new THREE.Group(), legs: [-1, 1].map((s) => { const g = new THREE.Group(), foot = new THREE.Group(); g.position.set(s * HIP[0], HIP[1], 0); foot.position.y = FOOT; g.add(foot); return Object.assign(g, { foot }); }), head: new THREE.Group(), arms: [-1, 1].map((s) => {
+  const P = { show: true, torso: new THREE.Group(), legs: [-1, 1].map((s) => { const g = new THREE.Group(), foot = new THREE.Group(); g.position.set(s * HIP[0], HIP[1], 0); foot.position.y = FOOT; g.add(foot); return Object.assign(g, { foot }); }), head: new THREE.Group(), arms: [-1, 1].map((s) => {
     const a = new THREE.Group(); a.position.set(s * SHOULDER[0], SHOULDER[1] - 0.04, 0); a.rotation.z = s * 0.75; return a;
   }) };
   P.head.position.y = HEAD_Y; P.head.scale.setScalar(HEAD_K);
