@@ -53,7 +53,7 @@
   #askBtn span { position: relative; }
   #askNote { margin: 0; font-size: 12px; line-height: 1.5; text-align: center; color: var(--ink); background: rgba(251,244,230,.85); border-radius: 12px; padding: 5px 12px; }
 
-  /* 自撮りのカメラボタン（ホームの「カメラボタン」が なしなら出ない）*/
+  /* 自撮りのカメラボタン（右上のスイッチが なしなら出ない）*/
   #shutter, #last { display: none; position: absolute; bottom: 16px; padding: 0; border: 0; touch-action: none; }
   .live.shoot #shutter, .live.shoot #last:not([hidden]) { display: block; }
   #mirror #shutter, #mirror #last { pointer-events: auto; }
@@ -66,8 +66,20 @@
   @keyframes no { 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
   #last { right: 16px; bottom: 28px; width: 60px; height: 60px; border-radius: 16px; border: 4px solid var(--cream); background: var(--birch) center / cover; box-shadow: 0 3px 8px rgba(74,58,44,.35); }
   #last::after { content: ""; position: absolute; inset: 0; border-radius: 11px; background: rgba(122,163,108,.6); transform-origin: bottom; transform: scaleY(var(--bt-p, 0)); }
+  /* さわったら、小さい絵の上に「長押し」と出す */
+  #lastTip { position: absolute; right: 20px; bottom: 47px; width: 52px; margin: 0; padding: 3px 0; font-size: 13px; line-height: 16px; font-weight: 800; text-align: center; color: #fff; background: rgba(58,42,28,.78); pointer-events: none; }
   #last.hop { animation: hop .4s; }
   @keyframes hop { 40% { transform: scale(1.25); } 70% { transform: scale(.94); } }
+  /* 右上：カメラボタンの あり／なし（長押し）*/
+  #mirror #camSw { pointer-events: auto; position: absolute; top: 8px; right: 8px; height: 44px; display: flex; align-items: center; gap: 7px; padding: 0 9px 0 11px; border: 0; overflow: hidden; touch-action: none;
+    border-radius: 999px; background: var(--birch-light); box-shadow: 0 3px 0 var(--birch-dark), 0 5px 8px rgba(74,58,44,.15); opacity: .85; }
+  #camSw::before { content: ""; position: absolute; inset: 0; background: rgba(122,163,108,.45); transform-origin: left; transform: scaleX(var(--bt-p, 0)); }
+  #camSw svg { position: relative; width: 24px; height: 24px; display: block; }
+  #camSw i { position: relative; width: 36px; height: 22px; border-radius: 999px; background: var(--birch-dark); transition: background .2s; }
+  #camSw i::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  #camSw[aria-pressed="true"] i { background: var(--paint-green); } #camSw[aria-pressed="true"] i::after { transform: translateX(14px); }
+  #camTip { top: 60px; right: 8px; position: absolute; margin: 0; padding: 6px 12px; border-radius: 12px; font-size: 13px; font-weight: 700; color: var(--ink); background: rgba(251,244,230,.95); box-shadow: 0 2px 8px rgba(74,58,44,.25); }
+  [hidden] { display: none !important; }
   #flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
   #card { position: absolute; left: 0; top: 0; visibility: hidden; padding: 10px 10px 30px; background: #fffdf7; border-radius: 10px; box-shadow: 0 8px 26px rgba(74,58,44,.4); }
   #card img { display: block; max-width: min(56vw, 300px); max-height: 50vh; border-radius: 4px; }
@@ -94,6 +106,9 @@
     <div id="gloss"></div>
     <button id="shutter" type="button" aria-label="しゃしんを とる"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 18h10l4-7h16l4 7h10a6 6 0 0 1 6 6v24a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6V24a6 6 0 0 1 6-6z" fill="#fbf4e6"/><circle cx="32" cy="35" r="13" fill="#4a3a2c"/><circle cx="32" cy="35" r="8" fill="#8fb8d6"/><circle cx="29" cy="32" r="3" fill="#fff"/><circle cx="51" cy="26" r="2.5" fill="#e4b14a"/></svg></button>
     <button id="last" type="button" aria-label="とった しゃしん（ながおし）" hidden></button>
+    <p id="lastTip" hidden>長押し</p>
+    <button id="camSw" type="button" aria-label="カメラボタンの あり なし（ながおし）" aria-pressed="true"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 18h10l4-7h16l4 7h10a6 6 0 0 1 6 6v24a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6V24a6 6 0 0 1 6-6z" fill="#8a6a4b"/><circle cx="32" cy="35" r="12" fill="#f7efe0"/></svg><i></i></button>
+    <p id="camTip" hidden></p>
     <div id="flash"></div>
     <div id="card"><img alt=""></div>
     <p id="sorry" hidden>しゃしんを ほぞんできませんでした（端末の空きを たしかめてください）</p>
