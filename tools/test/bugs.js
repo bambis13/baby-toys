@@ -157,13 +157,35 @@ module.exports = [
     const b = await middle(t.p, '#back'); await tap(t, b.x, b.y); await sleep(300);
     must(await t.p.evaluate(() => document.getElementById('big').classList.contains('show')), '引っこんだ');
   })],
-  ['どうぶつ：時間でも タップでも 引っこまず、もどるボタンの長押しで一覧にもどる', using('toys/animals/', async (t, { sleep, base }) => {
+  ['どうぶつ：さわっている・なぞっている間は 引っこまず、静かになったら一覧にもどる', using('toys/animals/', async (t, { sleep }) => {
     const shown = () => t.p.evaluate(() => document.getElementById('big').classList.contains('show'));
-    const at = await middle(t.p, '.card'); await tap(t, at.x, at.y); await sleep(15000);
-    must(await shown(), '時間で引っこんだ');
+    const at = await middle(t.p, '.card'); await tap(t, at.x, at.y); await sleep(600);
     for (let i = 0; i < 12; i++) { await tap(t, 200, 500); await sleep(700); }
-    await sleep(5000);
-    must(await shown(), 'タップで引っこんだ');
+    must(await shown(), 'タップ中に引っこんだ');
+    // 指をおいたまま なぞりつづける
+    await t.touch('touchStart', [{ x: 100, y: 400, id: 1 }]);
+    for (let k = 0; k < 40; k++) { await t.touch('touchMove', [{ x: 100 + (k % 2 ? 200 : 0), y: 400 + (k % 4) * 30, id: 1 }]); await sleep(200); }
+    must(await shown(), 'なぞっている間に引っこんだ');
+    // 親指を のせたまま 止まる → 静か
+    await sleep(9000);
+    must(!(await shown()), '指が止まっても もどらない');
+    await t.touch('touchEnd', []);
+  })],
+  ['どうぶつ：本体を うごかしている間は 引っこまず、持っているだけになったら一覧にもどる', using('toys/animals/', async (t, { sleep }) => {
+    const shown = () => t.p.evaluate(() => document.getElementById('big').classList.contains('show'));
+    const spin = (deg, ms) => t.p.evaluate(([deg, ms]) => new Promise((done) => {
+      const id = setInterval(() => window.dispatchEvent(new DeviceMotionEvent('devicemotion', { rotationRate: { alpha: deg, beta: deg / 2, gamma: 0 }, interval: 16 })), 16);
+      setTimeout(() => { clearInterval(id); done(); }, ms);
+    }), [deg, ms]);
+    const at = await middle(t.p, '.card'); await tap(t, at.x, at.y);
+    await spin(200, 13000);
+    must(await shown(), 'うごかしている間に引っこんだ');
+    await spin(8, 9000); // 手で持っているだけの ゆれ
+    must(!(await shown()), '静かになっても もどらない');
+  })],
+  ['どうぶつ：もどるボタンの長押しで、ホームではなく一覧にもどる', using('toys/animals/', async (t, { sleep, base }) => {
+    const shown = () => t.p.evaluate(() => document.getElementById('big').classList.contains('show'));
+    const at = await middle(t.p, '.card'); await tap(t, at.x, at.y); await sleep(800);
     await hold(t, '#back', 1600); await sleep(400);
     must(!(await shown()), '長押しで一覧にもどらない');
     must(t.p.url() === base + 'toys/animals/', 'ホームへ行ってしまった: ' + t.p.url());
