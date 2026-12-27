@@ -348,7 +348,7 @@
       }, v.smoke ? 260 : 380);
     }
 
-    anim.onfinish = () => { el.remove(); live--; if (smokeTimer) clearInterval(smokeTimer); };
+    anim.onfinish = () => { el.remove(); live--; if (!live) charge = 0; if (smokeTimer) clearInterval(smokeTimer); };
     buzz(lane === 'rail' ? [40, 60, 40] : 30);
     if (BT && !opts.quiet) vroom(kind);
   }
@@ -363,6 +363,19 @@
   }
 
   let taps = 0, lastDown = 0, paradeAt = 0;
+  // のりものが走っているときに、つぎの1台を出すまでに要るタップの回数
+  const NEED_TAPS = 3;
+  let charge = 0;
+  // ためているあいだの合図：触るたびに輪が大きく・濃くなる
+  function chargeRing(x, y, n) {
+    const r = document.createElement('div');
+    r.className = 'ring';
+    const size = 90 + n * 50;
+    Object.assign(r.style, { left: x + 'px', top: y + 'px', width: size + 'px', height: size + 'px', borderColor: 'rgba(255,230,80,.95)' });
+    stage.appendChild(r);
+    setTimeout(() => r.remove(), 550);
+    buzz(15);
+  }
   // いま画面に触れている指（2本同時を見分けるため。すばやい連打はパレードにしない）
   const fingers = new Set();
   ['pointerup', 'pointercancel'].forEach(ev => window.addEventListener(ev, e => fingers.delete(e.pointerId), true));
@@ -376,7 +389,10 @@
     const twoFingers = e.pointerType === 'touch' && fingers.size >= 2 && now - lastDown < 400;
     lastDown = now;
     if (twoFingers && now - paradeAt > 3000) { paradeAt = now; parade(e.clientX, e.clientY); return; }
-    if (++taps % 18 === 0) { paradeAt = now; parade(e.clientX, e.clientY); return; }
+    if (++taps % 18 === 0) { paradeAt = now; parade(e.clientX, e.clientY); charge = 0; return; }
+    // もう走っているのりものがあるときは、何回か触ってはじめて出てくる（からっぽなら1回で出る）
+    if (live > 0 && ++charge < NEED_TAPS) { chargeRing(e.clientX, e.clientY, charge); return; }
+    charge = 0;
     launch(e.clientX, e.clientY);
   });
   document.addEventListener('contextmenu', e => e.preventDefault());
