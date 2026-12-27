@@ -177,7 +177,7 @@
 // With the shared sound setting on (top page), the name and cry are read aloud, then the real cry plays
 // (shared/sounds/<snd>.mp3, free recordings; snd: null = no recording, a small synth sound instead).
 // 見た目は「えもじ」と「しゃしん」の2とおり（一覧は photos/<img>.jpg、大きい画面は写真まるごとの photos/full/<img>.jpg。出典は photos/CREDITS.md）。
-// 子どもは画面をずっと触っている前提：連打しても声は最後まで言い、MAX_OPEN で必ず一覧にもどって次へ進む。
+// 子どもは画面をずっと触っている前提：連打しても声は最後まで言う。時間では もどらず、TAPS_TO_CLOSE 回うごいたら一覧にもどる。
 const BT = window.BabyToys;
 
 const ANIMALS = [
@@ -345,8 +345,8 @@ function restart(el, cls) {
 function friends() {
   if (friended) return;
   friended = true;
+  friendedAt = Date.now();
   quietUntil = Date.now() + 1500; // ファンファーレに鳴き声を重ねない
-  closeIn(4500);
   const a = ANIMALS[current];
   const n = 3 + Math.floor(Math.random() * 3);
   const toRight = Math.random() < 0.5;
@@ -365,19 +365,17 @@ function friends() {
 }
 
 // こえ：はじめは「いぬ、わんわん！」と読み上げてから本物の鳴き声。もう一度タップすると鳴き声だけ。
-const MAX_OPEN = 12000;  // さわりつづけても、これだけたったら一覧にもどる
+// 大きく出たどうぶつは、ほうっておいても引っこまない。6回うごいたら（連打は0.6秒に1回と数える）一覧にもどる。
+const TAPS_TO_CLOSE = 6;
+let taps = 0;
 let cryToken = 0;
 let intro = false;       // 読み上げの途中か（途中のタップでは声を止めない・重ねない）
 let quietUntil = 0;      // この時刻までは、次の鳴き声を重ねない
-let friended = false;
+let friended = false, friendedAt = 0;
 function realCry(a) {
   const sec = a.snd ? BT.play(a.snd, { fallback: () => BT.sfx('boing') }) : (BT.sfx('boing'), 0.4);
   quietUntil = Date.now() + Math.min(sec || 0.8, 1.6) * 1000;
   return sec || 1;
-}
-function closeIn(ms) {
-  clearTimeout(closeTimer);
-  closeTimer = setTimeout(close, Math.max(0, Math.min(ms, openedAt + MAX_OPEN - Date.now())));
 }
 function introduce(a) {
   const token = ++cryToken;
@@ -388,7 +386,6 @@ function introduce(a) {
     if (done || token !== cryToken || current === null) return;
     done = true; intro = false; quickTaps = 0;
     const sec = realCry(a);
-    closeIn(Math.max(4000, sec * 1000 + 1200));
     // たまに おともだちも やってくる
     if (Math.random() < 0.15) setTimeout(() => { if (token === cryToken && current !== null) friends(); }, sec * 1000 + 200);
   };
@@ -404,7 +401,7 @@ function move(x, y, n, first) {
   const a = ANIMALS[current];
   if (look === 'photo') sparkle(x, y, n);
   else { sparkle(x, y, 2); shower(a, first ? 14 : 6); }
-  if (!first && Date.now() - movedAt < 600) return;
+  if (!first && Date.now() - movedAt < 600) return false;
   movedAt = Date.now();
   // たまに、いつもと ちがう うごきをする
   const m = (!first && Math.random() < 0.3) ? ALL_ACTS[Math.floor(Math.random() * ALL_ACTS.length)] : a.act;
@@ -414,9 +411,14 @@ function move(x, y, n, first) {
   restart(document.getElementById('full'), 'act-photo');
   restart(soundEl, 'pop');
   vibrate(a.vib);
+  return true;
 }
 function tapAgain(x, y) {
-  move(x, y, 5);
+  if (move(x, y, 5) && ++taps === TAPS_TO_CLOSE) {
+    // さいごの うごきと鳴き声を見せてから もどる（おともだちが来ていたら 通りすぎるまで待つ）
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(close, friended && Date.now() - friendedAt < 3000 ? 3200 : 1800);
+  }
   if (intro) return;
   const now = Date.now();
   quickTaps = (now - lastTap < 600) ? quickTaps + 1 : 1;
@@ -425,7 +427,6 @@ function tapAgain(x, y) {
     if (quickTaps >= 4 && !friended) friends(); // すばやく4回タップで おともだち（1ぴきにつき1回）
     else realCry(ANIMALS[current]);
   }
-  closeIn(4000);
 }
 
 function open(i, x, y) {
@@ -442,7 +443,8 @@ function open(i, x, y) {
   quickTaps = 0;
   friended = false;
   intro = true;
-  closeIn(MAX_OPEN); // 読み上げが終わったら短くする
+  taps = 0;
+  clearTimeout(closeTimer);
   const at = openedAt;
   setTimeout(() => { if (current === i && openedAt === at) { move(x, y, 10, true); introduce(a); } }, 250);
 }
