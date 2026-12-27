@@ -60,11 +60,20 @@
     object-fit: cover; object-position: 50% 35%; border-radius: 20px; box-shadow: 0 0 0 2px rgba(58,42,28,.12);
   }
   img { pointer-events: none; -webkit-user-drag: none; }
-  #animal img {
-    display: block; width: min(80vw, 48vh); height: min(80vw, 48vh); object-fit: cover;
-    border-radius: 36px; border: 10px solid var(--cream); box-shadow: 0 10px 24px rgba(74,58,44,.28); margin: 1vh 0;
-  }
-  .friend img { display: block; width: 1.5em; height: 1.5em; object-fit: cover; border-radius: 50%; border: 4px solid var(--cream); box-shadow: 0 3px 8px rgba(74,58,44,.25); }
+  /* しゃしん：枠を付けず、全身と背景が見えるように写真まるごとを画面いっぱいに出す。すきまは同じ写真をぼかして埋める */
+  #blur { position: absolute; inset: -40px; background: center / cover; filter: blur(22px) brightness(.92); display: none; }
+  #full { position: absolute; inset: 0; display: none; }
+  #full img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  #big.photo #blur, #big.photo #full { display: block; }
+  #big.photo #animal { display: none; }
+  #big.photo #sound, #big.photo #name { position: absolute; left: 0; right: 0; text-align: center; z-index: 2;
+    -webkit-text-stroke: 8px var(--cream); paint-order: stroke fill; text-shadow: 0 3px 8px rgba(58,42,28,.35); }
+  #big.photo #sound { top: calc(env(safe-area-inset-top) + 7vh); }
+  #big.photo #name { bottom: calc(env(safe-area-inset-bottom) + 3vh); }
+  @media (orientation: landscape) { #big.photo #sound { top: 2vh; } #big.photo #name { bottom: 0; } }
+  .act-photo { animation: photoPulse .6s ease-in-out; }
+  @keyframes photoPulse { 0%,100% { scale: 1; } 45% { scale: 1.06; } }
+  .friend img { display: block; width: 1.5em; height: 1.5em; object-fit: cover; border-radius: 50%; box-shadow: 0 3px 8px rgba(74,58,44,.25); }
 
   /* えもじ／しゃしん の切りかえ（おとな用。長押しでだけ動く） */
   #look {
@@ -116,7 +125,7 @@
   .card.swap-out { transform: scale(0) rotate(-90deg); transition: transform .3s ease-in; }
   .card.swap-in { animation: swapIn .5s cubic-bezier(.3,1.8,.5,1), bob 2.4s ease-in-out infinite; }
   @keyframes swapIn { from { transform: scale(0) rotate(90deg); } to { transform: scale(1) rotate(0); } }
-  .friend { position: absolute; left: 0; line-height: 1; pointer-events: none; animation: walkL 3s linear both; }
+  .friend { position: absolute; z-index: 3; left: 0; line-height: 1; pointer-events: none; animation: walkL 3s linear both; }
   .friend.right { animation-name: walkR; }
   @keyframes walkL { from { transform: translateX(110vw); } 50% { translate: 0 -3vh; } to { transform: translateX(-30vw); } }
   @keyframes walkR { from { transform: translateX(-30vw) scaleX(-1); } 50% { translate: 0 -3vh; } to { transform: translateX(110vw) scaleX(-1); } }
@@ -127,6 +136,14 @@
   @keyframes hop { 0%,100% { translate: 0 0; } 50% { translate: 0 -10%; } }
   @keyframes swim { 0%,100% { translate: 0 0; } 25% { translate: -22% -4%; } 50% { translate: 0 4%; scale: -1 1; } 75% { translate: 22% -4%; scale: -1 1; } }
 
+  /* えもじ：どうぶつにちなんだ絵文字を降らせる・流す（半分は どうぶつの うしろを通る） */
+  #animal, #sound, #name { position: relative; z-index: 2; }
+  .item { position: absolute; line-height: 1; pointer-events: none; z-index: var(--z); will-change: transform; animation: itemMove var(--t) linear var(--w) both; }
+  @keyframes itemMove {
+    from { transform: translate(var(--x0), var(--y0)) rotate(0); }
+    to { transform: translate(var(--x1), var(--y1)) rotate(var(--rot)); }
+  }
+
   .spark {
     position: fixed; pointer-events: none; font-size: 40px; z-index: 25;
     animation: fly 1s ease-out forwards;
@@ -136,7 +153,7 @@
     to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.2) rotate(var(--rot)); opacity: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .spark { display: none; }
+    .spark, .item { display: none; }
     .card { animation: none; }
   }
 </style>
@@ -147,6 +164,8 @@
 <div id="lookHint">おとなの人は ながおしで きりかえ</div>
 <div id="grid"></div>
 <div id="big" aria-live="polite">
+  <div id="blur"></div>
+  <div id="full"></div>
   <div id="sound"></div>
   <div id="animal"></div>
   <div id="name"></div>
@@ -157,7 +176,7 @@
 // The animal's "voice" is shown as big text; feedback is motion, sparkles and vibration.
 // With the shared sound setting on (top page), the name and cry are read aloud, then the real cry plays
 // (shared/sounds/<snd>.mp3, free recordings; snd: null = no recording, a small synth sound instead).
-// 見た目は「えもじ」と「しゃしん」の2とおり（photos/<img>.jpg。出典は photos/CREDITS.md）。
+// 見た目は「えもじ」と「しゃしん」の2とおり（一覧は photos/<img>.jpg、大きい画面は写真まるごとの photos/full/<img>.jpg。出典は photos/CREDITS.md）。
 // 子どもは画面をずっと触っている前提：連打しても声は最後まで言い、MAX_OPEN で必ず一覧にもどって次へ進む。
 const BT = window.BabyToys;
 
@@ -178,6 +197,13 @@ const ANIMALS = [
   { e: '🐔', name: 'にわとり', img: 'rooster', sound: 'こけこっこー', act: 'stretch', c: '#f3e2c6', vib: [40, 60, 40, 60, 160], snd: 'rooster', pitch: 1.5 },
   { e: '🐻', name: 'くま', img: 'bear',   sound: 'のっしのっし', act: 'grow',    c: '#e6d3bf', vib: [200, 150, 200], snd: 'bear', pitch: 0.8 },
 ];
+// えもじモードで、タップすると降ったり流れたりするもの
+const ITEMS = {
+  いぬ: '🦴 🐾 🎾 🍖', ねこ: '🐟 🧶 🐾 🥛', ぞう: '🍎 🍌 💦 🌿', かえる: '💧 ☔ 🍀 🐌', ひよこ: '🌱 🌼 🥚 🌽',
+  さかな: '💧 🐚 🌊 🦀', ぶた: '🌽 🍠 🥕 🍄', うし: '🥛 🌿 🧀 🌼', らいおん: '🍖 👑 🥩 🌴', ひつじ: '🧶 ☁️ 🌿 🌼',
+  さる: '🍌 🍎 🌴 🍌', ぺんぎん: '❄️ 🐟 ⛄ 🧊', うさぎ: '🥕 🌙 🍀 🥬', にわとり: '🌽 🥚 🌞 🌾', くま: '🍯 🐟 🌰 🍓',
+};
+const MAX_ITEMS = 45; // 連打しても重くならないように
 const ALL_ACTS = ['wag', 'stretch', 'grow', 'jump', 'hop', 'swim', 'spin'];
 const ON_GRID = 6;
 const SPARKS = ['⭐', '✨', '💖', '🌟', '🎈'];
@@ -211,7 +237,24 @@ function face(el, a) {
 const kept = []; // 先に読んだ写真を手放さないように持っておく
 function warmPhotos() {
   if (look !== 'photo' || kept.length) return;
-  ANIMALS.forEach((a) => { const m = new Image(); m.src = 'photos/' + a.img + '.jpg'; kept.push(m); });
+  ANIMALS.forEach((a) => ['', 'full/'].forEach((dir) => { const m = new Image(); m.src = 'photos/' + dir + a.img + '.jpg'; kept.push(m); }));
+}
+// 写真まるごと（photos/full）を大きく出す。読めないときは絵文字のまま
+function showFull(a) {
+  const full = document.getElementById('full');
+  big.classList.remove('photo');
+  full.replaceChildren();
+  if (look !== 'photo') return;
+  const img = new Image();
+  img.alt = ''; img.draggable = false;
+  img.onload = () => {
+    if (current === null || ANIMALS[current] !== a || img.parentNode) return;
+    document.getElementById('blur').style.backgroundImage = `url(photos/${a.img}.jpg)`;
+    full.replaceChildren(img);
+    big.classList.add('photo');
+  };
+  img.src = 'photos/full/' + a.img + '.jpg';
+  if (img.complete && img.naturalWidth) img.onload();
 }
 function setCard(b, i) {
   const a = ANIMALS[i];
@@ -264,6 +307,36 @@ function sparkle(x, y, n) {
   }
 }
 
+// どうぶつにちなんだ絵文字を n 個。降る・右へ流れる・左へ流れる のどれか
+let flow = 0;
+function shower(a, n) {
+  if (!a || look !== 'emoji') return;
+  const kinds = ITEMS[a.name].split(' ');
+  const W = innerWidth, H = innerHeight, unit = Math.min(W, H);
+  n = Math.min(n, MAX_ITEMS - big.querySelectorAll('.item').length);
+  const dir = flow++ % 4; // 0・1 降る、2 右へ、3 左へ
+  for (let k = 0; k < n; k++) {
+    const s = document.createElement('div');
+    const size = unit * (0.1 + Math.random() * 0.1), pad = size * 1.5;
+    let from, to;
+    if (dir < 2) {
+      const x = Math.random() * (W - size);
+      from = [x, -pad]; to = [x + (Math.random() - 0.5) * W * 0.3, H + pad];
+    } else {
+      const y = Math.random() * (H - size), y2 = y + (Math.random() - 0.5) * H * 0.15;
+      from = [-pad, y]; to = [W + pad, y2];
+      if (dir === 3) { from = [W + pad, y]; to = [-pad, y2]; }
+    }
+    const t = 1.8 + Math.random() * 1.4, w = Math.random() * 0.5;
+    s.className = 'item';
+    s.textContent = kinds[Math.floor(Math.random() * kinds.length)];
+    s.style.cssText = `left:0;top:0;font-size:${size}px;--x0:${from[0]}px;--y0:${from[1]}px;--x1:${to[0]}px;--y1:${to[1]}px;` +
+      `--rot:${Math.random() * 540 - 270}deg;--t:${t}s;--w:${w}s;--z:${Math.random() < 0.5 ? 1 : 3}`;
+    big.appendChild(s);
+    setTimeout(() => s.remove(), (t + w) * 1000 + 100);
+  }
+}
+
 function restart(el, cls) {
   el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
 }
@@ -272,7 +345,7 @@ function restart(el, cls) {
 function friends() {
   if (friended) return;
   friended = true;
-  quietUntil = Date.now() + 2600; // 「おともだち いっぱい！」に鳴き声を重ねない
+  quietUntil = Date.now() + 1500; // ファンファーレに鳴き声を重ねない
   closeIn(4500);
   const a = ANIMALS[current];
   const n = 3 + Math.floor(Math.random() * 3);
@@ -287,7 +360,7 @@ function friends() {
     big.appendChild(f);
     setTimeout(() => f.remove(), 3200 + k * 350);
   }
-  if (BT) { BT.sfx('fanfare'); setTimeout(() => { if (current !== null) BT.say('おともだち いっぱい！', { pitch: 1.4 }); }, 300); }
+  if (BT) BT.sfx('fanfare');
   vibrate([30, 50, 30, 50, 30, 50, 30]);
 }
 
@@ -329,7 +402,8 @@ let quickTaps = 0, lastTap = 0, movedAt = 0;
 // n 個のきらきらと うごき。連打のたびに うごきを最初からやり直すと止まって見えるので、少し間をあける
 function move(x, y, n, first) {
   const a = ANIMALS[current];
-  sparkle(x, y, n);
+  if (look === 'photo') sparkle(x, y, n);
+  else { sparkle(x, y, 2); shower(a, first ? 14 : 6); }
   if (!first && Date.now() - movedAt < 600) return;
   movedAt = Date.now();
   // たまに、いつもと ちがう うごきをする
@@ -337,6 +411,7 @@ function move(x, y, n, first) {
   animalEl.className = '';
   void animalEl.offsetWidth;
   animalEl.className = 'act-' + m;
+  restart(document.getElementById('full'), 'act-photo');
   restart(soundEl, 'pop');
   vibrate(a.vib);
 }
@@ -357,7 +432,8 @@ function open(i, x, y) {
   current = i;
   const a = ANIMALS[i];
   big.style.setProperty('--c', a.c);
-  face(animalEl, a);
+  animalEl.textContent = a.e;
+  showFull(a);
   nameEl.textContent = a.name;
   soundEl.textContent = a.sound;
   restart(nameEl, 'pop');
@@ -379,7 +455,7 @@ function close() {
   big.classList.remove('show');
   const was = current;
   current = null;
-  big.querySelectorAll('.friend').forEach(f => f.remove());
+  big.querySelectorAll('.friend, .item').forEach(f => f.remove());
   if (++opens % 3 === 0 || Math.random() < 0.2) setTimeout(() => swapOne(was), 400);
   vibrate(15);
   if (BT) BT.hush();
