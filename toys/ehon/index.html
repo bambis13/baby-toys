@@ -206,6 +206,17 @@
   @keyframes wiggle { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-12deg)} 50%{transform:rotate(10deg)} 75%{transform:rotate(-6deg)} }
   .roll { animation: roll 1.4s ease-in-out; }
   @keyframes roll { 0%{transform:translateX(0) rotate(0)} 50%{transform:translateX(80px) rotate(200deg)} 100%{transform:translateX(0) rotate(0)} }
+  /* ころがって（走って）右のはしへ きえていく。タップのたびに はじめから */
+  .rollaway { animation: rollaway 1.8s ease-in forwards; }
+  @keyframes rollaway { 0%{transform:translate(0,0) rotate(0)} 100%{transform:translate(230px,112px) rotate(900deg)} }
+  .runoff { animation: runoff 1.3s ease-in forwards; }
+  @keyframes runoff { 0%{transform:translateX(0)} 20%{transform:translateX(-14px)} 100%{transform:translateX(330px)} }
+  .tohole { animation: tohole 1s ease-in forwards; }
+  @keyframes tohole { 0%{transform:translate(0,0)} 40%{transform:translate(110px,-50px) rotate(20deg)} 100%{transform:translate(204px,130px) rotate(60deg) scale(.15); opacity:0} }
+  .dive { animation: dive 1.2s ease-in forwards; }
+  @keyframes dive { 0%{transform:translate(0,0)} 45%{transform:translate(132px,-52px) rotate(20deg)} 100%{transform:translate(132px,70px) rotate(20deg) scale(.7); opacity:0} }
+  .dropin { animation: dropin .7s cubic-bezier(.5,0,.7,1.4) both; }
+  @keyframes dropin { from{transform:translateY(-300px)} }
   .flyaway { animation: flyaway 1.6s ease-in forwards; }
   @keyframes flyaway { 0%{transform:translate(0,0) rotate(0)} 30%{transform:translate(20px,-10px) rotate(8deg)} 100%{transform:translate(520px,-260px) rotate(80deg); opacity:0} }
   .bounce { animation: bounce .9s ease; transform-origin: bottom center; }
@@ -361,11 +372,29 @@ SHELVES.forEach(([key, label]) => {
   shelfEl.appendChild(row);
 });
 
+// ---- こえ ----
+// 絵をタップしたときのセリフは、とちゅうで切らない。話しているあいだのタップは、
+// 同じセリフなら何もしない。ちがうセリフ（しかけが進んだあとの「すっぽーん！」など）は 2 つまで順番を待って、つづけて話す。
+// 止めるのは ページをめくったとき・本をとじたとき・アプリをはなれたとき（quiet）
+let speaking = null, waiting = [], speakTimer = 0;
+function speak(text) {
+  if (!BT || !text || !BT.soundOn()) return;
+  if (speaking) { if (text !== speaking && !waiting.includes(text) && waiting.length < 2) waiting.push(text); return; }
+  speaking = text;
+  const done = () => { if (speaking !== text) return; clearTimeout(speakTimer); speaking = null; const next = waiting.shift(); if (next) speak(next); };
+  clearTimeout(speakTimer);
+  speakTimer = setTimeout(done, 15000); // 声が出せなかったときも、次のタップで話せるように
+  BT.say(text, { onend: done });
+}
+function quiet() { speaking = null; waiting = []; clearTimeout(speakTimer); if (BT) BT.hush(); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') quiet(); });
+
 // ---- よむ ----
 let book = null, pages = [], specs = [], cur = 0, busy = false;
 function open(id, at) {
   book = books.find(b => b.id === id);
   if (!book) { close(); return; }
+  quiet();
   if (BT) BT.useVoice('ehon-' + id);
   bookEl.innerHTML = ''; dots.innerHTML = '';
   specs = [{ text: book.title, svg: book.cover, cover: true, bg: book.coverBg, dark: book.coverDark, tap: s => anim(s.querySelector('.ch'), 'bounce', 900), sfx: 'chime' },
@@ -391,7 +420,7 @@ function open(id, at) {
       p._n = (p._n || 0) + 1;
       if (p.tap) p.tap(el.querySelector('svg'), p._n);
       buzz(30);
-      if (BT) { if (p.sfx) BT.sfx(typeof p.sfx === 'function' ? p.sfx(p._n) : p.sfx); const s = typeof p.say === 'function' ? p.say(p._n) : p.say; if (s) BT.say(s); }
+      if (BT) { if (p.sfx) BT.sfx(typeof p.sfx === 'function' ? p.sfx(p._n) : p.sfx); speak(typeof p.say === 'function' ? p.say(p._n) : p.say); }
     });
     if (p.end) {
       el.querySelector('.again').addEventListener('click', ev => { ev.stopPropagation(); open(book.id, 0); });
@@ -410,7 +439,7 @@ function close() {
   document.body.classList.remove('reading');
   document.body.style.background = '';
   history.replaceState(history.state, '', location.pathname);
-  if (BT) BT.hush();
+  quiet();
 }
 function reset(i) {
   // ページをひらき直したら、ぬけた・とんだ などを元にもどす
@@ -432,7 +461,8 @@ function go(dir) {
   const a = pages[cur], b = pages[next];
   busy = true; buzz(15);
   reset(next);
-  if (BT) { BT.hush(); BT.sfx('swish'); } // 文はおとなが読むので、めくっても読み上げない
+  quiet(); // めくったら、話しているセリフは止める（文はおとなが読むので、めくっても読み上げない）
+  if (BT) BT.sfx('swish');
   b.classList.remove('hidden', 'out-left');
   if (dir > 0) {
     b.style.zIndex = 1; a.style.zIndex = 2;
