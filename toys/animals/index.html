@@ -177,7 +177,7 @@
 // With the shared sound setting on (top page), the name and cry are read aloud, then the real cry plays
 // (shared/sounds/<snd>.mp3, free recordings; snd: null = no recording, a small synth sound instead).
 // 見た目は「えもじ」と「しゃしん」の2とおり（一覧は photos/<img>.jpg、大きい画面は写真まるごとの photos/full/<img>.jpg。出典は photos/CREDITS.md）。
-// 子どもは画面をずっと触っている前提：連打しても声は最後まで言う。大きい画面は 時間でも タップでも もどらず、もどるボタンの長押しで一覧にもどる。
+// 子どもは画面をずっと触っている前提：連打しても声は最後まで言う。大きい画面は、さわったり うごかしたりしている間は もどらず、静かになったら（QUIET_MS）一覧にもどる。もどるボタンの長押しでも もどる。
 const BT = window.BabyToys;
 
 const ANIMALS = [
@@ -345,6 +345,7 @@ function restart(el, cls) {
 function friends() {
   if (friended) return;
   friended = true;
+  friendsUntil = Date.now() + 3500;
   quietUntil = Date.now() + 1300 + GAP; // ファンファーレに鳴き声を重ねない
   const a = ANIMALS[current];
   const n = 3 + Math.floor(Math.random() * 3);
@@ -370,7 +371,7 @@ let cryToken = 0;
 let intro = false;       // 読み上げの途中か（途中のタップでは声を止めない・重ねない）
 let crying = false;      // 鳴き声の途中か
 let quietUntil = 0;      // この時刻までは、次の声・鳴き声を鳴らさない
-let friended = false;
+let friended = false, friendsUntil = 0;
 function realCry(a, then) {
   crying = true;
   const onend = () => { crying = false; quietUntil = Date.now() + GAP; if (then) then(); };
@@ -441,6 +442,7 @@ function open(i, x, y) {
   restart(nameEl, 'pop');
   big.classList.add('show');
   openedAt = Date.now();
+  busy();
   quickTaps = 0;
   friended = false;
   intro = true;
@@ -448,6 +450,55 @@ function open(i, x, y) {
   const at = openedAt;
   setTimeout(() => { if (current === i && openedAt === at) { move(x, y, 10, true); introduce(a); } }, 250);
 }
+
+// ---------- 静かになったら 一覧へ ----------
+// 「完全に止まった」ではなく「さわっていた・うごかしていた ときに比べて 静かになった」で決める。
+// ・タップ（指をおろす）は いつでも「うごき」。タップしている間は もどらない
+// ・指をすべらせる量 と 本体を うごかす量（ジャイロ。Android の Chrome は許可なしで使える）は、
+//   それぞれ 最近いちばん にぎやかだったときの QUIET_RATIO 未満になったら「静か」。
+//   親指が画面に のったまま止まっている・手で持っているだけ の小さなゆれは 静か にはいる
+// ・iPhone はセンサーに許可ダイアログが要るので使わない（指だけで決める）。センサーで絵は動かさない
+// 声・鳴き声・おともだちの途中では もどらず、終わってから もどる
+const QUIET_MS = 5000;   // これだけ 静かな時間が続いたら もどる
+const QUIET_RATIO = 0.25;
+const TICK = 250;
+const channel = (min) => ({ add: 0, fast: 0, peak: 0, min });
+const slide = channel(0.6);  // 1秒に 指が うごいた量（画面の高さ = 1）
+const shake = channel(0.4);  // 1秒あたりの 回した量（100°/秒 = 1。持っているだけのゆれは 15°/秒 まで引く）
+let lastBusy = 0;
+const busy = () => { lastBusy = Date.now(); };
+function tickChannel(c) {
+  const rate = c.add * 1000 / TICK; c.add = 0;
+  c.fast += (rate - c.fast) * (1 - Math.exp(-TICK / 1200));
+  c.peak = Math.max(c.fast, c.peak * Math.exp(-TICK / 15000));
+  return c.fast >= c.min && c.fast >= c.peak * QUIET_RATIO;
+}
+let lastXY = new Map();
+document.addEventListener('touchmove', (e) => {
+  if (current === null) return;
+  for (const t of e.changedTouches) {
+    const p = lastXY.get(t.identifier);
+    if (p) slide.add += Math.min(Math.hypot(t.clientX - p[0], t.clientY - p[1]), 120) / innerHeight;
+    lastXY.set(t.identifier, [t.clientX, t.clientY]);
+  }
+}, { passive: true });
+document.addEventListener('touchstart', (e) => { for (const t of e.changedTouches) lastXY.set(t.identifier, [t.clientX, t.clientY]); }, { passive: true });
+document.addEventListener('touchend', (e) => { for (const t of e.changedTouches) lastXY.delete(t.identifier); }, { passive: true });
+document.addEventListener('touchcancel', (e) => { for (const t of e.changedTouches) lastXY.delete(t.identifier); }, { passive: true });
+window.addEventListener('devicemotion', (e) => {
+  const g = e.rotationRate;
+  if (current === null || !g || g.alpha == null) return;
+  const dt = Math.min(Math.max((e.interval || 16) / 1000, 0.004), 0.1);
+  shake.add += Math.max(0, Math.hypot(g.alpha || 0, g.beta || 0, g.gamma || 0) - 15) / 100 * dt;
+});
+setInterval(() => {
+  const moving = tickChannel(slide) | tickChannel(shake); // 両方とも 数えつづける
+  if (current === null) return;
+  if (moving) busy();
+  const now = Date.now();
+  if (intro || crying || now < friendsUntil || now - openedAt < 600) { busy(); return; }
+  if (now - lastBusy >= QUIET_MS) close();
+}, TICK);
 
 let opens = 0, closedAt = 0;
 function close() {
@@ -467,6 +518,7 @@ document.addEventListener('pointerdown', e => {
   e.preventDefault();
   const x = e.clientX, y = e.clientY;
   if (current !== null) {
+    busy();
     // tapping the big animal again makes it move again
     if (Date.now() - openedAt > 300) tapAgain(x, y);
     return;
