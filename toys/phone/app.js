@@ -18,37 +18,17 @@
   const fill = (text) => C.fill(text, (S.childName || '').trim());
 
   // ---------- 音（WebAudio）----------
-  let actx = null;
-  function audio() {
-    if (!actx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) actx = new AC();
-    }
-    if (actx && actx.state === 'suspended') actx.resume();
-    return actx;
-  }
-  function tone(freq, start, dur, vol, type) {
-    const a = audio(); if (!a) return;
-    const o = a.createOscillator(); const g = a.createGain();
-    o.type = type || 'sine'; o.frequency.value = freq;
-    const t = a.currentTime + start;
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(a.destination);
-    o.start(t); o.stop(t + dur + 0.05);
-  }
   function playRingtone() {
     if (!S.sound || !S.ringtone) return;
     // マリンバ風のかわいい着信音
     const notes = [784, 659, 784, 1047, 988, 784];
-    notes.forEach((f, i) => tone(f, i * 0.16, 0.3, 0.25 * S.volume, 'triangle'));
+    notes.forEach((f, i) => BT.tone(f, i * 0.16, 0.3, 0.25, 'triangle'));
   }
   // よびだし音「プルルルル」（400Hz を1秒に16回ふるわせる、日本の電話の音）。耳に当てて遊ぶので小さめに鳴らす
   let ringback = [];
   function playRingback(start) {
     if (!S.sound) return;
-    const a = audio(); if (!a) return;
+    const a = BT.audio(); if (!a) return;
     const t = a.currentTime + start, end = t + 1.0, vol = 0.16 * S.volume;
     const o = a.createOscillator(), wobble = a.createOscillator();
     const depth = a.createGain(), trem = a.createGain(), g = a.createGain();
@@ -69,14 +49,12 @@
   }
   // 相手がでたときの「カチャ」
   function playPickup() {
-    if (!S.sound) return;
-    tone(1300, 0, 0.04, 0.12 * S.volume, 'square');
-    tone(700, 0.05, 0.06, 0.1 * S.volume, 'square');
+    BT.tone(1300, 0, 0.04, 0.12, 'square');
+    BT.tone(700, 0.05, 0.06, 0.1, 'square');
   }
 
   // ---------- こえ ----------
   BT.useVoice('phone');
-  document.addEventListener('pointerdown', audio, true);
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   function estimate(text, rate) { return Math.max(1100, text.length * 190 / (rate || 1)); }
@@ -166,7 +144,7 @@
       $('callTimer').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
     }, 500);
 
-    if (S.listen) await Ear.open(audio());
+    if (S.listen) await Ear.open(BT.audio());
     await sleep(600);
     await runSteps(buildScript(caller), caller, t);
     if (!t.cancelled) endCall();
@@ -175,6 +153,7 @@
   // 1ステップずつ話す。ask があれば子どものこえを待って、返事を変える
   const GAP = 1000; // セリフとセリフの間（ゆっくりめ）
   async function line(step, caller, t) {
+    if (t.cancelled) return; // 切ったあとに しゃべりださないように
     const text = fill(step.say);
     setCard(step.show || caller.emoji);
     $('caption').textContent = text;
@@ -313,7 +292,6 @@
   tick(); setInterval(tick, 10000);
 
   // 画面を消さない
-  window.__wantAwake = true;
   BT.keepAwake(true);
 
   // ---------- 設定 ----------

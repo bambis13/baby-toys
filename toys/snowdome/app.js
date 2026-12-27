@@ -6,7 +6,7 @@ import { paint, starGeo } from '../../shared/parts3d.js';
 import { WORLDS, groundAt } from './worlds.js';
 
 const BT = window.BabyToys;
-BT.babyProof(); BT.registerSW('../../sw.js'); window.__wantAwake = true; BT.keepAwake(true);
+BT.babyProof(); BT.registerSW('../../sw.js'); BT.keepAwake(true);
 
 const canvas = document.getElementById('stage');
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -371,7 +371,8 @@ function pick(e) {
   return q ? { point: ray.ray.at(q.distance + 1.2, new THREE.Vector3()) } : {};
 }
 canvas.addEventListener('pointerdown', (e) => {
-  e.preventDefault(); BT.keepAwake(true);
+  e.preventDefault();
+  if (e.isPrimary) fingers.clear(); // 離れた知らせが届かなかった指を捨てる
   try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
   const h = pick(e);
   fingers.set(e.pointerId, { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: false, base: h.base });

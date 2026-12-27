@@ -13,15 +13,17 @@
     mirrorCamera: true  // かがみの カメラボタン（自撮り）を出すか
   };
 
+  // 音を1つ鳴らすたびに読むので、中身が変わったときだけ ほどきなおす。返すのは写し（書きかえても save するまで効かない）
+  let savedText = null, saved = {};
   function load() {
     try {
-      return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(KEY) || '{}'));
-    } catch (e) {
-      return Object.assign({}, DEFAULTS);
-    }
+      const text = localStorage.getItem(KEY) || '{}';
+      if (text !== savedText) { saved = JSON.parse(text); savedText = text; }
+    } catch (e) { saved = {}; savedText = null; }
+    return Object.assign({}, DEFAULTS, saved);
   }
   function save(s) {
-    localStorage.setItem(KEY, JSON.stringify(s));
+    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* 空きがない・保存できない設定のとき */ }
   }
 
   // 赤ちゃんがピンチズームや長押しメニューで迷子にならないように
@@ -30,8 +32,10 @@
     document.addEventListener('gesturestart', (e) => e.preventDefault());
     document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
     document.addEventListener('touchmove', (e) => {
-      if (e.touches.length > 1) e.preventDefault();
+      if (e.touches.length > 1 && e.cancelable) e.preventDefault();
     }, { passive: false });
+    // iPhone は リンクや絵を長押しすると つまんで動かせてしまう
+    document.addEventListener('dragstart', (e) => e.preventDefault());
   }
 
   function vibrate(pattern) {
@@ -41,22 +45,30 @@
     }
   }
 
-  // 画面が消えないようにする（対応ブラウザのみ）
-  let wakeLock = null;
+  // 画面が消えないようにする（対応ブラウザのみ）。
+  // iPhone は はじめの1回を「タップの中」でしか受け付けないので、__wantAwake の間は 指が離れるたびに たしかめる
+  let wakeLock = null, askingLock = false;
   async function keepAwake(on) {
+    window.__wantAwake = !!on;
+    if (!on) {
+      const w = wakeLock; wakeLock = null;
+      if (w) { try { await w.release(); } catch (e) { /* noop */ } }
+      return;
+    }
+    if (!('wakeLock' in navigator) || wakeLock || askingLock || document.hidden) return;
+    askingLock = true;
     try {
-      if (on && 'wakeLock' in navigator && !wakeLock) {
-        wakeLock = await navigator.wakeLock.request('screen');
-        wakeLock.addEventListener('release', () => { wakeLock = null; });
-      } else if (!on && wakeLock) {
-        await wakeLock.release();
-        wakeLock = null;
-      }
+      const w = await navigator.wakeLock.request('screen');
+      if (window.__wantAwake) {
+        wakeLock = w;
+        w.addEventListener('release', () => { if (wakeLock === w) wakeLock = null; });
+      } else await w.release(); // 頼んでいる間に いらなくなった
     } catch (e) { /* noop */ }
+    askingLock = false;
   }
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && window.__wantAwake) keepAwake(true);
-  });
+  const stayAwake = () => { if (window.__wantAwake && !wakeLock) keepAwake(true); };
+  document.addEventListener('visibilitychange', stayAwake);
+  ['touchend', 'click'].forEach((ev) => document.addEventListener(ev, stayAwake, true));
 
   // 新しい版は sw.js が裏でそろえ、次にトップ画面を開いたときに切り替わる（遊んでいる途中では切り替わらない）
   function registerSW(path) {
@@ -131,13 +143,14 @@
     // さらに、戻る履歴に「見えない1ページ」を積んでおく。
     // Android/Chromeは「指でタップしている間に積んだ履歴」しか戻るの対象にしないので、
     // タップのたびに1枚ずつ積み増す（たくさん触るほど、たくさんスワイプしないと抜けない）。
+    // iPhone は 30秒に100回をこえると例外を出し、ほかの履歴の操作まで失敗するので、連打でも30秒に50回までにする。
     let lastPush = 0;
     function push() {
       try { history.pushState({ btGuard: Date.now() }, '', location.href); } catch (e) { /* noop */ }
     }
     function pushOnTap() {
       const now = Date.now();
-      if (now - lastPush < 150) return; // 1回のタップで何枚も積まない
+      if (now - lastPush < 600) return;
       lastPush = now;
       push();
     }
@@ -163,23 +176,7 @@
       a.removeAttribute('href');
       a.setAttribute('role', 'button');
       a.classList.add('bt-hold');
-      a.addEventListener('contextmenu', (e) => e.preventDefault());
-      let timer = null, raf = null, t0 = 0;
-      const stop = () => {
-        clearTimeout(timer); cancelAnimationFrame(raf); timer = null;
-        a.style.setProperty('--bt-p', 0);
-      };
-      const step = () => {
-        a.style.setProperty('--bt-p', Math.min(1, (performance.now() - t0) / HOLD_MS));
-        raf = requestAnimationFrame(step);
-      };
-      a.addEventListener('click', (e) => e.preventDefault());
-      a.addEventListener('pointerdown', (e) => {
-        e.preventDefault(); e.stopPropagation();
-        stop(); t0 = performance.now(); step();
-        timer = setTimeout(() => { stop(); location.replace(new URL(href, location.href).href); }, HOLD_MS);
-      });
-      ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => a.addEventListener(ev, stop));
+      holdButton(a, () => location.replace(new URL(href, location.href).href), { loose: true });
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lockNavigation);
@@ -190,9 +187,10 @@
   // ・押している間は要素の CSS 変数 --bt-p が 0→1 に増える（見た目は各ページで付ける）
   // ・2本目の指が触れる／指がずれる／離す と取り消し（手のひらでべたっと押しても動かない）
   // ・ふつうのタップでは onTap（ヒントを出すなど）だけ呼ぶ
+  // ・loose: true（もどるボタン用）なら、ほかの指や 指のずれでは取り消さない。子どもが画面をさわったままでも おとなが戻れるように
   function holdButton(el, onDone, opts) {
     opts = opts || {};
-    const ms = opts.ms || HOLD_MS;
+    const ms = opts.ms || HOLD_MS, loose = !!opts.loose;
     let timer = null, raf = null, t0 = 0, id = null, x0 = 0, y0 = 0, done = false;
     const touching = new Set();
     // 長押しで画面が変わっても、離した指のクリックが 下にあった別のボタンに落ちないようにする
@@ -220,17 +218,22 @@
       raf = requestAnimationFrame(step);
     };
     // 画面のどこかに他の指があるかを数える（ボタン外の指も含む）
-    const add = (e) => touching.add(e.pointerId);
+    // isPrimary は「ほかに触れている指がない」しるし。離れた知らせが届かなかった指が残っていたら ここで捨てる（残ると二度と長押しできない）
+    const add = (e) => {
+      if (e.isPrimary) touching.clear();
+      touching.add(e.pointerId);
+      if (!loose && id !== null) stop();
+    };
     const del = (e) => { touching.delete(e.pointerId); };
     document.addEventListener('pointerdown', add, true);
     ['pointerup', 'pointercancel'].forEach((ev) => document.addEventListener(ev, del, true));
-    document.addEventListener('pointerdown', (e) => { if (id !== null && e.pointerId !== id) stop(); }, true);
 
     el.addEventListener('click', (e) => e.preventDefault());
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault(); e.stopPropagation();
-      if (touching.size > 1 || id !== null) { stop(); return; }
+      if (loose) stop();
+      else if (touching.size > 1) return;
       id = e.pointerId; x0 = e.clientX; y0 = e.clientY; done = false;
       try { el.setPointerCapture(id); } catch (err) { /* noop */ }
       el.classList.add('bt-holding');
@@ -238,7 +241,7 @@
       timer = setTimeout(() => { done = true; stop(); eatClick(); onDone(); }, ms);
     });
     el.addEventListener('pointermove', (e) => {
-      if (e.pointerId === id && Math.hypot(e.clientX - x0, e.clientY - y0) > 14) stop();
+      if (!loose && e.pointerId === id && Math.hypot(e.clientX - x0, e.clientY - y0) > 14) stop();
     });
     el.addEventListener('pointerup', (e) => {
       if (e.pointerId !== id) return;
@@ -246,7 +249,7 @@
       stop();
       if (short && opts.onTap) opts.onTap();
     });
-    el.addEventListener('pointercancel', stop);
+    el.addEventListener('pointercancel', (e) => { if (e.pointerId === id) stop(); });
     el.addEventListener('lostpointercapture', (e) => { if (e.pointerId === id) stop(); });
   }
 
@@ -254,6 +257,8 @@
   // トップ画面の「おと あり／なし」（settings.sound）に従う。なしのときは何も鳴らさない。
   // 音はすべて端末内で作る（音声ファイルなし・オフラインでOK）。
   function soundOn() { return !!load().sound; }
+  // いま鳴らしてよいか。画面を消した・ほかのアプリへ行ったあとに、残っていた予定の音が鳴らないようにする
+  const audible = () => !document.hidden && soundOn();
   function setSound(on) { const s = load(); s.sound = !!on; save(s); }
 
   let actx = null;
@@ -262,12 +267,13 @@
       const AC = window.AudioContext || window.webkitAudioContext;
       if (AC) { try { actx = new AC(); } catch (e) { actx = null; } }
     }
-    if (actx && actx.state === 'suspended') { try { actx.resume(); } catch (e) { /* noop */ } }
+    // iPhone は 電話・Siri・アラームなどのあと 'interrupted' になる。ここで起こさないと、開き直すまで音が出ない
+    if (actx && actx.state !== 'running') { try { Promise.resolve(actx.resume()).catch(() => {}); } catch (e) { /* noop */ } }
     return actx;
   }
   // freq は数値か [開始, 終了]（なめらかに変わる）
   function tone(freq, start, dur, vol, type) {
-    if (!soundOn()) return;
+    if (!audible()) return;
     const a = audio(); if (!a) return;
     const o = a.createOscillator(); const g = a.createGain();
     const t = a.currentTime + (start || 0);
@@ -283,15 +289,17 @@
     o.connect(g).connect(a.destination);
     o.start(t); o.stop(t + dur + 0.05);
   }
-  // しゃっ・さーっ などの息のような音
+  // しゃっ・さーっ などの息のような音。もとの雑音は1回だけ作り、毎回ちがうところから使う
+  let hiss = null;
   function noise(start, dur, vol, freq) {
-    if (!soundOn()) return;
+    if (!audible()) return;
     const a = audio(); if (!a) return;
-    const len = Math.max(1, Math.floor(a.sampleRate * dur));
-    const buf = a.createBuffer(1, len, a.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    const src = a.createBufferSource(); src.buffer = buf;
+    if (!hiss) {
+      hiss = a.createBuffer(1, a.sampleRate * 2, a.sampleRate);
+      const d = hiss.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const src = a.createBufferSource(); src.buffer = hiss; src.loop = true;
     const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq || 2500; f.Q.value = 0.8;
     const g = a.createGain();
     const t = a.currentTime + (start || 0);
@@ -300,7 +308,7 @@
     g.gain.linearRampToValueAtTime(v, t + dur * 0.3);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f).connect(g).connect(a.destination);
-    src.start(t); src.stop(t + dur + 0.05);
+    src.start(t, Math.random() * 2); src.stop(t + dur + 0.05);
   }
   // ---------- 本物の音（録音ファイル）----------
   // shared/sounds/<名前>.mp3 を Web Audio で鳴らす。読み込めなければ fallback（合成音）を鳴らす。
@@ -321,10 +329,10 @@
     });
   }
   // opts: { vol, rate, fallback（読めなかったときの関数）, maxDur }  鳴らした長さ（秒）を返す（不明なら0）
-  let playing = [];
+  let playing = [], playToken = 0;
   function play(name, opts) {
     opts = opts || {};
-    if (!soundOn()) return 0;
+    if (!audible()) return 0;
     const a = audio(); if (!a) return 0;
     const start = (buf) => {
       const src = a.createBufferSource(); src.buffer = buf;
@@ -349,11 +357,12 @@
     const p = buffers[name];
     if (p instanceof Promise) {
       // まだ読み込み中：読めたらすぐ鳴らす。読めなければ合成音
-      p.then((buf) => { if (buf) start(buf); else if (opts.fallback) opts.fallback(); });
+      const token = playToken; // 読んでいる間に止められたら（hush）鳴らさない
+      p.then((buf) => { if (token !== playToken || !audible()) return; if (buf) start(buf); else if (opts.fallback) opts.fallback(); });
     } else if (opts.fallback) opts.fallback();
     return 0;
   }
-  function stopAll() { playing.forEach((s) => { try { s.stop(); } catch (e) { /* noop */ } }); playing = []; }
+  function stopAll() { playToken++; playing.forEach((s) => { try { s.stop(); } catch (e) { /* noop */ } }); playing = []; }
 
   const SFX = {
     pop:     () => tone([420, 980], 0, 0.14, 0.3),
@@ -370,24 +379,25 @@
     whistle: () => { tone(988, 0, 0.25, 0.12, 'sine'); tone(1175, 0.25, 0.5, 0.12, 'sine'); },
     zoom:    () => tone([200, 700], 0, 0.6, 0.12, 'sawtooth'),
   };
-  function sfx(name) { if (soundOn() && SFX[name]) SFX[name](); }
+  function sfx(name) { if (SFX[name]) SFX[name](); }
 
   // ---------- こえ（録音ずみのセリフ：VOICEVOX 春日部つむぎ）----------
   // shared/voice/<パック名>.bin に、おもちゃごとのセリフがまとまっている（作り方は tools/voice/）。
   // 形は [見出しの長さ uint32][見出し JSON {セリフ: [位置, 長さ]}][mp3 …]。mp3 は話すときに1文ずつ展開するので軽い。
   const VOICE_BASE = new URL('../voice/', SOUND_BASE).href;
-  const packs = {};      // パック名 -> Promise<{ index, data } | null>
+  // この形のファイルを読む（おんがくの band.bin も同じ形）。part([位置, 長さ]) で1つぶんの mp3 を取り出す
+  async function readPack(url) {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(url);
+    const ab = await r.arrayBuffer(), n = new DataView(ab).getUint32(0, true), base = 4 + n;
+    return { index: JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 4, n))), part: ([at, len]) => ab.slice(base + at, base + at + len) };
+  }
+  const packs = {};      // パック名 -> Promise<{ index, part } | null>
   let packName = null;   // いま使うパック
   let voiceToken = 0, voiceSrc = null;
   function loadPack(name) {
     if (!packs[name]) {
-      packs[name] = fetch(VOICE_BASE + name + '.bin')
-        .then((r) => { if (!r.ok) throw new Error(name); return r.arrayBuffer(); })
-        .then((ab) => {
-          const n = new DataView(ab).getUint32(0, true);
-          return { index: JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 4, n))), data: ab.slice(4 + n) };
-        })
-        .catch(() => { delete packs[name]; return null; });
+      packs[name] = readPack(VOICE_BASE + name + '.bin').catch(() => { delete packs[name]; return null; });
     }
     return packs[name];
   }
@@ -408,7 +418,7 @@
     if (!at) return false;
     let buf;
     try {
-      buf = await new Promise((res, rej) => a.decodeAudioData(pack.data.slice(at[0], at[0] + at[1]), res, rej));
+      buf = await new Promise((res, rej) => a.decodeAudioData(pack.part(at), res, rej));
     } catch (e) { return token === voiceToken ? false : null; }
     if (token !== voiceToken) return null;
     const src = a.createBufferSource(), g = a.createGain();
@@ -498,7 +508,7 @@
   // opts: { voiceRate（録音の声の高さと速さ。1 がそのまま）, pitch, rate（端末の声用）, onend（話し終わったとき） }
   function say(text, opts) {
     opts = opts || {};
-    if (!soundOn() || !text) return;
+    if (!audible() || !text) return;
     if (synth) synth.cancel();
     sayRecorded(text, opts.voiceRate).then((done) => {
       if (done === false) sayDevice(text, opts);
@@ -521,5 +531,5 @@
 
   window.BabyToys = { load, save, DEFAULTS, babyProof, vibrate, keepAwake, registerSW, update, version,
     soundOn, setSound, holdButton, tone, noise, sfx, say, hush, useVoice,
-    naturalRate, audio, play, preload };
+    naturalRate, audio, play, preload, readPack };
 })();

@@ -7,7 +7,7 @@ import { FRIENDS, TEETH, MOUTH, PAJAMAS, OUTFITS, BAGS, makeFriend, ARM, HEAD_AT
 import { BASIN, SPOUT, GERMS, makeRoom, makeTools, makeGerm, makeStain, makeDrop } from './room.js';
 
 const BT = window.BabyToys;
-BT.babyProof(); BT.registerSW('../../sw.js'); window.__wantAwake = true; BT.keepAwake(true);
+BT.babyProof(); BT.registerSW('../../sw.js'); BT.keepAwake(true);
 
 const canvas = document.getElementById('stage'), word = document.getElementById('word');
 const badges = [...document.querySelectorAll('.step')];
@@ -309,7 +309,7 @@ let taps = 0, onTap = null, onRub = null, tool = null, park = new THREE.Vector3(
 const toolGoal = new THREE.Vector3();
 function castTo(x, y) { ndc.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); finger.nx = ndc.x; finger.ny = ndc.y; ray.setFromCamera(ndc, camera); }
 canvas.addEventListener('pointerdown', (e) => {
-  e.preventDefault(); BT.keepAwake(true);
+  e.preventDefault();
   try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
   finger.id = e.pointerId; finger.down = true; finger.x = e.clientX; finger.y = e.clientY; finger.idle = 0; taps++;
   castTo(e.clientX, e.clientY);
