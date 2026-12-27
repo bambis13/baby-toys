@@ -48,13 +48,13 @@
   .chara { transform-origin: 200px 425px; }
 
   /* うで（左を描いて、右は裏返し） */
-  .arm { transform-origin: 140px 312px; transform: rotate(-168deg) scale(.6); }
-  .open .arm { transform: rotate(-46deg); }
+  .arm { transform-origin: 140px 300px; transform: rotate(-168deg) scale(.6); }
+  .open .arm { transform: rotate(-38deg); }
 
   /* 手（.other = はんたいの手・耳から のぞく） */
   .h-te .arm { transform: rotate(8deg) scale(1.12); }
   .h-te.peek:not(.other) .arm.left, .h-te.peek.other .arm.right { transform: rotate(-40deg); }
-  .h-te.open .arm { transform: rotate(-46deg); }
+  .h-te.open .arm { transform: rotate(-38deg); }
   /* しげみ：うしろに しゃがむ */
   .h-shigemi .chara { transform: translateY(-2px) scale(.6); }
   .h-shigemi.peek .chara { transform: translateY(-20px) scale(.86); }
@@ -63,21 +63,22 @@
   .h-shigemi.open .f-usagi { transform: translateY(-62px); }
   /* とびら：ちょうつがいは左 */
   .door { transform-origin: 68px 235px; }
-  .h-tobira .chara { transform: scale(.86); }
+  .h-tobira .chara { transform: translateY(-12px) scale(.78); }
   .h-tobira.peek .door { transform: scaleX(.6) skewY(-5deg); }
   .h-tobira.peek .chara { transform: translateX(44px) scale(.86) rotate(5deg); }
-  .h-tobira.open .door { transform: scaleX(.14) skewY(-13deg); }
+  .h-tobira.open .door { transform: scaleX(.14) skewY(-6deg); }
   .h-tobira.open .chara { transform: translateY(14px); }
   /* しっぽ：ねもとを中心に ふる */
   .tail { transform-origin: 262px 400px; }
-  .h-shippo.peek .tail { transform: rotate(20deg); }
-  .h-shippo.open .tail { transform: rotate(66deg) scale(.86); }
-  /* みみ：うさぎは おりたたむ、ぞうは とじる */
-  .h-mimi .f-usagi .ear { transform-origin: 152px 112px; transform: rotate(-184deg) scale(1.35, 1.08); }
+  .h-shippo.peek .tail { transform: rotate(15deg); }
+  .h-shippo.open .tail { transform: rotate(58deg) scale(.7); }
+  .h-shippo.open .chara { transform: translateX(-20px) scale(.9); }
+  /* みみ：うさぎは おりたたむ、ぞうは とじる。目だけ かくして、はな と くち は見せる */
+  .h-mimi .f-usagi .ear { transform-origin: 152px 112px; transform: rotate(-174deg) scale(1.02, .8); }
   .h-mimi.peek:not(.other) .f-usagi .ear.left, .h-mimi.peek.other .f-usagi .ear.right { transform: rotate(-70deg); }
   .h-mimi.open .f-usagi .ear { transform: rotate(-6deg); }
-  .f-zou .ear { transform-origin: 112px 180px; }
-  .h-mimi .f-zou .ear { transform: scaleX(-1); }
+  .f-zou .ear { transform-origin: 116px 180px; }
+  .h-mimi .f-zou .ear { transform: scaleX(-.72); }
   .h-mimi.peek:not(.other) .f-zou .ear.left, .h-mimi.peek.other .f-zou .ear.right { transform: scaleX(.6); }
   .h-mimi.open .f-zou .ear { transform: none; }
   /* はこ */
@@ -94,20 +95,22 @@
   .h-kasa .chara { transform: scale(.8); }
   .h-kasa.peek .kasa { transform: translate(76px, 96px); }
   .h-kasa.peek .chara { transform: translateX(-20px) scale(.9) rotate(-5deg); }
+  .h-kasa.peek .f-zou { transform: translateX(-2px) scale(.9) rotate(-5deg); }
   .h-kasa.peek .spin { transform: rotate(40deg); }
   .h-kasa.open .kasa { transform: translate(290px, 130px); }
-  .h-kasa.open .chara { transform: translateX(-12px); }
+  .h-kasa.open .chara { transform: translateX(-4px); }
+  .h-kasa.open .f-zou { transform: none; }
   .h-kasa.open .spin { transform: rotate(170deg); }
   /* カーテン */
-  .drape { transform-origin: 4px 0; }
   .h-curtain .chara { transform: scale(.9); }
-  .h-curtain.peek .drape { transform: scaleX(.74); }
+  .h-curtain.peek .drape { transform: translateX(-52px); }
   .h-curtain.open .chara { transform: none; }
-  .h-curtain.open .drape { transform: scaleX(.2); }
+  .h-curtain.open .drape { transform: translateX(-152px); }
+  .h-curtain.open .f-usagi { transform: scale(.88); }
   /* 木 */
-  .h-ki .chara { transform: translateX(-108px) scale(.7); }
-  .h-ki.peek .chara { transform: translateX(-18px) scale(.8) rotate(10deg); }
-  .h-ki.open .chara { transform: translateX(64px) scale(.9) rotate(6deg); }
+  .h-ki .chara { transform: translateX(-140px) scale(.6); }
+  .h-ki.peek .chara { transform: translateX(-50px) scale(.8) rotate(10deg); }
+  .h-ki.open .chara { transform: translateX(30px) scale(.8) rotate(4deg); }
   .h-ki.open .arm { transform: rotate(-34deg); }
   /* たまご：からの ぼうし */
   .cap { transform-origin: 200px 262px; }
