@@ -476,11 +476,6 @@ document.addEventListener('pointerdown', e => {
   if (card) open(+card.dataset.i, x, y);
 }, { passive: false });
 
-// while an animal is shown, the back button returns to the animal list first
-document.getElementById('back').addEventListener('click', e => {
-  if (current !== null) { e.preventDefault(); clearTimeout(closeTimer); close(); }
-});
-
 // えもじ／しゃしん。子どもが触っても変わらないよう、長押しでだけ切りかえる
 const lookBtn = document.getElementById('look');
 const lookHint = document.getElementById('lookHint');

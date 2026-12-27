@@ -462,7 +462,6 @@ document.addEventListener('visibilitychange', () => { touches = 0; });
 document.addEventListener('pointerup', () => { if (BT && BT.soundOn()) BT.audio(); });
 if (BT) {
   BT.babyProof();
-  window.__wantAwake = true;
   BT.keepAwake(true);
   BT.registerSW('../../sw.js');
   BT.useVoice('peekaboo');

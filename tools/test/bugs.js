@@ -1,0 +1,115 @@
+// 前に直したバグが戻っていないかの確認。[なまえ, async ({ browser, base, open, sleep }) => …]。だめなら例外を出す。
+const must = (ok, why) => { if (!ok) throw new Error(why); };
+const middle = (p, sel) => p.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, sel);
+async function tap(t, x, y) { await t.touch('touchStart', [{ x, y, id: 1 }]); await t.touch('touchEnd', []); }
+async function hold(t, sel, ms) { const at = await middle(t.p, sel); await t.touch('touchStart', [{ ...at, id: 1 }]); await new Promise((r) => setTimeout(r, ms)); await t.touch('touchEnd', []); }
+async function swipe(t, dx) {
+  const x = dx < 0 ? 300 : 90;
+  await t.touch('touchStart', [{ x, y: 700, id: 1 }]);
+  for (let k = 1; k <= 4; k++) await t.touch('touchMove', [{ x: x + dx * k / 4, y: 700, id: 1 }]);
+  await t.touch('touchEnd', []);
+}
+const pageNo = (p) => p.evaluate(() => [...document.querySelectorAll('#dots i')].findIndex((d) => d.classList.contains('on')));
+const using = (url, f, page) => async (o) => { const t = await o.open(o.browser, o.base + url, page); try { await f(t, o); must(!t.errors.length, t.errors.join('\n')); } finally { await t.ctx.close(); } };
+// 鳴らした音・話した声を数える
+const spyAudio = () => {
+  window.__started = 0; window.__ctx = 0;
+  for (const C of [AudioBufferSourceNode, OscillatorNode]) { const real = C.prototype.start; C.prototype.start = function (...a) { window.__started++; return real.apply(this, a); }; }
+  const AC = window.AudioContext; window.AudioContext = class extends AC { constructor(...a) { super(...a); window.__ctx++; window.__ac = this; } };
+};
+
+module.exports = [
+  ['えほん：連打したあとでも ページがめくれる（iPhone の履歴の上限）', using('toys/ehon/#neko', async (t, { sleep }) => {
+    for (let i = 0; i < 130; i++) { await tap(t, 200, 750); await sleep(155); }
+    for (let i = 0; i < 2; i++) { await swipe(t, -180); await sleep(900); }
+    must(await pageNo(t.p) === 2, 'ページが進まない: ' + await pageNo(t.p));
+  })],
+  ['でんわ：マイクの許可を待つ間に切ったら、マイクが残らない', using('toys/phone/', async (t, { sleep }) => {
+    await t.p.evaluate(() => { document.querySelector('.contact').click(); }); await sleep(3500);
+    await t.p.evaluate(() => document.getElementById('hangupBtn').click()); await sleep(1500);
+    must(await t.p.evaluate(() => window.__mics.length === 1 && window.__mics.every((s) => s.getTracks().every((k) => k.readyState === 'ended'))), 'マイクが入ったまま');
+  }, { init: () => {
+    localStorage.setItem('babytoys.settings.v1', '{"listen":true,"autoCall":false}');
+    window.__mics = [];
+    const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = async (c) => { await new Promise((r) => setTimeout(r, 1200)); const s = await real(c); window.__mics.push(s); return s; };
+  } })],
+  ['でんわ：切ったあとに しゃべりださない', using('toys/phone/', async (t, { sleep }) => {
+    // 返事の直前の わずかな間（350ミリ秒）に切る
+    await t.p.evaluate(() => {
+      const real = window.setTimeout; window.__said = 0; window.__off = false;
+      const say = BabyToys.say; BabyToys.say = (x, o) => { if (window.__off) window.__said++; say(x, o); };
+      window.setTimeout = (f, ms, ...a) => { if (ms === 350 && !window.__off) { real(() => { document.getElementById('hangupBtn').click(); window.__off = true; }, 50); } return real(f, ms, ...a); };
+      document.querySelector('.contact').click();
+    });
+    await t.p.waitForFunction(() => window.__off, null, { timeout: 25000 }); await sleep(1200);
+    must(await t.p.evaluate(() => window.__said) === 0, '切ったあとに話した');
+  }, { init: () => localStorage.setItem('babytoys.settings.v1', '{"autoCall":false}') })],
+  ['おと：電話や Siri で止められた音が、次のタップで もどる（iPhone）', using('toys/peekaboo/', async (t, { sleep }) => {
+    await tap(t, 200, 400); await sleep(300);
+    await t.p.evaluate(() => { const real = window.__ac.resume.bind(window.__ac); window.__woke = 0; Object.defineProperty(window.__ac, 'state', { configurable: true, get: () => 'interrupted' }); window.__ac.resume = () => { window.__woke++; return real(); }; });
+    await tap(t, 200, 400); await sleep(100);
+    must(await t.p.evaluate(() => window.__woke) > 0, '起こしていない');
+  }, { init: spyAudio })],
+  ['おと：画面を消したあとに 鳴らない', using('toys/peekaboo/', async (t, { sleep }) => {
+    await tap(t, 200, 400); await sleep(300);
+    await t.p.evaluate(() => { Object.defineProperty(document, 'hidden', { get: () => true }); Object.defineProperty(document, 'visibilityState', { get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); window.__started = 0; });
+    await sleep(5000);
+    must(await t.p.evaluate(() => window.__started) === 0, '鳴った');
+  }, { init: spyAudio })],
+  ['おと：読みこみ中に止めた音が、あとから鳴らない', using('toys/animals/', async (t, { sleep }) => {
+    await t.p.route('**/cow.mp3', async (r) => { await sleep(800); r.continue(); });
+    await tap(t, 200, 20); await sleep(300);
+    await t.p.evaluate(() => { BabyToys.play('cow'); BabyToys.hush(); window.__started = 0; }); await sleep(1500);
+    must(await t.p.evaluate(() => window.__started) === 0, '鳴った');
+  }, { init: spyAudio })],
+  ['でんわ・いないいないばあ：iPhone でも、さわったら 画面が消えなくなる', async (o) => {
+    for (const u of ['toys/phone/', 'toys/peekaboo/', 'toys/snowdome/']) await using(u, async (t, { sleep }) => { await tap(t, 200, 100); await sleep(400); must(await t.p.evaluate(() => window.__locks) === 1, u + ' ' + await t.p.evaluate(() => window.__locks)); })(o);
+  }],
+  ['トップ：離れた知らせが届かない指があっても、長押しのスイッチが使える', using('', async (t, { sleep }) => {
+    await t.p.evaluate(() => document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 77, pointerType: 'touch', isPrimary: true })));
+    await hold(t, '#snd', 1500); await sleep(100);
+    must(await t.p.evaluate(() => BabyToys.soundOn()) === false, 'スイッチが動かない');
+  })],
+  ['トップ：もう1本の指が触れていると、スイッチは動かない', using('', async (t, { sleep }) => {
+    const at = await middle(t.p, '#snd'), other = { x: 20, y: 20, id: 2 };
+    await t.touch('touchStart', [other]); await t.touch('touchStart', [other, { ...at, id: 1 }]); await sleep(1500); await t.touch('touchEnd', []);
+    must(await t.p.evaluate(() => BabyToys.soundOn()) === true, 'スイッチが動いた');
+  })],
+  ['おんがく：離れた知らせが届かない指があっても、曲が始まる', using('toys/music/', async (t, { sleep }) => {
+    await t.p.evaluate(() => { const at = (type, x) => document.getElementById('songs').dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 77, pointerType: 'touch', isPrimary: true, clientX: x, clientY: 400 })); at('pointerdown', 300); at('pointermove', 200); });
+    const at = await middle(t.p, '[data-song="0"] .sq'); await sleep(100);
+    await tap(t, 60, 400); await sleep(400); await tap(t, at.x, at.y); await sleep(300);
+    must(await t.p.evaluate(() => document.body.classList.contains('playing')), '曲が始まらない');
+  })],
+  ['どうぶつ：もどるボタンに ちょっと触れても、どうぶつが 引っこまない', using('toys/animals/', async (t, { sleep }) => {
+    const at = await middle(t.p, '.card'); await tap(t, at.x, at.y); await sleep(600);
+    const b = await middle(t.p, '#back'); await tap(t, b.x, b.y); await sleep(300);
+    must(await t.p.evaluate(() => document.getElementById('big').classList.contains('show')), '引っこんだ');
+  })],
+  ['どのおもちゃも、もどるボタンの長押しで ホームへ もどれる（ほかの指が触れていても）', async (o) => {
+    for (const u of ['phone', 'peekaboo', 'vehicles', 'toothbrush', 'ehon', 'animals', 'snowdome', 'music', 'mirror']) await using(`toys/${u}/`, async (t, { sleep, base }) => {
+      const sel = await t.p.evaluate(() => (document.querySelector('a.bt-hold') ? 'a.bt-hold' : '#home')), at = { ...await middle(t.p, sel), id: 1 }, kid = { x: 200, y: 600, id: 2 };
+      await t.touch('touchStart', [kid]); await t.touch('touchStart', [kid, at]); await sleep(1700);
+      for (let i = 0; i < 20 && t.p.url() !== base; i++) await sleep(200); // 3D は この環境では とても遅い
+      must(t.p.url() === base, u + ' から もどれない: ' + t.p.url());
+    })(o);
+  }],
+  ['オフラインでも、どの画面も ひらく', async ({ browser, serve, sleep }) => {
+    const server = await serve(), base = `http://127.0.0.1:${server.address().port}/`;
+    const ctx = await browser.newContext(), p = await ctx.newPage(), bad = [];
+    try {
+      await p.goto(base);
+      const saved = () => p.evaluate(async () => { for (const k of await caches.keys()) if (await (await caches.open(k)).match('__complete')) return !!navigator.serviceWorker.controller; return false; });
+      for (let i = 0; i < 60 && !(await saved()); i++) await sleep(1000);
+      server.close(); server.closeAllConnections(); // サーバーごと止める
+      p.on('requestfailed', (r) => { if (!/^blob:/.test(r.url())) bad.push(r.url()); });
+      p.on('pageerror', (e) => bad.push(String(e)));
+      for (const u of ['', 'phone/', 'peekaboo/', 'vehicles/', 'toothbrush/', 'ehon/', 'animals/', 'snowdome/', 'music/', 'mirror/', 'mirror/album.html']) {
+        await p.goto(base + (u && 'toys/' + u)); await sleep(700);
+        if (!(await p.evaluate(() => !!window.BabyToys))) bad.push(u + ' が ひらかない');
+      }
+    } finally { server.close(); await ctx.close(); }
+    must(!bad.length, bad.join('\n'));
+  }],
+];
