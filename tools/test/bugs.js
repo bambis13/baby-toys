@@ -115,6 +115,16 @@ module.exports = [
     const b = await middle(t.p, '#back'); await tap(t, b.x, b.y); await sleep(300);
     must(await t.p.evaluate(() => document.getElementById('big').classList.contains('show')), '引っこんだ');
   })],
+  ['どうぶつ：ほうっておいても引っこまず、6回うごいたら一覧にもどる', using('toys/animals/', async (t, { sleep }) => {
+    const shown = () => t.p.evaluate(() => document.getElementById('big').classList.contains('show'));
+    const at = await middle(t.p, '.card'); await tap(t, at.x, at.y); await sleep(15000);
+    must(await shown(), '時間で引っこんだ');
+    for (let i = 0; i < 5; i++) { await tap(t, 200, 500); await sleep(700); }
+    await sleep(2500);
+    must(await shown(), '5回で引っこんだ');
+    await tap(t, 200, 500); await sleep(3600);
+    must(!(await shown()), '6回でもどらない');
+  })],
   ['どのおもちゃも、もどるボタンの長押しで ホームへ もどれる（ほかの指が触れていても）', async (o) => {
     for (const u of ['phone', 'peekaboo', 'vehicles', 'toothbrush', 'ehon', 'animals', 'snowdome', 'music', 'mirror']) await using(`toys/${u}/`, async (t, { sleep, base }) => {
       const sel = await t.p.evaluate(() => (document.querySelector('a.bt-hold') ? 'a.bt-hold' : '#home')), at = { ...await middle(t.p, sel), id: 1 }, kid = { x: 200, y: 600, id: 2 };
