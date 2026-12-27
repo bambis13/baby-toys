@@ -383,7 +383,7 @@ function speak(text) {
   speaking = text;
   const done = () => { if (speaking !== text) return; clearTimeout(speakTimer); speaking = null; const next = waiting.shift(); if (next) speak(next); };
   clearTimeout(speakTimer);
-  speakTimer = setTimeout(done, 15000); // 声が出せなかったときも、次のタップで話せるように
+  speakTimer = setTimeout(done, 7000); // 声が出せなかったときも、次のタップで話せるように
   BT.say(text, { onend: done });
 }
 function quiet() { speaking = null; waiting = []; clearTimeout(speakTimer); if (BT) BT.hush(); }
