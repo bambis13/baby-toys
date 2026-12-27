@@ -21,7 +21,7 @@ const lean = (inner, deg, x, y) => `<g transform="rotate(${deg} ${x} ${y})">${in
   const mat = `<rect class="o" x="130" y="330" width="140" height="26" rx="8" fill="#7fae6a"/>`;
   const whoosh = `<g stroke="#fffaf0" stroke-width="7" stroke-linecap="round"><path d="M34 258 h34 M22 282 h40 M38 306 h28"/></g>`;
   EHON.add({
-    id: 'oto', shelf: 'hajimete', sky: 'page', title: 'おとの えほん', style: 'bold', color: 'var(--paint-yellow)', bg: '#fbe9a8', coverBg: '#f7d86c',
+    id: 'oto', shelf: 'hajimete', sky: 'page', title: 'おとの えほん', style: 'cut', color: 'var(--paint-yellow)', bg: '#fbe9a8', coverBg: '#f7d86c',
     cover: `${at(K.car({ c: '#e24b3b' }), 258, 122, 1.05)}${at(K.drum({ c: '#4f86c0' }), 132, 258, 1.45)}${at(K.star({ r: 40 }), 314, 286, 1)}<g fill="#2c2420"><path d="M70 96 v-34 l22 -6 v30" stroke="#2c2420" stroke-width="6" fill="none" stroke-linejoin="round"/><ellipse cx="62" cy="96" rx="11" ry="8"/><ellipse cx="84" cy="88" rx="11" ry="8"/></g>`,
     pages: [
       { text: 'じゃー', bg: '#bfe3f2', svg: `${tiles('#d3ecf6')}${floorB('#8fc4dc', 340)}${at(K.shower({ c: '#9aa6b5', p: '#9aa6b5' }), 168, 168, 1.5)}<g class="rain" style="opacity:.3">${drops}</g>${tubBack}${at(K.chick({ shadow: false }), 216, 292, .85, { cls: 'ck2' })}${tubFront}`,
@@ -58,7 +58,7 @@ const lean = (inner, deg, x, y) => `<g transform="rotate(${deg} ${x} ${y})">${in
     sfx: n => n === 1 ? 'pop' : 'boing', say: n => n === 1 ? who.replace('\n', ' ') : say });
   const back = p => K.isRoom(p) ? '' : `${K.clouds(2, 3)}`;
   EHON.add({
-    id: 'dareka', shelf: 'hajimete', sky: 'day', title: 'だれかな？', style: 'soft', paper: 'cloth', color: 'var(--paint-teal)', bg: '#efe3cf', coverBg: '#e6d6bd',
+    id: 'dareka', shelf: 'hajimete', sky: 'day', title: 'だれかな？', style: 'thin', paper: 'cloth', color: 'var(--paint-teal)', bg: '#efe3cf', coverBg: '#e6d6bd',
     cover: `${K.clouds(2, 3)}${gr}${at(K.animal('rabbit', { arms: 'none', shadow: false }), 190, Y(1.05, 330), 1.05)}${at(K.bush(), 190, 300, 1.75)}<text x="296" y="150" font-size="110" font-weight="800" fill="#e98570" font-family="sans-serif">?</text>`,
     pages: K.backdrop([
       reveal('くさむらに\nだれかな？', `${gr}${at(K.animal('rabbit', { arms: ['down', 'wave'], mouth: 'open' }), 200, Y(1.05, 334), 1.05, { cls: 'who' })}${at(K.bush(), 200, 300, 1.75, { cls: 'hd' })}`, '.hd', 'peek', 'ばあ！\nうさぎさん', 'ぴょんぴょん'),
@@ -81,7 +81,7 @@ const lean = (inner, deg, x, y) => `<g transform="rotate(${deg} ${x} ${y})">${in
     tap: s2 => anim(q(s2, '.m'), cls, ms), sfx, say });
   const back = `${K.clouds(2, 5)}${K.birds(270, 56)}`;
   EHON.add({
-    id: 'manekko', shelf: 'hajimete', sky: 'day', title: 'まねっこ できるかな', style: 'soft', paper: 'paper', color: 'var(--paint-blue)', bg: '#f5efe0', coverBg: '#f0e6cf',
+    id: 'manekko', shelf: 'hajimete', sky: 'day', title: 'まねっこ できるかな', style: 'thin', paper: 'paper', color: 'var(--paint-blue)', bg: '#f5efe0', coverBg: '#f0e6cf',
     cover: `${back}${gr}${at(K.animal('bear', { arms: 'up', mouth: 'open', look: 1 }), 122, Y(1, 340), 1)}${at(K.animal('rabbit', { arms: 'clap', eyes: 'happy', look: -1 }), 284, Y(.95, 340), .95)}`,
     pages: K.backdrop([
       one('くまさん\nばんざーい', '#f8ecd6', K.animal('bear', { arms: 'up', mouth: 'open' }), 1.3, 'jump', 'ばんざーい！', 'boing', 700),
@@ -115,7 +115,7 @@ const lean = (inner, deg, x, y) => `<g transform="rotate(${deg} ${x} ${y})">${in
   const wall = `<g transform="translate(300 118) scale(.9)">${K.windowFrame({ curtain: '#e9a99a' })}</g><g transform="translate(56 70)">${K.picture()}</g>`;
   const all = { arms: 'clap', eyes: 'happy', shadow: false };
   EHON.add({
-    id: 'mogumogu', shelf: 'hajimete', sky: 'room', title: 'もぐもぐ おいしいね', style: 'soft', paper: 'paper', color: 'var(--paint-orange)', bg: '#f4e7d0', coverBg: '#efdcbc',
+    id: 'mogumogu', shelf: 'hajimete', sky: 'room', title: 'もぐもぐ おいしいね', style: 'thick', paper: 'paper', color: 'var(--paint-orange)', bg: '#f4e7d0', coverBg: '#efdcbc',
     cover: `${wall}${table}${plateAt(72, 330, .9)}${plateAt(176, 344, .9)}${plateAt(276, 330, .9)}${plateAt(352, 348, .8)}${at(K.apple(), 72, 290, .85)}${at(K.banana(), 176, 318, .7)}${at(K.onigiri(), 276, 290, .85)}${at(K.strawberry(), 352, 316, .62)}`,
     pages: K.backdrop([
       eat('くまさん りんご\nしゃりしゃり', '#f6e2cf', K.animal('bear', open), K.apple(), 276, 1, 'しゃりしゃり'),
@@ -141,13 +141,13 @@ const lean = (inner, deg, x, y) => `<g transform="rotate(${deg} ${x} ${y})">${in
   const stars = dots([[40, 60], [110, 30], [360, 40], [300, 110], [50, 150], [200, 24], [250, 70], [150, 96, 1.8], [340, 170, 1.8]]);
   const nightRoom = `<rect x="-20" y="-20" width="440" height="440" fill="#3f4a80"/><rect x="-20" y="318" width="440" height="110" fill="#565a8a"/><path d="M-20 318 H420" stroke="#33416b" stroke-width="5"/>`;
   EHON.add({
-    id: 'oyasumi', shelf: 'hajimete', sky: 'night', coverDark: true, title: 'おやすみなさい', style: 'soft', paper: 'paper', color: '#6d72a8', bg: '#3a3d63', coverBg: '#4a4f7a',
+    id: 'oyasumi', night: true, shelf: 'hajimete', sky: 'night', coverDark: true, title: 'おやすみなさい', style: 'torn', paper: 'paper', color: '#6d72a8', bg: '#3a3d63', coverBg: '#4a4f7a',
     cover: `${stars}${at(K.moon(), 290, 104, 1.15)}${hill('#5f6a96', 300)}${at(K.animal('bear', { eyes: 'closed', arms: 'down', mouth: 'none', shadow: false }), 150, Y(1, 334), 1)}${K.zzz(214, 196, '#f3ead0')}`,
     pages: [
       { text: 'おひさま\nまた あした', bg: '#f3d6b4', sky: 'dusk', svg: `${K.birds(70, 70, '#8a5a4a')}${at(K.sun({ c: '#f2994e', r: '#ee7f4a' }), 206, 236, 1.7, { cls: 'sn' })}${hill('#c9a877', 286)}${K.miniTree(70, 276, 64, '#a98a5c', 1)}${K.miniTree(330, 292, 50, '#b0905f', 0)}`,
         tap: s => stay(q(s, '.sn'), 'fall'), sfx: 'down', say: 'また あした' },
-      sleepPage('ひよこさん\nおやすみ', '#e2c8cc', 'linear-gradient(#e6b3a6, #f3d2c2)', `${dots([[330, 60, 3]], '#fffaf0')}${branch}${at(K.chick({ eyes: 'closed', shadow: false }), 196, 222, 1.2, { cls: 'sl' })}${at(nest, 196, 284, 1.6)}${K.zzz(270, 150)}`),
-      sleepPage('うさぎさん\nおやすみ', '#bdb4d0', 'linear-gradient(#b3a4cc, #d9c6d8)', `${dots([[60, 50, 3], [330, 80, 2.5], [250, 36, 2]], '#fffaf0')}${hill('#9d97b6', 304)}${grass('#857fa3', 340)}${at(K.animal('rabbit', { eyes: 'closed', arms: 'down', mouth: 'none' }), 190, Y(1.25, 346), 1.25, { cls: 'sl' })}${K.zzz(268, 150)}`),
+      sleepPage('ひよこさん\nおやすみ', '#e2c8cc', 'linear-gradient(#e6b3a6, #f3d2c2)', `${dots([[330, 60, 3]], '#fffaf0')}${branch}${at(K.chick({ eyes: 'closed', shadow: false }), 196, 222, 1.2, { cls: 'sl' })}${at(nest, 196, 284, 1.6)}${K.zzz(270, 150, '#f3ead0')}`),
+      sleepPage('うさぎさん\nおやすみ', '#bdb4d0', 'linear-gradient(#b3a4cc, #d9c6d8)', `${dots([[60, 50, 3], [330, 80, 2.5], [250, 36, 2]], '#fffaf0')}${hill('#9d97b6', 304)}${grass('#857fa3', 340)}${at(K.animal('rabbit', { eyes: 'closed', arms: 'down', mouth: 'none' }), 190, Y(1.25, 346), 1.25, { cls: 'sl' })}${K.zzz(268, 150, '#f3ead0')}`),
       sleepPage('ぞうさん\nおやすみ', '#9a9cc4', 'linear-gradient(#7c84b8, #a9a8cf)', `${dots([[50, 60, 3], [120, 30], [340, 50, 3], [300, 110], [220, 30, 2]], '#fffaf0')}${hill('#7d80aa', 308)}${grass('#676a95', 344)}${at(K.animal('elephant', { eyes: 'closed', arms: 'down', mouth: 'none' }), 190, Y(1.2, 348), 1.2, { cls: 'sl' })}${K.zzz(284, 146, '#f3ead0')}`),
       { text: 'おつきさま\nこんばんは', bg: '#4a4f7a', dark: true, svg: `${stars}${at(K.moon({ face: true }), 200, 196, 2, { cls: 'mn' })}${[[70, 84], [334, 74], [60, 306], [340, 300], [300, 200]].map(([x, y], i) => at(K.star({ r: 13, c: '#f3e3a0' }), x, y, 1, { cls: 'twinkle', style: `animation-delay:${i * .3}s` })).join('')}`,
         tap: s => anim(q(s, '.mn'), 'glow', 1200), sfx: 'sparkle', say: 'こんばんは' },

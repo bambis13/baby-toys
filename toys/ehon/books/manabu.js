@@ -22,7 +22,7 @@ function oneByOne(items, last) {
   const colorPage = (text, bg, c1, c2, items, last) => Object.assign({ text, bg }, (() => { const o = oneByOne(items, last); o.svg = deco(c1, c2) + o.svg; return o; })());
   const R = '#d9523f', B = '#4f86c0', YE = '#f2c84a', GR = '#5f9f5c';
   EHON.add({
-    id: 'iro', shelf: 'manabu', sky: 'none', title: 'いろ いろ', style: 'flat', color: 'var(--paint-red)', bg: '#f6efe4', coverBg: '#f3ead8',
+    id: 'iro', shelf: 'manabu', sky: 'none', title: 'いろ いろ', style: 'cut', color: 'var(--paint-red)', bg: '#f6efe4', coverBg: '#f3ead8',
     cover: `<g style="mix-blend-mode:multiply"><circle cx="140" cy="150" r="92" fill="${R}"/><circle cx="260" cy="150" r="92" fill="${B}" opacity=".88"/><circle cx="140" cy="270" r="92" fill="${YE}" opacity=".88"/><circle cx="260" cy="270" r="92" fill="${GR}" opacity=".88"/></g>`,
     pages: [
       colorPage('あか', '#fbe4dc', '#f6c3b6', '#f2b2a4', [[K.apple({ c: R }), 'りんご', 112, 166, 1.15], [K.strawberry({ c: R }), 'いちご', 292, 172, 1.15], [K.car({ c: R }), 'くるま', 210, 316, 1]], 'あか いっぱい'),
@@ -49,7 +49,7 @@ function oneByOne(items, last) {
   };
   const line = n => Array.from({ length: n }, (_, i) => [n === 1 ? 226 : 76 + i * (248 / (n - 1)), 262 + (n > 3 ? (i % 2) * 56 - 28 : 0)]);
   EHON.add({
-    id: 'kazu', shelf: 'manabu', sky: 'none', title: 'いち に さん', style: 'bold', color: 'var(--paint-blue)', bg: '#eef4f8', coverBg: '#cfe3f0',
+    id: 'kazu', shelf: 'manabu', sky: 'none', title: 'いち に さん', style: 'pop', color: 'var(--paint-blue)', bg: '#eef4f8', coverBg: '#cfe3f0',
     cover: `${digit(1, '#d9523f', 40, 190, 150)}${digit(2, '#f2c84a', 150, 224, 150)}${digit(3, '#5f9f5c', 262, 190, 150)}${at(K.chick({ shadow: false }), 200, 318, .8)}`,
     pages: [
       countPage(1, '#fbe4dc', '#d9523f', () => K.apple(), 1.7, line),
@@ -79,7 +79,7 @@ function oneByOne(items, last) {
     sfx: n => (n - 1) % (finds.length + 1) === 0 ? 'boing' : 'pop',
     say: n => { const k = (n - 1) % (finds.length + 1); return k === 0 ? name : finds[k - 1][1] + 'も ' + name; } });
   EHON.add({
-    id: 'katachi', shelf: 'manabu', sky: 'none', title: 'まる さんかく しかく', style: 'flat', color: 'var(--paint-teal)', bg: '#f4efe6', coverBg: '#efe6d6',
+    id: 'katachi', shelf: 'manabu', sky: 'none', title: 'まる さんかく しかく', style: 'pop', color: 'var(--paint-teal)', bg: '#f4efe6', coverBg: '#efe6d6',
     cover: `<circle cx="118" cy="136" r="78" fill="#e98570"/><path d="M284 62 L358 196 H210Z" fill="#f2c84a" stroke="#f2c84a" stroke-width="14" stroke-linejoin="round"/><rect x="132" y="224" width="136" height="136" rx="12" fill="#4f86c0"/>`,
     pages: [
       shapePage('まる', '#fbe4dc', '#e98570', [[K.ball({ c: '#4f86c0' }), 'ボール', 112, .8], [K.sun(), 'おひさま', 292, .68]]),
@@ -109,7 +109,7 @@ function oneByOne(items, last) {
   const nightRoom = `<rect x="-20" y="-20" width="440" height="440" fill="#3f4a80"/><rect x="-20" y="318" width="440" height="110" fill="#565a8a"/><path d="M-20 318 H420" stroke="#33416b" stroke-width="5"/>`;
   const brush = at(K.toothbrush({ c: '#e98570' }), 24, -24, .46, { cls: 'tb', flip: true });
   EHON.add({
-    id: 'seikatsu', shelf: 'manabu', sky: 'room', title: 'できるかな？ いちにち', style: 'soft', paper: 'paper', color: 'var(--paint-green)', bg: '#fbf8f0', coverBg: '#f7f1e3',
+    id: 'seikatsu', shelf: 'manabu', sky: 'room', title: 'できるかな？ いちにち', style: 'thick', paper: 'paper', color: 'var(--paint-green)', bg: '#fbf8f0', coverBg: '#f7f1e3',
     cover: `${fl}${win(268, 132, 1.3)}${at(K.sun({ face: true }), 229, 100, .33)}${kid({ arms: 'up', mouth: 'open' }, 124, Y(1.15, 346), 1.15)}`,
     pages: [
       { text: 'あさだよ\nおはよう', bg: '#fdf3dc', svg: `${fl}${win(264, 136, 1.45)}${at(K.sun({ face: true }), 220, 100, .36, { cls: 'sn' })}${kid({ arms: 'up', mouth: 'open', look: 1 }, 112)}`,
@@ -142,7 +142,7 @@ function oneByOne(items, last) {
   const back = `${K.clouds(2, 6)}`;
   const sh = (rx) => `<ellipse cx="0" cy="0" rx="${rx}" ry="${(rx * .13).toFixed(1)}" fill="rgba(60,40,20,.13)"/>`;
   EHON.add({
-    id: 'ookii', shelf: 'manabu', sky: 'day', title: 'おおきい ちいさい', style: 'soft', paper: 'cloth', color: 'var(--paint-orange)', bg: '#f1e6d4', coverBg: '#e9dcc4',
+    id: 'ookii', shelf: 'manabu', sky: 'day', title: 'おおきい ちいさい', style: 'thin', paper: 'cloth', color: 'var(--paint-orange)', bg: '#f1e6d4', coverBg: '#e9dcc4',
     cover: `${back}${gr}${at(K.animal('elephant', { arms: 'up', look: 1 }), 150, Y(1.3, 344), 1.3)}${at(K.animal('mouse', { arms: 'up', look: -1, mouth: 'open' }), 332, Y(.42, 344), .42)}`,
     pages: K.backdrop([
       pair('ぞうさん おおきい\nねずみさん ちいさい', '#e6ecf2', K.animal('elephant', { look: 1 }), K.animal('mouse', { arms: 'up', look: -1, mouth: 'open' }), 150, Y(1.35, 346), 1.35, 334, Y(.4, 346), .4),

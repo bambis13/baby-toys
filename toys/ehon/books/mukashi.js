@@ -39,12 +39,12 @@ const steam = (x, y) => `<g stroke="#fffaf0" stroke-width="5" fill="none" stroke
   const supper = `${K.floor('#d9bf94', 246)}<g transform="translate(308 112) scale(.82)">${K.windowFrame({ night: true, curtain: '#d98f7c' })}</g><g transform="translate(86 96)">${K.picture()}</g>
     ${at(K.person('grandpa', { arms: 'up', eyes: 'happy', mouth: 'open', look: 1 }), 62, 262, .68)}${at(K.person('grandma', { arms: 'clap', eyes: 'happy', look: 1 }), 136, 264, .64)}
     ${at(K.person('girl', { arms: 'up', eyes: 'happy', mouth: 'open', look: -1 }), 266, 270, .56)}${at(K.animal('cat', { arms: 'up', eyes: 'happy', look: -1 }), 322, 280, .46)}${at(K.animal('dog', { arms: 'up', mouth: 'open', look: -1 }), 372, 276, .5)}
-    <ellipse class="o" cx="200" cy="336" rx="226" ry="44" fill="#b98a5c"/><ellipse cx="200" cy="330" rx="200" ry="33" fill="#c99a6a"/><rect x="-20" y="340" width="440" height="80" fill="#b98a5c"/>
+    <rect class="bgo" x="-20" y="340" width="440" height="80" fill="#b98a5c"/><ellipse class="bgo" cx="200" cy="336" rx="226" ry="44" fill="#b98a5c"/><ellipse class="scn" cx="200" cy="330" rx="200" ry="33" fill="#c99a6a"/>
     ${at(K.animal('mouse', { arms: 'up', eyes: 'happy' }), 128, 302, .27)}
     ${[[70, 338], [306, 340], [352, 332]].map(([x, y]) => at(K.bowl({ c: '#c9584a' }), x, y, .3, { cls: 'sb' })).join('')}
     ${steam(200, 250)}${at(`${K.bowl({ c: '#4f6f96' })}<g>${[[-34, -18], [-6, -24], [24, -18], [44, -10]].map(([x, y]) => `<path class="o" d="M${x - 14} ${y + 8} C${x - 16} ${y - 8} ${x + 16} ${y - 8} ${x + 14} ${y + 8}Z" fill="#fffaf0"/>`).join('')}<path d="M-20 -22 q4 -12 12 -8 M12 -24 q6 -10 12 -4" stroke="#7fae6a" stroke-width="5" fill="none" stroke-linecap="round"/></g>`, 200, 304, 1.05, { cls: 'kk' })}`;
   EHON.add({
-    id: 'kabu', shelf: 'mukashi', sky: 'warm', title: 'おおきな かぶ', style: 'soft', paper: 'paper', color: 'var(--paint-green)', bg: '#f6efda', coverBg: '#f3ead0',
+    id: 'kabu', shelf: 'mukashi', sky: 'warm', title: 'おおきな かぶ', style: 'kage', paper: 'paper', color: 'var(--paint-green)', bg: '#f6efda', coverBg: '#f3ead0',
     cover: `${K.far(270, '#b9cf98')}${at(K.sun(), 322, 78, .7)}${at(K.kabu(), 190, 236, 1.7)}${field(306)}${at(K.animal('mouse', { arms: 'up', look: -1, mouth: 'open' }), 330, Y(.5, 336), .5)}`,
     pages: K.backdrop([
       { text: 'おじいさん\nかぶの たねを まいたよ', svg: `${at(K.sun(), 322, 78, .7)}${field(288)}${at(K.person('grandpa', { arms: ['down', 'out'], look: 1 }), 130, Y(1.1, 322), 1.1)}${seeds}<g class="sprout">${at(sprout, 300, 318, 1.3, { cls: 'sp' })}</g>`,
@@ -90,7 +90,7 @@ const steam = (x, y) => `<g stroke="#fffaf0" stroke-width="5" fill="none" stroke
   const back = `${K.clouds(3, 2)}${K.birds(60, 60)}`;
   const sweat = `<g fill="#9fd0e6">${[[300, 222], [286, 240], [306, 246]].map(([x, y]) => `<path d="M${x} ${y} q-5 8 0 11 q5 -3 0 -11Z"/>`).join('')}</g>`;
   EHON.add({
-    id: 'kobuta', shelf: 'mukashi', sky: 'day', title: '3びきの こぶた', style: 'soft', paper: 'paper', color: 'var(--paint-pink)', bg: '#f1e6d2', coverBg: '#e9dcc4',
+    id: 'kobuta', shelf: 'mukashi', sky: 'day', title: '3びきの こぶた', style: 'naive', paper: 'paper', color: 'var(--paint-pink)', bg: '#f1e6d2', coverBg: '#e9dcc4',
     cover: `${K.clouds(2, 2)}${gr}${at(brick, 200, 180, 1.2)}${pig(0, 84, Y(.66, 336), .66, { arms: 'up', look: 1 })}${pig(1, 200, Y(.62, 350), .62, { arms: 'up', mouth: 'open' })}${pig(2, 316, Y(.66, 336), .66, { arms: 'up', look: -1 })}`,
     pages: K.backdrop([
       { text: 'こぶたの\nさんきょうだい', svg: `${gr}${pig(0, 84, Y(.9, 330), .9, { arms: ['wave', 'down'], look: 1 })}${pig(1, 206, Y(.82, 338), .82, { arms: 'up', mouth: 'open' })}${pig(2, 322, Y(.72, 330), .72, { arms: ['down', 'wave'], look: -1 })}`,
@@ -131,7 +131,7 @@ const steam = (x, y) => `<g stroke="#fffaf0" stroke-width="5" fill="none" stroke
   const island = `<path class="o" d="M232 330 C236 262 258 244 270 204 L286 222 L302 176 L322 210 L346 182 L364 226 C392 246 406 290 430 330Z" fill="#7d7a86"/><path d="M270 204 L286 222 L302 176 L322 210 L346 182 L364 226" stroke="#63606c" stroke-width="4" fill="none" stroke-linejoin="round"/><path d="M286 330 C286 286 304 272 322 272 C342 272 358 288 358 330Z" fill="#3f3d48"/>`;
   const chest = `<rect class="o" x="-58" y="-18" width="116" height="62" rx="4" fill="#9a6b48"/><path class="o" d="M-62 -18 C-62 -58 62 -58 62 -18Z" fill="#b27b4f"/><path d="M-36 -46 V44 M36 -46 V44" stroke="#eac25a" stroke-width="7"/><rect class="o" x="-10" y="-24" width="20" height="20" rx="3" fill="#eac25a"/><g fill="#f4d164">${[[-22, -52], [0, -58], [22, -52], [-10, -62], [12, -64]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="11" ry="6" stroke="#c9972e" stroke-width="2"/>`).join('')}</g>`;
   EHON.add({
-    id: 'momotaro', shelf: 'mukashi', sky: 'washi', title: 'ももたろう', style: 'ink', paper: 'fibers', color: 'var(--paint-red)', bg: '#efe3c8', coverBg: '#ead9b8',
+    id: 'momotaro', shelf: 'mukashi', sky: 'washi', title: 'ももたろう', style: 'torn', paper: 'fibers', color: 'var(--paint-red)', bg: '#efe3c8', coverBg: '#ead9b8',
     cover: `${K.mtns(236, '#8ea3a8')}${hill}${at(K.peach(), 86, 286, .9)}${at(momo({ arms: ['down', 'up'] }), 214, Y(1.15, 348), 1.15)}${at(K.animal('dog', { look: -1 }), 334, Y(.52, 352), .52)}`,
     pages: K.backdrop([
       { text: 'おばあさんが\nかわで せんたく', svg: `${at(K.pine(), 340, 178, 1.1)}${bank}${river}${at(K.person('grandma', { arms: ['down', 'out'], look: 1 }), 118, Y(1, 280), 1, { cls: 'gm' })}${at(tub, 262, 306, 1.1)}${wave(262, 334, 70)}`,
@@ -177,7 +177,7 @@ const steam = (x, y) => `<g stroke="#fffaf0" stroke-width="5" fill="none" stroke
   const firewood = `<g transform="rotate(-8)">${[[-16, 0], [0, -6], [16, 0], [-8, -16], [8, -16]].map(([x, y]) => `<circle class="o" cx="${x}" cy="${y}" r="9" fill="#c8925e"/><circle cx="${x}" cy="${y}" r="3.5" fill="#a26f43"/>`).join('')}<path d="M-28 -6 Q0 6 28 -6" stroke="#8f6a4c" stroke-width="4" fill="none"/></g>`;
   const back = p => p.dark ? '' : p.under ? '' : `${K.mtns(196, '#93a78f')}${K.farTrees(190, '#86a56c', 4, 7)}${K.birds(250, 50)}`;
   EHON.add({
-    id: 'omusubi', shelf: 'mukashi', sky: 'washi', title: 'おむすび ころりん', style: 'ink', paper: 'fibers', color: 'var(--paint-teal)', bg: '#ece6cc', coverBg: '#e6dcbc',
+    id: 'omusubi', shelf: 'mukashi', sky: 'washi', title: 'おむすび ころりん', style: 'torn', paper: 'fibers', color: 'var(--paint-teal)', bg: '#ece6cc', coverBg: '#e6dcbc',
     cover: `${K.mtns(196, '#93a78f')}${slope}${at(K.tree({ c: '#86a56c' }), 66, 176, 1)}${at(K.onigiri(), 196, 228, 1.25, { cls: 'om' })}<g stroke="#fffaf0" stroke-width="5" fill="none" stroke-linecap="round" opacity=".9"><path d="M112 190 q14 -8 26 2 M104 216 q12 -4 22 4"/></g>${holeAt(322, 352, 1.2)}${at(K.animal('mouse', { arms: 'up', look: -1, mouth: 'open' }), 346, Y(.46, 332), .46)}`,
     pages: K.backdrop([
       { text: 'おじいさん\nやまで おしごと', svg: `${slope}${at(K.tree({ c: '#86a56c' }), 318, 236, 1.15)}${at(firewood, 236, 268, 1.1)}${grandpa({ arms: ['down', 'up'], look: 1 }, 118, 150, 1)}`,
@@ -206,7 +206,7 @@ const steam = (x, y) => `<g stroke="#fffaf0" stroke-width="5" fill="none" stroke
 {
   const G1 = '#cfe3ba', G2 = '#b4d39f';
   const gr = K.hills(G1, G2, 270);
-  const flag = (c = '#d9604c') => `<path d="M0 0 V-92" stroke="#8f6a4c" stroke-width="5" stroke-linecap="round"/><path class="o" d="M2 -90 L52 -74 L2 -58Z" fill="${c}"/>`;
+  const flag = (c = '#d9604c') => `<path class="col" d="M0 0 V-92" stroke="#8f6a4c" stroke-width="5" stroke-linecap="round"/><g class="col"><path class="o" d="M2 -90 L52 -74 L2 -58Z" fill="${c}"/></g>`;
   const rab = (o = {}, x, y, s, cls = 'rb') => at(K.animal('rabbit', Object.assign({ c: '#ecd8b8', c2: '#f1aeaa' }, o)), x, y, s, { cls });
   const tur = (o = {}, x, y, s, cls = 'tt', flip = false) => at(K.turtle(o), x, y, s, { cls, flip });
   const back = `${K.clouds(3, 4)}${K.birds(200, 60)}`;
@@ -214,7 +214,7 @@ const steam = (x, y) => `<g stroke="#fffaf0" stroke-width="5" fill="none" stroke
   const speed = (x, y) => `<g stroke="#fffaf0" stroke-width="6" stroke-linecap="round" opacity=".9"><path d="M${x} ${y} h-46 M${x - 8} ${y + 22} h-34 M${x} ${y + 44} h-52"/></g>`;
   const gate = `<path d="M-64 0 V-150 M64 0 V-150" stroke="#8f6a4c" stroke-width="9" stroke-linecap="round"/><path d="M-64 -140 Q0 -112 64 -140" stroke="#8f6a4c" stroke-width="3" fill="none"/>${[-48, -24, 0, 24, 48].map((x, i) => `<path class="o" d="M${x - 10} ${-132 + Math.abs(x) * -.16} h20 l-10 22Z" fill="${['#d9604c', '#f2cf63', '#4f86c0', '#7fae6a', '#e98570'][i]}"/>`).join('')}`;
   EHON.add({
-    id: 'usagikame', shelf: 'mukashi', sky: 'day', title: 'うさぎと かめ', style: 'soft', paper: 'paper', color: 'var(--paint-blue)', bg: '#f4f1e8', coverBg: '#eef0e6',
+    id: 'usagikame', shelf: 'mukashi', sky: 'day', title: 'うさぎと かめ', style: 'kage', paper: 'paper', color: 'var(--paint-blue)', bg: '#f4f1e8', coverBg: '#eef0e6',
     cover: `${K.clouds(2, 4)}${gr}${at(K.sun(), 326, 74, .62)}${rab({ arms: ['down', 'wave'], look: 1 }, 122, Y(.95, 340), .95)}${tur({}, 290, 296, 1.05)}`,
     pages: K.backdrop([
       { text: 'うさぎさんと\nかめさん', svg: `${gr}${rab({ arms: ['down', 'wave'], look: 1, mouth: 'open' }, 116, Y(1, 340), 1)}${tur({}, 290, 292, 1.1)}`,
