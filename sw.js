@@ -9,6 +9,7 @@ const FILES = [
   'index.html',
   'manifest.webmanifest',
   'shared/common.js',
+  'shared/update.js',
   'shared/theme.css',
   'shared/parts3d.js',
   'shared/sounds/ambulance.mp3',
@@ -143,16 +144,47 @@ const FILES = [
 const DONE = '__complete'; // 全部そろったキャッシュに付ける印
 const TOP = new URL('./', location.href).pathname;
 
+async function download(f, onProgress) {
+  // no-cache：必ずサーバーに確認し、変わっていないファイルはダウンロードし直さない
+  const r = await fetch(f, { cache: 'no-cache' });
+  if (!r.ok) throw new Error(f);
+  const size = +r.headers.get('content-length') || 0, chunks = [], reader = r.body.getReader();
+  for (let got = 0; ;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value); got += value.length;
+    onProgress(size ? Math.min(0.99, got / size) : 0.5); // 圧縮されていると size より多く届く
+  }
+  onProgress(1);
+  return { r, body: new Blob(chunks) };
+}
+// 電波が一瞬とぎれただけなら やりなおす
+async function retry(job) {
+  for (let n = 1; ; n++) {
+    try { return await job(); } catch (e) {
+      if (n === 3) throw e;
+      await new Promise((ok) => setTimeout(ok, n * 1000));
+    }
+  }
+}
+
 // 全部取れたときだけ保存する（1つでも失敗したら何も変えない）
 async function saveAll() {
-  const got = await Promise.all(FILES.map(async (f) => {
-    // no-cache：必ずサーバーに確認し、変わっていないファイルはダウンロードし直さない
-    const r = await fetch(f, { cache: 'no-cache' });
-    if (!r.ok) throw new Error(f);
+  const parts = FILES.map(() => 0); // ファイルごとの進みぐあい（0〜1）
+  let toldAt = 0;
+  const tell = async () => {
+    const now = Date.now(), p = parts.reduce((a, b) => a + b, 0) / parts.length;
+    if (now - toldAt < 100 && p < 1) return;
+    toldAt = now;
+    // トップ画面の進みぐあい（shared/update.js）へ知らせる
+    for (const c of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) c.postMessage({ type: 'progress', p });
+  };
+  const got = await Promise.all(FILES.map(async (f, i) => {
+    const { r, body } = await retry(() => download(f, (p) => { parts[i] = p; tell(); }));
     // ブラウザのメモリに残った古いファイルが、版の切り替え後に使われないようにする
     const headers = new Headers(r.headers);
     headers.set('Cache-Control', 'no-cache');
-    return [f, new Response(await r.blob(), { headers })];
+    return [f, new Response(body, { headers })];
   }));
   const cache = await caches.open(CACHE);
   await Promise.all(got.map(([f, r]) => cache.put(f, r)));

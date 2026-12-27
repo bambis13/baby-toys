@@ -244,17 +244,9 @@
     const ver = document.getElementById('ver');
     const showVer = () => BabyToys.version().then((v) => { ver.textContent = v ? '（' + v + '）' : ''; });
     navigator.serviceWorker && navigator.serviceWorker.ready.then(showVer);
-    const btn = document.getElementById('upd');
-    // アップデートもページが読み込み直されるので、長押しでだけ動かす
-    BabyToys.holdButton(btn, async () => {
-      if (btn.disabled) return;
-      btn.disabled = true;
-      btn.textContent = 'こうしんちゅう…';
-      const ok = await BabyToys.update();
-      if (ok) { location.reload(); return; }
-      btn.textContent = 'ネットにつながると こうしんできます';
-      setTimeout(() => { btn.disabled = false; btn.textContent = 'アップデート '; btn.appendChild(ver); showVer(); }, 3000);
-    });
+    // 新しい版は自動で入る（shared/update.js）。ボタンは いますぐ取り直したいとき用
+    BabyToys.holdButton($('upd'), () => BabyUpdate.now(), { onTap: nudgeHint });
   </script>
+  <script src="shared/update.js"></script>
 </body>
 </html>
