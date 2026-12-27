@@ -158,9 +158,10 @@
   [data-style=chigiri] .art svg, [data-style=chigiri].cv svg { filter: saturate(1.1); }
   [data-style=torn] .art svg, [data-style=torn].cv svg { filter: saturate(1.15) contrast(1.05); }
   [data-style=torn] .ck { opacity: .35; }
+  /* naive：人物・どうぶつ・家は K.F（線のない色の面）。地の色は pageColor の CYC.naive */
   [data-style=naive] { --ink: #26264a; --lw: 4.5px; --flw: 4.5px; }
   [data-style=naive] .o, [data-style=naive] .ol { stroke: var(--ink); }
-  [data-style=naive] .art svg, [data-style=naive].cv svg { filter: saturate(1.6); }
+  [data-style=naive] .art svg, [data-style=naive].cv svg { filter: saturate(1.2); }
   [data-style=naive] .ck { fill: #f0627a; opacity: .8; }
   /* 紙の地（ページの背景に重ねる） */
   .paper { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .18 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
@@ -323,7 +324,7 @@ const SKY = {
   washi: 'linear-gradient(#e9dab6, #f3e8cf 60%)',
 };
 // 画風ごとのページの地の色（絵と文を同じ 1 色の紙にのせる）
-const CYC = { thick: ['#f7a640', '#fdf1d8', '#f3c94f'], naive: ['#f7b6c6', '#f6d24e', '#9fd3e6', '#b9dc8a'] };
+const CYC = { thick: ['#f7a640', '#fdf1d8', '#f3c94f'], naive: ['#f6d24e', '#9fd3e6', '#fbf3df', '#cdbfe8'] };
 const pageColor = (b, p, i) => {
   const st = b.style;
   if (st === 'pop') return '#1c1a1a';

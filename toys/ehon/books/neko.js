@@ -1,43 +1,54 @@
-// ねこの おさんぽ（もとの めくりえほん）
+// ねこの おさんぽ（もとの めくりえほん）。太い だいだい茶の線と ベタ塗りで、形から描く（K.S）
 (function () {
 "use strict";
 const { at } = K;
+const T = K.S, { piece, ell, rect } = T;
 const q = (s, x) => s.querySelector(x);
 const Y = (s, g = 318) => g - 88 * s;
-const C = '#e3a55e';
-const cat = (o = {}) => K.animal('cat', Object.assign({ c: C }, o));
-const gr = (c = '#b9d6a0', y = 318) => K.ground(c, y);
-const scarf = '<path class="o" d="M-30 6 C-12 16 12 16 30 6 L32 18 C12 28 -12 28 -32 18Z" fill="#d9604c"/><path class="o" d="M14 20 L28 46 L12 48 L6 24Z" fill="#d9604c"/>';
-const walker = o => cat(Object.assign({ extra: scarf }, o));
+const C = '#e8964a', RED = '#d9412f', WHITE = '#fbf6ea', LEAF = '#5f9a55';
+const gr = (c = '#a9cf7a', y = 318) => K.ground(c, y);
+const scarf = `${piece([[-27, 0], [0, 9], [27, 0], [29, 13], [0, 24], [-29, 13]], RED)}${piece([[8, 18], [24, 44], [10, 46], [2, 22]], RED)}`;
+const walker = o => T.animal('cat', Object.assign({ c: C }, o)) + scarf;
 
-const bfly = `<g class="wing l"><path class="o" d="M0 0 C-30 -62 -84 -52 -78 -8 C-76 14 -30 14 0 0Z" fill="#8f7fc0"/><path class="o" d="M0 4 C-34 6 -62 26 -46 50 C-32 66 -6 40 0 4Z" fill="#e9a0b0"/><circle cx="-50" cy="-18" r="10" fill="#f4d164"/></g><g class="wing r"><path class="o" d="M0 0 C30 -62 84 -52 78 -8 C76 14 30 14 0 0Z" fill="#8f7fc0"/><path class="o" d="M0 4 C34 6 62 26 46 50 C32 66 6 40 0 4Z" fill="#e9a0b0"/><circle cx="50" cy="-18" r="10" fill="#f4d164"/></g><ellipse cx="0" cy="8" rx="7" ry="40" fill="#5a463c"/><path d="M-3 -30 q-8 -24 -20 -28 M3 -30 q8 -24 20 -28" stroke="#5a463c" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
-const bloom = (c, k) => `<g transform="scale(${k})"><path d="M0 0 V-130" stroke="#6f9d5c" stroke-width="9" stroke-linecap="round"/><path d="M0 -50 C22 -84 50 -76 54 -58 C34 -44 14 -42 0 -50Z" fill="#7fae6a"/><path d="M0 -30 C-22 -64 -50 -56 -54 -38 C-34 -24 -14 -22 0 -30Z" fill="#7fae6a"/>${Array.from({ length: 6 }, (_, j) => `<ellipse class="o" cx="0" cy="-186" rx="20" ry="32" fill="${c}" transform="rotate(${j * 60} 0 -152)"/>`).join('')}<circle class="o" cx="0" cy="-152" r="22" fill="#f4d164"/></g>`;
-const umbrella = `<path d="M0 -50 V52" stroke="#8f6a4c" stroke-width="6" stroke-linecap="round"/><path class="o" d="M-104 -44 C-84 -128 84 -128 104 -44 C84 -58 62 -58 52 -44 C36 -58 16 -58 0 -44 C-16 -58 -36 -58 -52 -44 C-62 -58 -84 -58 -104 -44Z" fill="#f2c84a"/><path d="M-52 -44 C-44 -86 -20 -104 0 -106 M52 -44 C44 -86 20 -104 0 -106" stroke="#d9a23b" stroke-width="3" fill="none"/><circle cx="0" cy="-110" r="6" fill="#8f6a4c"/>`;
-const openCar = `<path class="o" d="M-128 -6 C-128 -30 -108 -40 -84 -40 H-58 L-44 -66 H-34 V-40 H96 C120 -40 132 -26 132 -6 V26 C132 36 126 40 118 40 H-116 C-124 40 -128 36 -128 26Z" fill="#d9523f"/><path d="M-128 8 H132" stroke="#b9402f" stroke-width="5"/><circle class="o" cx="118" cy="-14" r="10" fill="#f4d164"/><rect class="o" x="-136" y="18" width="20" height="12" rx="5" fill="#d8d2c6"/><g><circle class="o" cx="-74" cy="40" r="30" fill="#4b423c"/><circle cx="-74" cy="40" r="11" fill="#d8d2c6"/><circle class="o" cx="78" cy="40" r="30" fill="#4b423c"/><circle cx="78" cy="40" r="11" fill="#d8d2c6"/></g>`;
-const rainbow = ['#d9604c', '#ee9a4e', '#f2c84a', '#7fae6a', '#5f9bc8', '#8a6fb8'].map((c, i) => `<path d="M${30 + i * 20} 318 A${170 - i * 20} ${170 - i * 20} 0 0 1 ${370 - i * 20} 318" stroke="${c}" stroke-width="21" fill="none"/>`).join('');
+const house = `${rect(-52, -6, 104, 78, WHITE)}${piece([[-70, -2], [0, -66], [70, -2]], RED)}${rect(-12, 28, 26, 44, '#9a6b48')}${rect(20, 14, 22, 22, '#8fc7e8')}`;
+const sunFace = `${T.sun('#f2a23a')}${T.line('M-22 -6 q8 -9 16 0 M6 -6 q8 -9 16 0', T.SUMI, 4)}${T.line('M-12 14 q12 12 24 0', RED, 4)}`;
+const fence = y => `${[30, 100, 170, 240, 310, 380].map(x => rect(x - 7, y - 44, 14, 48, WHITE)).join('')}${rect(-30, y - 30, 460, 9, WHITE)}`;
+const bfly = `<g class="wing l"><path class="o" d="M0 0 C-30 -62 -84 -52 -78 -8 C-76 14 -30 14 0 0Z" fill="#8f7fc0"/><path class="o" d="M0 4 C-34 6 -62 26 -46 50 C-32 66 -6 40 0 4Z" fill="#e98fa8"/><circle cx="-50" cy="-18" r="10" fill="#f4d164"/></g><g class="wing r"><path class="o" d="M0 0 C30 -62 84 -52 78 -8 C76 14 30 14 0 0Z" fill="#8f7fc0"/><path class="o" d="M0 4 C34 6 62 26 46 50 C32 66 6 40 0 4Z" fill="#e98fa8"/><circle cx="50" cy="-18" r="10" fill="#f4d164"/></g>${ell(0, 8, 7, 38, '#5a463c', { rim: false })}<path d="M-3 -30 q-8 -24 -20 -28 M3 -30 q8 -24 20 -28" stroke="#5a463c" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+// 花：くきと 花びら 5 まい。small は 遠くの小さい花
+const petals = (c, cy, r = 20, pr = 15) => `${Array.from({ length: 5 }, (_, j) => { const a = j * Math.PI * 2 / 5 - Math.PI / 2; return ell(Math.cos(a) * r, cy + Math.sin(a) * r, pr, pr, c, { n: 8 }); }).join('')}${ell(0, cy, 11, 11, '#f4d164', { n: 8 })}`;
+const small = c => `${T.line('M0 40 V-4', LEAF, 6)}${petals(c, -14, 15, 11)}`;
+const bloom = (c, k) => `<g transform="scale(${k})">${T.line('M0 0 V-130', LEAF, 9)}${piece([[0, -50], [22, -80], [50, -74], [54, -58], [30, -44]], LEAF)}${piece([[0, -30], [-22, -60], [-50, -54], [-54, -38], [-30, -24]], LEAF)}${petals(c, -152, 32, 22)}</g>`;
+const umbrella = `${T.line('M0 -50 V52', '#8f6a4c', 6)}<path class="o" d="M-104 -44 C-84 -128 84 -128 104 -44 C84 -58 62 -58 52 -44 C36 -58 16 -58 0 -44 C-16 -58 -36 -58 -52 -44 C-62 -58 -84 -58 -104 -44Z" fill="#f2c53a"/>${ell(0, -112, 6, 6, '#8f6a4c', { rim: false })}`;
+const openCar = `${piece([[-128, -6], [-112, -38], [-58, -40], [-46, -66], [-34, -66], [-34, -40], [100, -40], [130, -22], [132, 30], [118, 40], [-116, 40], [-128, 30]], RED)}${ell(116, -14, 10, 10, '#f4d164', { n: 8 })}${ell(-74, 40, 30, 30, '#4b423c', { n: 12 })}${ell(-74, 40, 11, 11, '#d8d2c6', { rim: false })}${ell(78, 40, 30, 30, '#4b423c', { n: 12 })}${ell(78, 40, 11, 11, '#d8d2c6', { rim: false })}`;
+const rainbow = ['#d9412f', '#ee8a3e', '#f2c53a', '#6fae5a', '#4f8fc8', '#8a6fb8'].map((c, i) => `<path d="M${30 + i * 20} 318 A${170 - i * 20} ${170 - i * 20} 0 0 1 ${370 - i * 20} 318" stroke="${c}" stroke-width="21" fill="none"/>`).join('');
+const rainCloud = `${T.cloud('#c9d0d4')}${T.line('M-26 -6 q7 7 14 0 M10 -6 q7 7 14 0', T.SUMI, 3)}`;
+// よる：まど・ベッドで ねむる ねこ
+const nightWin = `${rect(-46, -52, 92, 104, '#27305c', { sharp: true })}${T.line('M-46 0 H46 M0 -52 V52', '#c9b58a', 5)}`;
+const sleepCat = `${piece([[-30, -12], [-26, -42], [-6, -24]], C)}${piece([[30, -12], [26, -42], [6, -24]], C)}${ell(0, 0, 35, 29, C)}${T.line('M-19 -3 q6 6 12 0 M7 -3 q6 6 12 0', T.SUMI, 3.2)}${ell(0, 9, 5, 4, '#f1a39a', { rim: false })}`;
+const bed = `${rect(-112, 16, 224, 40, '#b98a5c')}${rect(-104, 0, 208, 34, WHITE)}${ell(-66, -6, 34, 15, WHITE, { n: 10 })}${at(sleepCat, -64, -22, .8, { cls: 'kd' })}${piece([[-40, -22], [100, -26], [108, 34], [-44, 36]], '#e98fa8')}${[[-12, -4], [24, 12], [58, -6], [84, 14]].map(([x, y]) => ell(x, y, 5, 5, WHITE, { rim: false })).join('')}`;
 
 const PAGES = [
-  { text: 'おさんぽ いこう', bg: '#f7eedb', svg: `${K.clouds(2, 1)}${gr()}${at(K.house({ r: '#c9584a' }), 92, 238, 1)}<path d="M92 320 C120 340 170 352 240 356" stroke="#e9d9b0" stroke-width="26" fill="none" stroke-linecap="round"/>${at(walker({ arms: ['down', 'wave'], mouth: 'open', look: 1 }), 248, Y(1.25, 350), 1.25, { cls: 'bob' })}`,
+  { text: 'おさんぽ いこう', svg: `${gr()}${at(house, 92, 246, 1)}<path d="M92 320 C120 340 170 352 240 356" stroke="#e9d9b0" stroke-width="26" fill="none" stroke-linecap="round"/>${at(walker({ arms: ['down', 'wave'], mouth: 'open', look: 1 }), 248, Y(1.25, 350), 1.25, { cls: 'bob' })}`,
     tap: s => anim(q(s, '.bob'), 'jump'), sfx: 'boing' },
-  { text: 'おひさま おはよう', bg: '#fbefc9', svg: `${at(K.sun({ face: true }), 200, 150, 1.5, { id: 'sun' })}${gr('#c5dba4', 330)}${at(walker({ arms: 'up', eyes: 'happy', mouth: 'open' }), 200, Y(.8, 366), .8, { cls: 'ct' })}`,
+  { text: 'おひさま おはよう', svg: `${at(sunFace, 200, 128, 1.25, { id: 'sun' })}${gr('#a9cf7a', 330)}${at(walker({ arms: 'up', eyes: 'happy', mouth: 'open' }), 200, Y(.8, 366), .8, { cls: 'ct' })}`,
     tap: s => { anim(q(s, '#sun'), 'spin'); anim(q(s, '.ct'), 'jump'); }, sfx: 'chime' },
-  { text: 'わんわん こんにちは', bg: '#f6ead7', svg: `${K.clouds(2, 4)}${gr()}${K.fence ? K.fence(318) : ''}${at(walker({ arms: ['down', 'wave'], look: 1, mouth: 'open' }), 112, Y(1.1, 350), 1.1, { cls: 'ct' })}${at(K.animal('dog', { arms: ['wave', 'down'], look: -1, mouth: 'open', eyes: 'happy' }), 284, Y(1.2, 350), 1.2, { id: 'dog' })}`,
+  { text: 'わんわん こんにちは', svg: `${gr()}${fence(318)}${at(walker({ arms: ['down', 'wave'], look: 1, mouth: 'open' }), 112, Y(1.1, 350), 1.1, { cls: 'ct' })}${at(T.animal('dog', { arms: ['wave', 'down'], look: -1, mouth: 'open', eyes: 'happy' }), 284, Y(1.2, 350), 1.2, { id: 'dog' })}`,
     tap: s => anim(q(s, '#dog'), 'jump'), say: 'わんわん！' },
-  { text: 'ぶーぶー はしるよ', bg: '#e2ecdf', svg: `${K.clouds(2, 2)}${K.ground('#b9d6a0', 276)}<rect x="-20" y="296" width="440" height="74" fill="#a9a39a"/><path d="M-20 333 H420" stroke="#fbf4e6" stroke-width="6" stroke-dasharray="30 24"/><path d="M-20 296 H420 M-20 370 H420" stroke="#8f897f" stroke-width="4"/><g id="car">${at(walker({ arms: 'none', look: 1, mouth: 'open', shadow: false }), 196, 222, .8)}${at(openCar, 200, 292, 1)}</g>`,
+  { text: 'ぶーぶー はしるよ', svg: `${K.ground('#a9cf7a', 276)}<rect x="-20" y="296" width="440" height="74" fill="#a9a39a"/><path d="M-20 333 H420" stroke="#fbf4e6" stroke-width="6" stroke-dasharray="30 24"/><g id="car">${at(walker({ arms: 'none', look: 1, mouth: 'open' }), 196, 222, .8)}${at(openCar, 200, 292, 1)}</g>`,
     tap: s => anim(q(s, '#car'), 'drive', 1600), sfx: 'horn', say: 'ぶーぶー' },
-  { text: 'ちょうちょ ひらひら', bg: '#f4dde1', svg: `${gr('#b9d6a0', 326)}${[[40, '#ee9a8e'], [366, '#f4d164'], [96, '#9acfe5']].map(([x, c]) => at(K.flower({ c }), x, 286, .62)).join('')}${at(walker({ arms: 'up', look: -1, mouth: 'open' }), 252, Y(1.05, 352), 1.05, { cls: 'ct' })}<g id="bfly">${at(bfly, 120, 130, 1)}</g>`,
+  { text: 'ちょうちょ ひらひら', svg: `${gr('#a9cf7a', 326)}${[[40, '#ee8a7e'], [366, '#f4d164'], [96, '#8fc7e8']].map(([x, c]) => at(small(c), x, 290, .9)).join('')}${at(walker({ arms: 'up', look: -1, mouth: 'open' }), 252, Y(1.05, 352), 1.05, { cls: 'ct' })}<g id="bfly">${at(bfly, 120, 130, 1)}</g>`,
     tap: s => { const b = q(s, '#bfly'); b.style.transformBox = 'fill-box'; anim(b, 'flutter', 1800); }, sfx: 'sparkle', say: 'ひらひら' },
-  { text: 'おはな いいにおい', bg: '#eaefde', svg: `${gr('#b9d6a0', 326)}${[[84, '#ee9a8e', .8], [182, '#f2c84a', 1.02], [276, '#8fc3e0', .84]].map(([x, c, k]) => `<g transform="translate(${x} 336)"><g class="flower" style="transform-box:fill-box;transform-origin:bottom center">${bloom(c, k)}</g></g>`).join('')}${at(walker({ arms: ['out', 'down'], look: -1, eyes: 'closed', mouth: 'smile' }), 338, Y(.8, 356), .8, { cls: 'ct' })}`,
+  { text: 'おはな いいにおい', svg: `${gr('#a9cf7a', 326)}${[[84, '#ee8a7e', .8], [182, '#f2c53a', 1.02], [276, '#8fc7e8', .84]].map(([x, c, k]) => `<g transform="translate(${x} 336)"><g class="flower" style="transform-box:fill-box;transform-origin:bottom center">${bloom(c, k)}</g></g>`).join('')}${at(walker({ arms: ['out', 'down'], look: -1, eyes: 'closed', mouth: 'smile' }), 338, Y(.8, 356), .8, { cls: 'ct' })}`,
     tap: s => s.querySelectorAll('.flower').forEach((f, i) => setTimeout(() => anim(f, 'grow'), i * 150)), sfx: 'pop' },
-  { text: 'あめ ざーざー', bg: '#dfe5e6', svg: `${K.ground('#a9c79a', 326)}<g id="rain"><g>${Array.from({ length: 16 }, (_, i) => `<path class="drop" style="animation-delay:${((i * 0.37) % 1).toFixed(2)}s" d="M${34 + i * 22} ${132 + (i % 3) * 16} q-7 12 0 17 q7 -5 0 -17Z" fill="#6fb0d0"/>`).join('')}</g>${at(K.cloud({ c: '#c9d0d4', face: true, eyes: 'closed' }), 200, 84, 1.9, { id: 'cloud' })}</g>${at(walker({ arms: ['down', 'up'], look: 0 }), 200, Y(.95, 356), .95, { cls: 'ct' })}${at(umbrella, 236, 232, .95)}`,
+  { text: 'あめ ざーざー', svg: `${K.ground('#9fc47a', 326)}<g id="rain"><g>${Array.from({ length: 16 }, (_, i) => `<path class="drop" style="animation-delay:${((i * 0.37) % 1).toFixed(2)}s" d="M${34 + i * 22} ${132 + (i % 3) * 16} q-7 12 0 17 q7 -5 0 -17Z" fill="#4f8fc8"/>`).join('')}</g>${at(rainCloud, 200, 84, 1.9, { id: 'cloud' })}</g>${at(walker({ arms: ['down', 'up'], look: 0 }), 200, Y(.95, 356), .95, { cls: 'ct' })}${at(umbrella, 236, 232, .95)}`,
     tap: s => { const r = q(s, '#rain'); r.classList.add('rain-on'); anim(q(s, '#cloud'), 'pop'); clearTimeout(r._t); r._t = setTimeout(() => r.classList.remove('rain-on'), 1500); }, sfx: 'swish', say: 'ざーざー' },
-  { text: 'にじ でたね', bg: '#dcecf1', svg: `<g id="rainbow">${rainbow}</g>${gr('#b9d6a0', 322)}${at(K.cloud(), 40, 300, 1.1)}${at(K.cloud(), 362, 300, 1.1)}${at(walker({ arms: 'up', eyes: 'happy', mouth: 'open' }), 200, Y(.95, 360), .95, { cls: 'ct' })}`,
+  { text: 'にじ でたね', svg: `<g id="rainbow">${rainbow}</g>${gr('#a9cf7a', 322)}${at(T.cloud(), 40, 300, 1.1)}${at(T.cloud(), 362, 300, 1.1)}${at(walker({ arms: 'up', eyes: 'happy', mouth: 'open' }), 200, Y(.95, 360), .95, { cls: 'ct' })}`,
     tap: s => { anim(q(s, '#rainbow'), 'shine', 1200); anim(q(s, '.ct'), 'jump'); }, sfx: 'chime' },
-  { text: 'おうちで おやすみ', bg: '#393550', dark: true, svg: `<rect x="-20" y="-20" width="440" height="440" fill="#3f4a80"/><rect x="-20" y="318" width="440" height="110" fill="#565a8a"/><path d="M-20 318 H420" stroke="#33416b" stroke-width="5"/><g transform="translate(104 118) scale(1.1)">${K.windowFrame({ night: true, curtain: '#8f86c0' })}</g>${[[250, 70, 11], [330, 110, 8], [292, 170, 9]].map(([x, y, r], i) => at(K.star({ r, c: '#f3e3a0' }), x, y, 1, { cls: 'twinkle', style: `animation-delay:${i * .4}s` })).join('')}${at(K.moon(), 330, 60, .5, { id: 'moon' })}${at(K.rug({ c: '#7f86b8', rx: 150 }), 200, 372, 1)}<g transform="translate(200 284) scale(1.4)">${K.inBed(cat({ eyes: 'closed', arms: 'none', mouth: 'none', shadow: false }), { c: '#e9a99a', dot: true, cls: 'kd' })}</g>${K.zzz(160, 214, '#f3ead0')}`,
+  { text: 'おうちで おやすみ', dark: true, svg: `<rect x="-20" y="318" width="440" height="120" fill="#565a8a"/>${at(nightWin, 104, 130, 1.1)}${[[76, 104, 9], [128, 150, 7], [250, 70, 11], [330, 130, 8], [292, 180, 9]].map(([x, y, r], i) => at(T.star(r, '#f3e3a0', { rim: false }), x, y, 1, { cls: 'twinkle', style: `animation-delay:${i * .4}s` })).join('')}${at(T.moon(), 326, 66, .5, { id: 'moon' })}<g transform="translate(200 300) scale(1.35)">${bed}</g>${K.zzz(150, 216, '#f3ead0')}`,
     tap: s => { anim(q(s, '#moon'), 'pop'); anim(q(s, '.kd'), 'nod', 900); }, sfx: 'sparkle', say: 'おやすみ' },
 ];
 
 EHON.add({ id: 'neko', shelf: 'hajimete', sky: 'day', title: 'ねこの おさんぽ', style: 'thick', color: 'var(--paint-orange)', bg: '#f7eedb', coverBg: '#f3e6c8',
-  cover: `${K.clouds(2, 3)}${gr()}${at(K.sun(), 322, 84, .6)}${at(walker({ arms: ['down', 'wave'], mouth: 'open' }), 200, Y(1.5, 352), 1.5)}`,
+  cover: `${gr()}${at(T.sun('#f2a23a'), 322, 90, .5)}${at(walker({ arms: ['down', 'wave'], mouth: 'open' }), 200, Y(1.5, 352), 1.5)}`,
   pages: PAGES });
 })();

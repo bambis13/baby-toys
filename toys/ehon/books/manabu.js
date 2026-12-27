@@ -91,43 +91,50 @@ function oneByOne(items, last) {
   });
 }
 
-// ===================== せいかつ =====================
+// ===================== せいかつ（太い線） =====================
 {
-  const BLUE = '#8fbfe0';
-  const kid = (o, x = 150, y = Y(1.2, 346), s = 1.2) => at(K.person('baby', Object.assign({ c: BLUE }, o)), x, y, s, { cls: 'kd' });
-  const fl = K.floor('#dcc6a2', 322);
-  const win = (x, y, s, o = {}) => `<g transform="translate(${x} ${y}) scale(${s})">${K.windowFrame(Object.assign({ curtain: '#f2cf63' }, o))}</g>`;
-  const pic = (x, y) => `<g transform="translate(${x} ${y})">${K.picture()}</g>`;
-  const bubbles = [[236, 150, 16], [282, 170, 11], [214, 196, 10], [262, 208, 18], [306, 216, 9], [244, 242, 12]].map(([x, y, r]) => `<g transform="translate(${x} ${y})"><g class="bub ch" style="opacity:0"><circle r="${r}" fill="#fffaf0" stroke="#8fbfe0" stroke-width="3"/><path d="M${-r * .5} ${-r * .2} q${r * .1} ${-r * .4} ${r * .5} ${-r * .5}" stroke="#bfe0ec" stroke-width="2.5" fill="none" stroke-linecap="round"/></g></g>`).join('');
-  const sink = `<rect class="o" x="232" y="262" width="150" height="62" rx="4" fill="#9cc4b8"/><path d="M307 262 V324" stroke="#7fae9f" stroke-width="3"/><circle cx="294" cy="292" r="4" fill="#fffaf0"/><circle cx="320" cy="292" r="4" fill="#fffaf0"/><path class="o" d="M222 240 H392 V252 C392 266 380 270 368 270 H246 C234 270 222 266 222 252Z" fill="#fffaf0"/>${K.tube('M350 240 V208 C350 186 316 186 316 206', '#a9b6c6', 9)}<rect class="o" x="358" y="218" width="18" height="24" rx="5" fill="#f3aca3"/>`;
-  const table = `<rect x="-20" y="300" width="440" height="120" fill="#c99a6a"/><path d="M-20 300 H420" stroke="#a9774f" stroke-width="6"/><path d="M-20 322 H420 M-20 372 H420" stroke="#b98a5c" stroke-width="3"/>`;
-  const spoon = `<ellipse class="o" cx="0" cy="-22" rx="9" ry="13" fill="#d8d2c6"/><rect class="o" x="-3" y="-10" width="6" height="40" rx="3" fill="#d8d2c6"/>`;
-  const tiles = `<g stroke="#cfe6ee" stroke-width="4">${[66, 132, 198, 264, 330].map(v => `<path d="M${v} -20 V420 M-20 ${v} H420"/>`).join('')}</g>`;
-  const tubBack = `<ellipse class="o" cx="200" cy="262" rx="170" ry="26" fill="#bfe3f2"/>`;
-  const tubFront = `<path class="o" d="M30 262 C30 292 370 292 370 262 V330 C370 372 340 386 310 386 H90 C60 386 30 372 30 330Z" fill="#fffaf0"/><path d="M52 300 C120 318 280 318 348 300" stroke="#e9e2d2" stroke-width="5" fill="none"/>${[[70, 262, 16], [100, 272, 12], [130, 264, 9], [292, 274, 13], [58, 280, 9]].map(([x, y, r]) => `<circle class="o" cx="${x}" cy="${y}" r="${r}" fill="#fffaf0"/>`).join('')}`;
-  const hat = `<path class="o" d="M-44 -66 C-44 -100 44 -100 44 -66Z" fill="#f2cf63"/><path class="o" d="M-56 -66 H56 C56 -58 -56 -58 -56 -66Z" fill="#f2cf63"/><path d="M-43 -70 H43" stroke="#d9604c" stroke-width="6"/>`;
-  const nightRoom = `<rect x="-20" y="-20" width="440" height="440" fill="#3f4a80"/><rect x="-20" y="318" width="440" height="110" fill="#565a8a"/><path d="M-20 318 H420" stroke="#33416b" stroke-width="5"/>`;
-  const brush = at(K.toothbrush({ c: '#e98570' }), 24, -24, .46, { cls: 'tb', flip: true });
+  const T = K.S, { piece, ell, rect } = T;
+  const BLUE = '#6fa8dc', WHITE = '#fbf6ea', RED = '#d9412f', YEL = '#f2c53a', WOOD = '#d39a5c';
+  const kid = (o, x = 150, y = Y(1.2, 346), s = 1.2) => at(T.person('baby', Object.assign({ c: BLUE }, o)), x, y, s, { cls: 'kd' });
+  const fl = `${rect(-30, 322, 460, 130, '#e3c08a')}`;
+  // まど：そらの色の四角に 十字のさん
+  const win = (x, y, s, c = '#8fc7e8') => `<g transform="translate(${x} ${y}) scale(${s})">${rect(-46, -52, 92, 104, c, { sharp: true })}${T.line('M-46 0 H46 M0 -52 V52', WHITE, 6)}</g>`;
+  const sunFace = `${T.sun('#f2a23a')}${T.line('M-22 -6 q8 -9 16 0 M6 -6 q8 -9 16 0', T.SUMI, 5)}${T.line('M-12 14 q12 12 24 0', RED, 5)}`;
+  const cup = c => `${piece([[-24, -26], [24, -26], [18, 28], [-18, 28]], c)}${T.line('M22 -12 q22 2 18 18 q-4 12 -20 10', c, 7)}`;
+  const brush = `<g class="ch tb">${rect(-34, -4, 60, 8, RED, { rim: false })}${rect(-44, -12, 16, 12, WHITE, { rim: false })}</g>`;
+  const shirt = `${piece([[-26, -34], [-12, -40], [0, -32], [12, -40], [26, -34], [56, -12], [44, 8], [28, 0], [28, 46], [-28, 46], [-28, 0], [-44, 8], [-56, -12]], BLUE)}${[[-12, -8], [12, 4], [-10, 24], [14, 30]].map(([x, y]) => ell(x, y, 4.5, 4.5, WHITE, { rim: false })).join('')}`;
+  const dots = [[-16, 22], [16, 30], [-22, 54], [20, 62], [-10, 72]].map(([x, y]) => ell(x, y, 4.5, 4.5, WHITE, { rim: false })).join('');
+  const bubbles = [[236, 150, 16], [282, 170, 11], [214, 196, 10], [262, 208, 18], [306, 216, 9], [244, 242, 12]].map(([x, y, r]) => `<g transform="translate(${x} ${y})"><g class="bub ch" style="opacity:0">${ell(0, 0, r, r, WHITE, { n: 9 })}</g></g>`).join('');
+  const sink = `${rect(232, 264, 150, 70, '#8fc0b0')}${piece([[220, 240], [394, 240], [392, 262], [372, 272], [242, 272], [222, 262]], WHITE)}${T.line('M350 240 V208 C350 186 316 186 316 206', '#a9b6c6', 9)}${rect(358, 220, 18, 22, '#f1a39a')}`;
+  const table = `${rect(-30, 300, 460, 150, WOOD)}${T.line('M-20 332 H420', '#b97f45', 4)}`;
+  const bowl = `${piece([[-46, -14], [46, -14], [30, 26], [-30, 26]], RED)}${ell(0, -15, 44, 11, WHITE, { rim: false })}`;
+  const spoon = `${ell(0, -22, 9, 13, '#d8d2c6', { n: 8 })}${rect(-3.5, -10, 7, 40, '#d8d2c6')}`;
+  const tiles = `<g stroke="#bfe0ee" stroke-width="4">${[66, 132, 198, 264, 330].map(v => `<path d="M${v} -20 V420 M-20 ${v} H420"/>`).join('')}</g>`;
+  const tubBack = ell(200, 262, 170, 26, '#a9dcf0', { n: 18 });
+  const tubFront = `${piece([[30, 262], [120, 284], [200, 288], [280, 284], [370, 262], [370, 334], [350, 374], [310, 388], [90, 388], [50, 374], [30, 334]], WHITE)}${[[70, 262, 16], [100, 272, 12], [130, 264, 9], [292, 274, 13], [58, 280, 9]].map(([x, y, r]) => ell(x, y, r, r, WHITE, { n: 9 })).join('')}`;
+  const duck = `${ell(0, 8, 30, 22, YEL)}${ell(16, -18, 17, 16, YEL)}${piece([[30, -20], [46, -14], [30, -8]], '#ee8a3e')}${T.dot(19, -22, 3)}`;
+  const hat = `${piece([[-44, -64], [-36, -88], [0, -98], [36, -88], [44, -64]], YEL)}${rect(-58, -68, 116, 9, YEL)}${rect(-42, -74, 84, 6, RED, { rim: false })}`;
+  const farHouse = `${rect(-30, -4, 60, 44, WHITE)}${piece([[-42, 0], [0, -38], [42, 0]], RED)}${rect(-7, 14, 15, 26, '#9a6b48', { rim: false })}`;
   EHON.add({
-    id: 'seikatsu', shelf: 'manabu', sky: 'room', title: 'できるかな？ いちにち', style: 'thick', paper: 'paper', color: 'var(--paint-green)', bg: '#fbf8f0', coverBg: '#f7f1e3',
-    cover: `${fl}${win(268, 132, 1.3)}${at(K.sun({ face: true }), 229, 100, .33)}${kid({ arms: 'up', mouth: 'open' }, 124, Y(1.15, 346), 1.15)}`,
+    id: 'seikatsu', shelf: 'manabu', sky: 'room', title: 'できるかな？ いちにち', style: 'thick', color: 'var(--paint-green)', bg: '#fbf8f0', coverBg: '#f7f1e3',
+    cover: `${fl}${win(280, 150, 1.3)}${at(sunFace, 280, 150, .42)}${kid({ arms: 'up', mouth: 'open' }, 124, Y(1.15, 346), 1.15)}`,
     pages: [
-      { text: 'あさだよ\nおはよう', bg: '#fdf3dc', svg: `${fl}${win(264, 136, 1.45)}${at(K.sun({ face: true }), 220, 100, .36, { cls: 'sn' })}${kid({ arms: 'up', mouth: 'open', look: 1 }, 112)}`,
+      { text: 'あさだよ\nおはよう', svg: `${fl}${win(280, 150, 1.45)}${at(sunFace, 280, 150, .5, { cls: 'sn' })}${kid({ arms: 'up', mouth: 'open', look: 1 }, 112)}`,
         tap: s => { anim(q(s, '.kd'), 'jump', 700); anim(q(s, '.sn'), 'spin'); }, sfx: 'chime', say: 'おはよう！' },
-      { text: 'はみがき\nしゃかしゃか', bg: '#e8f3f6', svg: `${fl}${pic(70, 84)}${win(300, 110, .85, { curtain: '#9cc4b8' })}<rect class="o" x="250" y="268" width="120" height="14" rx="5" fill="#b98a5c"/><path d="M266 282 V322 M354 282 V322" stroke="#a9774f" stroke-width="9" stroke-linecap="round"/>${at(K.cup({ c: '#f2cf63' }), 306, 242, .5)}${kid({ arms: ['down', 'wave'], mouth: 'open', extra: brush })}`,
+      { text: 'はみがき\nしゃかしゃか', svg: `${fl}${rect(250, 268, 120, 14, WOOD)}${T.line('M266 286 V322 M354 286 V322', '#b97f45', 9)}${at(cup(YEL), 306, 244, .8)}${kid({ arms: ['down', 'wave'], mouth: 'open' })}<g transform="translate(206 198) rotate(-20)">${brush}</g>`,
         tap: s => anim(q(s, '.tb'), 'shake', 500), sfx: 'brush', say: 'しゃかしゃか' },
-      { text: 'おきがえ\nできた', bg: '#f6ecf2', svg: `${fl}${pic(70, 84)}${win(300, 110, .85, { curtain: '#e9a99a' })}<g transform="translate(318 330) rotate(-14) scale(.6)">${K.shirt({ c: BLUE, dot: true })}</g>${at(K.person('baby', { c: '#e98570', arms: 'up', eyes: 'happy', mouth: 'open', extra: '<g fill="#fffaf0" opacity=".9"><circle cx="-16" cy="22" r="4.5"/><circle cx="16" cy="30" r="4.5"/><circle cx="-22" cy="54" r="4.5"/><circle cx="20" cy="62" r="4.5"/><circle cx="-12" cy="74" r="4.5"/></g>' }), 170, Y(1.2, 346), 1.2, { cls: 'kd' })}`,
+      { text: 'おきがえ\nできた', svg: `${fl}<g transform="translate(318 318) rotate(-14) scale(.9)">${shirt}</g>${at(T.person('baby', { c: '#e0655a', arms: 'up', eyes: 'happy', mouth: 'open', extra: dots }), 170, Y(1.2, 346), 1.2, { cls: 'kd' })}`,
         tap: s => anim(q(s, '.kd'), 'spin', 1000), sfx: 'sparkle', say: 'できたね' },
-      { text: 'いただきます', bg: '#fbf1dc', svg: `${pic(64, 76)}${win(306, 104, .85, { curtain: '#f2cf63' })}${kid({ arms: 'clap', eyes: 'happy', shadow: false }, 132, 258)}${table}<g transform="translate(286 330)">${K.plate({ rx: 84, ry: 16 })}</g>${at(K.bowl({ c: '#c9584a' }), 286, 290, .85)}<g transform="translate(378 322) rotate(24)">${spoon}</g>${at(K.cup({ c: '#8fbfe0' }), 56, 318, .42)}`,
+      { text: 'いただきます', svg: `${kid({ arms: 'clap', eyes: 'happy' }, 132, 258)}${table}${at(ell(0, 0, 84, 16, WHITE, { n: 14 }), 286, 332, 1)}${at(bowl, 286, 296, 1)}<g transform="translate(378 322) rotate(24)">${spoon}</g>${at(cup(BLUE), 56, 318, .62)}`,
         tap: s => anim(q(s, '.kd'), 'clapping', 1300), sfx: 'pop', say: 'いただきます' },
-      { text: 'てを あらおう\nあわあわ', bg: '#e8f0f8', svg: `${fl}${pic(70, 84)}${sink}${kid({ arms: ['pull', 'out'], look: 1 }, 122)}${bubbles}`,
+      { text: 'てを あらおう\nあわあわ', svg: `${fl}${sink}${kid({ arms: 'fwd', look: 1 }, 122)}${bubbles}`,
         tap: s => { qa(s, '.bub').forEach((b, i) => setTimeout(() => { b.style.opacity = 1; anim(b, 'appear', 700); }, i * 80)); anim(q(s, '.kd'), 'squish', 500); }, sfx: 'swish', say: 'あわあわ' },
-      { text: 'おさんぽ\nいってきます', bg: '#eef4e4', sky: 'day', svg: `${K.clouds(2, 2)}${K.ground('#bfdaa6', 322)}${K.farHouse(322, 300, .8)}${kid({ arms: ['down', 'wave'], mouth: 'open', shoes: '#d9604c', extra: hat, look: 1 }, 150)}`,
+      { text: 'おさんぽ\nいってきます', svg: `${K.ground('#a9cf7a', 322)}${at(farHouse, 320, 268, 1)}${kid({ arms: ['down', 'wave'], mouth: 'open', feet: RED, extra: '', look: 1 }, 150)}${at(hat, 150, Y(1.2, 346) + 2, 1.2)}`,
         tap: s => anim(q(s, '.kd'), 'waving', 1600), sfx: 'chime', say: 'いってきます！' },
-      { text: 'おふろ\nぽかぽか', bg: '#f3e8f0', sky: '#e6f3f7', svg: `${tiles}${tubBack}${kid({ arms: 'up', eyes: 'happy', mouth: 'open', shadow: false, c: '#f7d7ba' }, 180, 232, 1.15)}${at(K.chick({ c: '#f2c84a', shadow: false }), 306, 236, .5, { cls: 'dk' })}${tubFront}`,
+      { text: 'おふろ\nぽかぽか', svg: `${tiles}${tubBack}${kid({ arms: 'up', eyes: 'happy', mouth: 'open', c: T.SKIN }, 180, 232, 1.15)}${at(duck, 306, 250, .9, { cls: 'dk' })}${tubFront}`,
         tap: s => { anim(q(s, '.kd'), 'bounce', 900); anim(q(s, '.dk'), 'wiggle', 800); }, sfx: 'swish', say: 'ぽかぽか' },
-      { text: 'おやすみなさい', bg: '#3a3d63', dark: true, svg: `${nightRoom}${win(292, 116, 1, { night: true, curtain: '#8f86c0' })}${at(K.star({ r: 11, c: '#f3e3a0' }), 90, 90, 1, { cls: 'twinkle' })}${at(K.star({ r: 8, c: '#f3e3a0' }), 150, 140, 1, { cls: 'twinkle', style: 'animation-delay:.5s' })}${at(K.rug({ c: '#7f86b8', rx: 150 }), 200, 372, 1)}<g transform="translate(200 282) scale(1.4)">${K.inBed(K.person('baby', { eyes: 'closed', arms: 'none', mouth: 'none', c: BLUE, shadow: false }), { c: '#f2c8a8', dot: true, cls: 'kd' })}</g>${K.zzz(150, 216, '#f3ead0')}`,
-        tap: s => anim(q(s, '.kd'), 'nod', 900), sfx: 'sparkle', say: 'おやすみなさい' },
+      { text: 'おやすみなさい', dark: true, svg: `<rect x="-20" y="318" width="440" height="120" fill="#565a8a"/>${win(300, 124, 1, '#27305c')}${at(T.moon(), 300, 124, .32)}${at(T.star(11, '#f3e3a0', { rim: false }), 90, 90, 1, { cls: 'twinkle' })}${at(T.star(8, '#f3e3a0', { rim: false }), 150, 140, 1, { cls: 'twinkle', style: 'animation-delay:.5s' })}<g transform="translate(200 300) scale(1.3)"><g class="kd">${T.futon({ c: BLUE })}</g></g>${K.zzz(120, 228, '#f3ead0')}`,
+        tap: s => anim(q(s, '.kd .sl') || q(s, '.kd'), 'nod', 900), sfx: 'sparkle', say: 'おやすみなさい' },
     ],
   });
 }
@@ -143,14 +150,14 @@ function oneByOne(items, last) {
   const sh = (rx) => `<ellipse cx="0" cy="0" rx="${rx}" ry="${(rx * .13).toFixed(1)}" fill="rgba(60,40,20,.13)"/>`;
   EHON.add({
     id: 'ookii', shelf: 'manabu', sky: 'day', title: 'おおきい ちいさい', style: 'thin', paper: 'cloth', color: 'var(--paint-orange)', bg: '#f1e6d4', coverBg: '#e9dcc4',
-    cover: `${back}${gr}${at(K.animal('elephant', { arms: 'up', look: 1 }), 150, Y(1.3, 344), 1.3)}${at(K.animal('mouse', { arms: 'up', look: -1, mouth: 'open' }), 332, Y(.42, 344), .42)}`,
+    cover: `${back}${gr}${at(K.S.animal('elephant', { arms: 'up', look: 1 }), 150, Y(1.3, 344), 1.3)}${at(K.S.animal('mouse', { arms: 'up', look: -1, mouth: 'open' }), 332, Y(.42, 344), .42)}`,
     pages: K.backdrop([
-      pair('ぞうさん おおきい\nねずみさん ちいさい', '#e6ecf2', K.animal('elephant', { look: 1 }), K.animal('mouse', { arms: 'up', look: -1, mouth: 'open' }), 150, Y(1.35, 346), 1.35, 334, Y(.4, 346), .4),
+      pair('ぞうさん おおきい\nねずみさん ちいさい', '#e6ecf2', K.S.animal('elephant', { look: 1 }), K.S.animal('mouse', { arms: 'up', look: -1, mouth: 'open' }), 150, Y(1.35, 346), 1.35, 334, Y(.4, 346), .4),
       pair('おおきい りんご\nちいさい りんご', '#f6e2da', `<g transform="translate(0 52)">${sh(50)}</g>${K.apple()}`, `<g transform="translate(0 52)">${sh(50)}</g>${K.apple()}`, 150, 236, 2, 328, 312, .62),
       pair('おおきい くつ\nちいさい くつ', '#efe6f2', `<g transform="translate(2 30)">${sh(60)}</g>${K.shoe({ c: '#5f86b0' })}`, `<g transform="translate(2 30)">${sh(60)}</g>${K.shoe({ c: '#e98570' })}`, 156, 290, 1.75, 334, 328, .62),
       pair('おおきい ふうせん\nちいさい ふうせん', '#e6f2ee', K.balloon({ c: '#d9523f' }), K.balloon({ c: '#f2c84a' }), 150, 124, 1.85, 322, 210, .8),
-      pair('おおきい くまさん\nちいさい くまさん', '#f2eadc', K.animal('bear', { arms: ['down', 'out'], look: 1, eyes: 'happy' }), K.animal('bear', { arms: 'up', c: '#c9966a', look: -1, mouth: 'open' }), 140, Y(1.3, 346), 1.3, 312, Y(.62, 346), .62),
-      { text: 'おおきく なあれ', bg: '#f6ead2', svg: `${gr}${at(K.sun(), 326, 76, .62)}<g class="grow-wrap" style="transform-origin:200px 344px;transition:transform .4s">${at(K.person('baby', { arms: 'up', c: '#f2c230', mouth: 'open' }), 200, Y(.72, 344), .72, { cls: 'bb' })}</g>`,
+      pair('おおきい くまさん\nちいさい くまさん', '#f2eadc', K.S.animal('bear', { arms: ['down', 'out'], look: 1, eyes: 'happy' }), K.S.animal('bear', { arms: 'up', c: '#c9966a', look: -1, mouth: 'open' }), 140, Y(1.3, 346), 1.3, 312, Y(.62, 346), .62),
+      { text: 'おおきく なあれ', bg: '#f6ead2', svg: `${gr}${at(K.sun(), 326, 76, .62)}<g class="grow-wrap" style="transform-origin:200px 344px;transition:transform .4s">${at(K.S.person('baby', { arms: 'up', c: '#f2c230', mouth: 'open' }), 200, Y(.72, 344), .72, { cls: 'bb' })}</g>`,
         tap: (s, n) => { const k = (n - 1) % 5; q(s, '.grow-wrap').style.transform = `scale(${1 + k * .2})`; anim(q(s, '.bb'), 'squish', 500); },
         sfx: n => (n - 1) % 5 === 4 ? 'fanfare' : 'boing', say: n => (n - 1) % 5 === 4 ? 'おおきく なったね！' : 'おおきく なあれ' },
     ], back),

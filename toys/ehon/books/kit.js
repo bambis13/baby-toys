@@ -450,12 +450,14 @@ const figures = (mode) => {
       d += `C${n1(p1[0] + (p2[0] - p0[0]) / 6)} ${n1(p1[1] + (p2[1] - p0[1]) / 6)} ${n1(p2[0] - (p3[0] - p1[0]) / 6)} ${n1(p2[1] - (p3[1] - p1[1]) / 6)} ${n1(p2[0])} ${n1(p2[1])}`; }
     return d + 'Z';
   };
-  // 面 1 まい。torn：ちぎった紙（o.rim = false で白いちぎり口なし）。line：ふちどり線のある面（.o。線の色と太さは本の style がきめる）
+  // 面 1 まい。torn：ちぎった紙（o.rim = false で白いちぎり口なし）。line：ふちどり線のある なめらかな面（.o。線の色と太さは本の style がきめる）。flat：線のない なめらかな面
   const piece = (pts, c, o = {}) => {
     sd = o.seed || (Math.abs(Math.round(pts[0][0] * 7 + pts[0][1] * 13 + pts[1][0] * 3 + pts.length * 31)) % 9973 + 7);
-    if (mode === 'line') {
-      const d = pts.length >= 6 && !o.sharp ? smooth(pts, .7) : 'M' + pts.map(([x, y]) => n1(x + rnd() * 1.4) + ' ' + n1(y + rnd() * 1.4)).join('L') + 'Z';
-      return o.rim === false ? `<path d="${d}" fill="${c}" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/>` : `<path class="o" d="${d}" fill="${c}"/>`;
+    if (mode !== 'torn') {
+      // 3 点は とがったまま、4〜5 点は 辺のまんなかに点を足して 角を丸める
+      const P = pts.length === 3 || o.sharp ? null : pts.length < 6 ? pts.flatMap((q, i) => { const r = pts[(i + 1) % pts.length]; return [q, [(q[0] + r[0]) / 2, (q[1] + r[1]) / 2]]; }) : pts;
+      const d = P ? smooth(P, .7) : 'M' + pts.map(([x, y]) => n1(x + rnd() * 1.4) + ' ' + n1(y + rnd() * 1.4)).join('L') + 'Z';
+      return o.rim === false || mode === 'flat' ? `<path d="${d}" fill="${c}" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/>` : `<path class="o" d="${d}" fill="${c}"/>`;
     }
     const amp = o.amp || 2.2, step = o.step || 9;
     const rim = o.rim === false ? '' : `<path d="${rough(pts, amp * 1.25, step)}" fill="${PAPER}" stroke="${PAPER}" stroke-width="${o.rimw || 4.5}" stroke-linejoin="round"/>`;
@@ -469,16 +471,17 @@ const figures = (mode) => {
   const line = (d, c, w = 4) => `<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
   const face = (o = {}, y = -40, dx = 12) => {
     const lx = (o.look || 0) * 5, e = o.eyes || 'open', m = o.mouth || 'smile', my = y + 15;
-    const eye = x => e === 'happy' || e === 'closed' ? rect(x - 6 + lx, y - 1.6, 12, 3.4, SUMI, bit) : dot(x + lx, y, e === 'wide' ? 5.4 : 3.8);
+    const soft = mode !== 'torn'; // 線の絵では、にっこり目と口を 曲線で描く
+    const eye = x => e === 'happy' || e === 'closed' ? (soft ? line(`M${x - 6 + lx} ${y + (e === 'happy' ? 2 : -1)} q6 ${e === 'happy' ? -7 : 6} 12 0`, SUMI, 3.2) : rect(x - 6 + lx, y - 1.6, 12, 3.4, SUMI, bit)) : dot(x + lx, y, e === 'wide' ? 5.4 : 3.8);
     const mouth = m === 'none' ? '' : m === 'open' ? ell(lx, my + 1, 6.5, 6, RED, bit) : m === 'o' ? ell(lx, my + 1, 4.5, 5, RED, bit)
-      : piece([[-8 + lx, my - 3], [8 + lx, my - 3], [4 + lx, my + 3], [-4 + lx, my + 3]], RED, bit);
+      : soft ? line(`M${-7 + lx} ${my - 2} q7 7 14 0`, RED, 3.2) : piece([[-8 + lx, my - 3], [8 + lx, my - 3], [4 + lx, my + 3], [-4 + lx, my + 3]], RED, bit);
     return eye(-dx) + eye(dx) + mouth;
   };
   // うで：まっすぐ下を 0 度として 外がわへ ひらく角度
-  const DEG = { down: 14, out: 84, up: 152, wave: 126, clap: 40, pull: 80 }; // pull：両うでを左へ（左むきで ひっぱる）
+  const DEG = { down: 14, out: 84, up: 152, wave: 126, clap: 40, pull: 80, fwd: 80, hug: 66 }; // pull：両うでを左へ（左むきで ひっぱる）。fwd：両うでを右へ
   const arm = (side, kind, c, hand, sx = 24, sy = -2, L = 42, w = 10) => {
     if (kind === 'none' || DEG[kind] === undefined) return '';
-    const a = (kind === 'pull' && side > 0 ? -58 : DEG[kind]) * Math.PI / 180, dx = Math.sin(a) * side, dy = Math.cos(a), px = -dy, py = dx, x = sx * side;
+    const a = ((kind === 'pull' && side > 0) || (kind === 'fwd' && side < 0) ? -58 : DEG[kind]) * Math.PI / 180, dx = Math.sin(a) * side, dy = Math.cos(a), px = -dy, py = dx, x = sx * side;
     const pts = [[x - px * w, sy - py * w], [x + px * w, sy + py * w], [x + dx * L + px * w * 1.25, sy + dy * L + py * w * 1.25], [x + dx * L - px * w * 1.25, sy + dy * L - py * w * 1.25]];
     return `<g class="arm ${side < 0 ? 'armL' : 'armR'}">${piece(pts, c)}${ell(x + dx * (L + 4), sy + dy * (L + 4), 8, 8, hand, { rimw: 2.5, amp: 1 })}</g>`;
   };
@@ -494,7 +497,8 @@ const figures = (mode) => {
     if (kind === 'momo') hair = rect(-5, -94, 10, 20, SUMI, bit) + ell(0, -96, 9, 8, SUMI, bit) + piece(cap, SUMI, { rim: false, amp: 1.2 }) + rect(-35, -61, 70, 9, PAPER, { rim: false, amp: 1 }) + piece([[32, -60], [52, -70], [55, -60], [36, -52]], PAPER, { rim: false, amp: 1 });
     if (kind === 'girl') hair = ell(-34, -54, 10, 10, SUMI, { rimw: 2.5, amp: 1 }) + ell(34, -54, 10, 10, SUMI, { rimw: 2.5, amp: 1 }) + piece(cap, SUMI, { rim: false, amp: 1.2 }) + ell(-34, -46, 4, 4, '#f0c040', bit) + ell(34, -46, 4, 4, '#f0c040', bit);
     if (kind === 'baby') hair = piece([[-4, -72], [5, -82], [10, -72], [3, -67]], SUMI, bit);
-    return `${arms(o, c, SKIN)}${ell(-16, 84, 13, 6, SUMI, { rimw: 2.5, amp: 1 })}${ell(16, 84, 13, 6, SUMI, { rimw: 2.5, amp: 1 })}${piece(body, c)}`
+    const ft = o.feet || (kind === 'baby' ? SKIN : SUMI);
+    return `${arms(o, c, SKIN)}${ell(-16, 84, 13, 6, ft, { rimw: 2.5, amp: 1 })}${ell(16, 84, 13, 6, ft, { rimw: 2.5, amp: 1 })}${piece(body, c)}`
       + (kind === 'baby' ? '' : piece([[-10, -13], [10, -13], [0, 8]], PAPER, bit)) + (obi ? rect(-33, 30, 66, 13, obi, { rim: false, amp: 1.2 }) : '') + (o.extra || '')
       + `${ell(0, -40, 33, 31, SKIN)}${hair}${face(o)}`;
   }
@@ -530,7 +534,15 @@ const figures = (mode) => {
     if (kind === 'cat') { const O = o.c || '#e8964a', W = '#fbf6ea', D = tint(O, -.22);
       return `${line('M22 70 C52 74 60 44 50 28', O, 9)}${arms(o, O, W, 20, 12, 38, 9)}${ell(-14, 84, 13, 6, W, { rimw: 2.5 })}${ell(14, 84, 13, 6, W, { rimw: 2.5 })}${ell(0, 46, 27, 39, O)}${ell(0, 52, 15, 23, W, bit)}`
         + `${piece([[-32, -34], [-27, -64], [-8, -46]], O)}${piece([[32, -34], [27, -64], [8, -46]], O)}${piece([[-27, -40], [-25, -55], [-15, -46]], '#f1a39a', bit)}${piece([[27, -40], [25, -55], [15, -46]], '#f1a39a', bit)}${ell(0, -22, 35, 29, O)}`
-        + `${rect(-2, -50, 4, 11, D, bit)}${rect(-11, -48, 4, 8, D, bit)}${rect(7, -48, 4, 8, D, bit)}${ell(lx, -9, 13, 9, W, bit)}${face(Object.assign({}, o, { mouth: 'none' }), -26, 13)}${piece([[-4 + lx, -14], [4 + lx, -14], [lx, -9]], '#f1a39a', bit)}${line(`M${-10 + lx} -9 L${-30 + lx} -11 M${10 + lx} -9 L${30 + lx} -11`, SUMI, 1.8)}${o.mouth === 'open' ? ell(lx, -3, 4, 4.5, RED, bit) : ''}`; }
+        + `${rect(-2, -50, 4, 11, D, bit)}${rect(-11, -48, 4, 8, D, bit)}${rect(7, -48, 4, 8, D, bit)}${ell(lx, -9, 13, 9, W, bit)}${face(Object.assign({}, o, { mouth: 'none' }), -26, 13)}${piece([[-4 + lx, -14], [4 + lx, -14], [lx, -9]], '#f1a39a', bit)}${line(`M${-15 + lx} -9 L${-33 + lx} -12 M${15 + lx} -9 L${33 + lx} -12`, SUMI, 1.8)}${o.mouth === 'open' ? ell(lx, -3, 4, 4.5, RED, bit) : ''}`; }
+    if (kind === 'pig') { const P = '#f4b2aa', D = '#e58a84', B = o.c || P;
+      return `${line('M24 62 q18 -2 15 -15 q-3 -10 -11 -3', D, 5)}${arms(o, B, P, 20, 12, 38, 9)}${ell(-14, 84, 13, 6, P, { rimw: 2.5 })}${ell(14, 84, 13, 6, P, { rimw: 2.5 })}${ell(0, 46, 28, 39, B)}`
+        + `${piece([[-30, -38], [-36, -62], [-10, -50]], D)}${piece([[30, -38], [36, -62], [10, -50]], D)}${ell(0, -22, 37, 31, P)}${face(Object.assign({}, o, { mouth: 'none' }), -30, 15)}${ell(lx, -14, 14, 10, D, bit)}${dot(-5 + lx, -14, 2.4)}${dot(5 + lx, -14, 2.4)}${o.mouth === 'open' ? ell(lx, 1, 5, 4.5, RED, bit) : ''}`; }
+    if (kind === 'wolf') { const G = o.c || '#6b7280', L = '#dcd8cf', sx = lx * 2.4;
+      return `${piece([[20, 58], [54, 28], [66, 50], [40, 80]], G)}${arms(o, G, G, 24, 8, 42, 10)}${ell(-16, 84, 14, 7, G, { rimw: 2.5 })}${ell(16, 84, 14, 7, G, { rimw: 2.5 })}${ell(0, 44, 29, 41, G)}${ell(0, 52, 15, 24, L, bit)}`
+        + `${piece([[-33, -36], [-31, -76], [-8, -50]], G)}${piece([[33, -36], [31, -76], [8, -50]], G)}${ell(0, -24, 37, 31, G)}${ell(sx, -11, 21, 14, L, bit)}${face(Object.assign({}, o, { mouth: 'none' }), -32, 14)}`
+        + `${piece([[-25, -44], [-7, -39], [-8, -35], [-26, -39]], SUMI, bit)}${piece([[25, -44], [7, -39], [8, -35], [26, -39]], SUMI, bit)}${ell(sx, -19, 7, 5, SUMI, bit)}`
+        + (o.mouth === 'puff' || o.mouth === 'o' ? ell(sx + (o.look || 0) * 6, -6, 5, 5.5, RED, bit) : o.mouth === 'open' ? `${ell(sx, -5, 9, 6, RED, bit)}${piece([[sx - 6, -10], [sx - 1, -10], [sx - 3.5, -4]], PAPER, bit)}${piece([[sx + 1, -10], [sx + 6, -10], [sx + 3.5, -4]], PAPER, bit)}` : line(`M${sx - 7} -6 q7 5 14 0`, SUMI, 2.6)); }
     // mouse
     const G = '#98948c', PK = '#f1a39a';
     return `${line('M20 70 C44 74 52 56 44 46', G, 4)}${arms(o, G, PK, 18, 16, 34, 8)}${ell(-12, 85, 11, 5, PK, { rimw: 2.5 })}${ell(12, 85, 11, 5, PK, { rimw: 2.5 })}${ell(0, 48, 24, 36, G)}${ell(0, 54, 13, 22, '#e9e4d8', bit)}`
@@ -548,20 +560,28 @@ const figures = (mode) => {
   const chest = () => `${rect(-58, -16, 116, 60, '#9a6b48')}${piece([[-62, -16], [-54, -44], [54, -44], [62, -16]], '#7a5236')}${rect(-38, -44, 9, 88, '#e0a82e', { rim: false, amp: 1 })}${rect(30, -44, 9, 88, '#e0a82e', { rim: false, amp: 1 })}${[[-22, -52], [0, -58], [22, -52], [-10, -64], [12, -66]].map(([x, y]) => ell(x, y, 11, 7, '#f0c040', { rimw: 2.5, amp: 1 })).join('')}`;
   const chick = (o = {}) => { const Yc = '#f0c040';
     return `${piece([[-30, 0], [-44, 14], [-30, 22]], '#e0a82e', { rimw: 2.5 })}${piece([[30, 0], [44, 14], [30, 22]], '#e0a82e', { rimw: 2.5 })}${ell(0, 4, 34, 37, Yc)}${piece([[-3, -32], [2, -44], [8, -32]], Yc, { rimw: 2.5, amp: 1 })}${face(Object.assign({}, o, { mouth: 'none' }), -10, 12)}${piece([[-7, -4], [7, -4], [0, 7]], '#e8752e', bit)}`; };
+  // かえる（すわった形。足もとは y=88）
+  const frog = (o = {}) => { const G = o.c || '#7fae5a', D = tint(G, -.18);
+    return `${ell(-40, 70, 22, 14, D)}${ell(40, 70, 22, 14, D)}${ell(0, 52, 42, 34, G)}${ell(0, 60, 24, 22, '#e6edc0', bit)}${ell(-18, 82, 10, 6, G, { rimw: 2.5 })}${ell(18, 82, 10, 6, G, { rimw: 2.5 })}`
+      + `${ell(-22, -18, 15, 15, G)}${ell(22, -18, 15, 15, G)}${ell(0, 8, 44, 30, G)}${ell(-22, -19, 8.5, 8.5, PAPER, bit)}${ell(22, -19, 8.5, 8.5, PAPER, bit)}`
+      + (o.eyes === 'happy' ? line('M-28 -17 q6 -7 12 0 M16 -17 q6 -7 12 0', SUMI, 3.2) : dot(-22, -19, 4) + dot(22, -19, 4)) + line('M-22 12 q22 16 44 0', SUMI, 3.2); };
+  // くも：ひとつながりの もこもこ
+  const cloud = (c = '#fbf6ea') => piece([[-56, 14], [-62, -4], [-44, -18], [-30, -14], [-18, -34], [6, -38], [22, -24], [40, -26], [58, -10], [56, 12], [30, 20], [-30, 20]], c, { step: 14 });
+  const heart = (c = '#e0655a') => piece([[0, 34], [-30, 6], [-36, -14], [-24, -30], [-8, -28], [0, -16], [8, -28], [24, -30], [36, -14], [30, 6]], c, { step: 14 });
   const arc = (cx, cy, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
   const moon = (o = {}) => `${piece([...arc(0, 0, 54, 60, 300, 14), ...arc(26, 0, 46, 270, 90, 10)], o.c || '#f3e3a0', { step: 14 })}${o.face ? `${rect(-34, -10, 13, 3.4, SUMI, bit)}${piece([[-30, 16], [-16, 18], [-20, 23], [-28, 22]], RED, bit)}` : ''}`;
-  const star = (r = 14, c = '#f3e3a0') => piece(Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .46 : r; return [Math.cos(a) * q, Math.sin(a) * q]; }), c, { rimw: 2, amp: .8, step: 30 });
+  const star = (r = 14, c = '#f3e3a0', o = {}) => piece(Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .46 : r; return [Math.cos(a) * q, Math.sin(a) * q]; }), c, Object.assign({ rimw: 2, amp: .8, step: 30, sharp: true }, o));
   const sun = (c = '#e8752e') => `${Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5, x = Math.cos(a), y = Math.sin(a), px = -y, py = x; return piece([[x * 56 + px * 8, y * 56 + py * 8], [x * 84, y * 84], [x * 56 - px * 8, y * 56 - py * 8]], '#f0a03a', { rimw: 2.5, amp: 1 }); }).join('')}${ell(0, 0, 46, 46, c, { n: 16 })}`;
   // ねている子：ふとんから 顔だけ。.sl が 顔
   const futon = (o = {}) => `${rect(-104, 14, 208, 34, '#fbf6ea')}${ell(-70, 6, 30, 14, '#fbf6ea', { rimw: 3 })}<g class="ch sl">${ell(-66, -8, 27, 25, SKIN)}${piece([[-70, -34], [-61, -42], [-57, -32]], SUMI, bit)}${rect(-80, -10, 11, 3.2, SUMI, bit)}${rect(-60, -10, 11, 3.2, SUMI, bit)}${ell(-66, 2, 3.5, 3, RED, bit)}</g>${piece([[-44, -14], [100, -18], [108, 40], [-48, 42]], o.c || '#6f8fc0')}${[[-16, 4], [22, 20], [58, 2], [84, 26], [-28, 28]].map(([x, y]) => ell(x, y, 6, 6, '#fbf6ea', bit)).join('')}`;
-  return { PAPER, SUMI, SKIN, piece, ell, rect, dot, line, face, person, oni, animal, bird, peach, onigiri, tree, pine, lantern, chest, chick, moon, star, sun, futon };
+  return { PAPER, SUMI, SKIN, RED, piece, ell, rect, dot, line, face, person, oni, animal, frog, cloud, heart, bird, peach, onigiri, tree, pine, lantern, chest, chick, moon, star, sun, futon };
 };
-const C = figures('torn'), S = figures('line');
+const C = figures('torn'), S = figures('line'), F = figures('flat');
 // かげえの本（kage）でも色を残す物
 const kabu = (...a) => `<g class="col">${kabu__(...a)}</g>`;
 const sun = (...a) => `<g class="col">${sun__(...a)}</g>`;
 window.K = { at, eyes, mouth, cheeks, arms, animal, person, chick, bird, turtle, frog, fish, ant,
   sun, moon, star, cloud, tree, flower, apple, banana, strawberry, bread, onigiri, peach, kabu, ball, balloon, car, bush, box, lid, hole, mountain,
   shirt, cup, bowl, shoe, toothbrush, drop, heart, drum, bed, blanket, inBed, plate, lamp, door, shower, popcorn, house, sparkle, zzz,
-  C, S, ground, hills, water, waves, floor, clouds, tufts, far, tint, mix, edge, ink, tube, miniTree, shade, shadow, eye1, fence, birds, farHouse, farTrees, mtns, pine, windowFrame, picture, rug, furrows, backdrop, isRoom, INK };
+  C, S, F, ground, hills, water, waves, floor, clouds, tufts, far, tint, mix, edge, ink, tube, miniTree, shade, shadow, eye1, fence, birds, farHouse, farTrees, mtns, pine, windowFrame, picture, rug, furrows, backdrop, isRoom, INK };
 })();
