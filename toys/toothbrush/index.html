@@ -31,7 +31,7 @@
   .step.done::after { content: ""; position: absolute; right: -5px; bottom: -5px; width: 21px; height: 21px; background: var(--paint-yellow); animation: got .5s cubic-bezier(.3,1.8,.5,1);
     clip-path: polygon(50% 0, 63% 33%, 98% 36%, 71% 58%, 80% 93%, 50% 74%, 20% 93%, 29% 58%, 2% 36%, 37% 33%); }
   @keyframes got { from { transform: scale(0) rotate(-180deg); } }
-  #word { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 3.5vh); margin: 0; text-align: center; pointer-events: none; z-index: 8;
+  #word { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 3.5vh); margin: 0; text-align: center; white-space: nowrap; pointer-events: none; z-index: 8;
     font-size: clamp(28px, 9vmin, 46px); font-weight: 900; color: var(--cream); letter-spacing: .04em; paint-order: stroke fill; -webkit-text-stroke: 9px var(--ink); }
   #word.pop { animation: pop .45s cubic-bezier(.3,1.7,.5,1); }
   #word.big { font-size: clamp(38px, 13vmin, 72px); color: #ffe3a0; }
