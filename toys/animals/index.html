@@ -346,7 +346,7 @@ function friends() {
   if (friended) return;
   friended = true;
   friendedAt = Date.now();
-  quietUntil = Date.now() + 1500; // ファンファーレに鳴き声を重ねない
+  quietUntil = Date.now() + 1300 + GAP; // ファンファーレに鳴き声を重ねない
   const a = ANIMALS[current];
   const n = 3 + Math.floor(Math.random() * 3);
   const toRight = Math.random() < 0.5;
@@ -365,17 +365,21 @@ function friends() {
 }
 
 // こえ：はじめは「いぬ、わんわん！」と読み上げてから本物の鳴き声。もう一度タップすると鳴き声だけ。
+// 声も鳴き声も とちゅうで切らず、重ねない。鳴り終わってから GAP ミリ秒は、さわっても次を鳴らさない（親指が触れたままでも落ち着いて聞けるように）
 // 大きく出たどうぶつは、ほうっておいても引っこまない。6回うごいたら（連打は0.6秒に1回と数える）一覧にもどる。
 const TAPS_TO_CLOSE = 6;
+const GAP = 1000;
 let taps = 0;
 let cryToken = 0;
 let intro = false;       // 読み上げの途中か（途中のタップでは声を止めない・重ねない）
-let quietUntil = 0;      // この時刻までは、次の鳴き声を重ねない
+let crying = false;      // 鳴き声の途中か
+let quietUntil = 0;      // この時刻までは、次の声・鳴き声を鳴らさない
 let friended = false, friendedAt = 0;
-function realCry(a) {
-  const sec = a.snd ? BT.play(a.snd, { fallback: () => BT.sfx('boing') }) : (BT.sfx('boing'), 0.4);
-  quietUntil = Date.now() + Math.min(sec || 0.8, 1.6) * 1000;
-  return sec || 1;
+function realCry(a, then) {
+  crying = true;
+  const onend = () => { crying = false; quietUntil = Date.now() + GAP; if (then) then(); };
+  if (a.snd) BT.play(a.snd, { fallback: () => BT.sfx('boing'), onend });
+  else { BT.sfx('boing'); setTimeout(onend, 400); }
 }
 function introduce(a) {
   const token = ++cryToken;
@@ -385,14 +389,19 @@ function introduce(a) {
   const next = () => {
     if (done || token !== cryToken || current === null) return;
     done = true; intro = false; quickTaps = 0;
-    const sec = realCry(a);
-    // たまに おともだちも やってくる
-    if (Math.random() < 0.15) setTimeout(() => { if (token === cryToken && current !== null) friends(); }, sec * 1000 + 200);
+    // たまに、鳴き終わってから おともだちも やってくる
+    realCry(a, Math.random() < 0.15 ? () => {
+      crying = true;
+      setTimeout(() => { crying = false; if (token === cryToken && current !== null) friends(); }, GAP);
+    } : null);
   };
   const text = a.name + '、 ' + a.sound;
-  BT.say(text, { pitch: a.pitch, onend: () => setTimeout(next, 150) });
-  // 読み上げの終わりが分からない端末・声がない端末でも鳴くように
-  setTimeout(next, BT.soundOn() ? 2000 + text.length * 300 : 1200);
+  setTimeout(() => {
+    if (token !== cryToken) return;
+    BT.say(text, { pitch: a.pitch, onend: () => setTimeout(next, GAP) });
+    // 読み上げの終わりが分からない端末・声がない端末でも鳴くように（声の途中で鳴かないよう、長めに待つ）
+    setTimeout(next, BT.soundOn() ? 4000 + text.length * 300 : 1200);
+  }, Math.max(0, quietUntil - Date.now()));
 }
 
 let quickTaps = 0, lastTap = 0, movedAt = 0;
@@ -414,16 +423,18 @@ function move(x, y, n, first) {
   return true;
 }
 function tapAgain(x, y) {
+  let last = false;
   if (move(x, y, 5) && ++taps === TAPS_TO_CLOSE) {
     // さいごの うごきと鳴き声を見せてから もどる（おともだちが来ていたら 通りすぎるまで待つ）
     clearTimeout(closeTimer);
-    closeTimer = setTimeout(close, friended && Date.now() - friendedAt < 3000 ? 3200 : 1800);
+    closeTimer = setTimeout(closeWhenQuiet, 1800);
+    last = true;
   }
-  if (intro) return;
+  if (intro || (taps >= TAPS_TO_CLOSE && !last)) return; // もどるのを待つ間は、新しく鳴かない
   const now = Date.now();
   quickTaps = (now - lastTap < 600) ? quickTaps + 1 : 1;
   lastTap = now;
-  if (now >= quietUntil) {
+  if (!crying && now >= quietUntil) {
     if (quickTaps >= 4 && !friended) friends(); // すばやく4回タップで おともだち（1ぴきにつき1回）
     else realCry(ANIMALS[current]);
   }
@@ -450,6 +461,11 @@ function open(i, x, y) {
 }
 
 let opens = 0, closedAt = 0;
+// 声や鳴き声の途中・おともだちが通っている途中なら、終わるのを待ってから もどる
+function closeWhenQuiet() {
+  if (intro || crying || (friended && Date.now() - friendedAt < 3000)) closeTimer = setTimeout(closeWhenQuiet, 100);
+  else close();
+}
 function close() {
   clearTimeout(closeTimer);
   closedAt = Date.now();
@@ -460,7 +476,6 @@ function close() {
   big.querySelectorAll('.friend, .item').forEach(f => f.remove());
   if (++opens % 3 === 0 || Math.random() < 0.2) setTimeout(() => swapOne(was), 400);
   vibrate(15);
-  if (BT) BT.hush();
 }
 
 document.addEventListener('pointerdown', e => {

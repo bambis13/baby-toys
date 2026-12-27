@@ -60,13 +60,18 @@
   function estimate(text, rate) { return Math.max(1100, text.length * 190 / (rate || 1)); }
 
   // 録音の声は名前を呼ばない（公開リポジトリに名前を置かないため）。名前は画面の文字にだけ出る
+  // 声は とちゅうで切らない。話し終わってから GAP ミリ秒は 次を話さない
+  const GAP = 1000; // セリフとセリフの間（ゆっくりめ）
+  let talking = false, talkedAt = 0;
   function speak(line, caller, token) {
     const text = C.fill(line, '');
     const rate = BT.naturalRate(caller.rate || 1);
     // 音なし：話しているつもりの時間だけ待つ
     if (!S.sound) return sleep(estimate(text, rate));
     return new Promise((resolve) => {
-      const finish = () => { clearTimeout(fallback); resolve(); };
+      let done = false;
+      talking = true;
+      const finish = () => { if (done) return; done = true; clearTimeout(fallback); talking = false; talkedAt = Date.now(); resolve(); };
       const fallback = setTimeout(finish, text.length * 450 + 3000);
       token.cancelers.push(finish);
       BT.say(text, { voiceRate: caller.voice, pitch: caller.pitch, rate: caller.rate, onend: finish });
@@ -151,8 +156,9 @@
   }
 
   // 1ステップずつ話す。ask があれば子どものこえを待って、返事を変える
-  const GAP = 1000; // セリフとセリフの間（ゆっくりめ）
   async function line(step, caller, t) {
+    const rest = talkedAt + GAP - Date.now();
+    if (rest > 0) await sleep(rest);
     if (t.cancelled) return; // 切ったあとに しゃべりださないように
     const text = fill(step.say);
     setCard(step.show || caller.emoji);
@@ -161,6 +167,7 @@
     await speak(step.say, caller, t);
     $('callAvatar').classList.remove('talking');
     $('card').classList.add('idle');
+    if (t.leaving && !t.cancelled) endCall();
   }
   async function hear(t, wait) {
     if (!Ear.isOpen()) return null;
@@ -203,7 +210,13 @@
     }
   }
 
+  // 「きる」：話している途中なら、そのセリフを言い終わってから切る（子どもの親指が当たっても 声が途切れないように）
+  function hangUp() {
+    if (token && talking) { token.leaving = true; $('hangupBtn').classList.add('waiting'); return; }
+    endCall();
+  }
   function endCall() {
+    $('hangupBtn').classList.remove('waiting');
     if (token) {
       token.cancelled = true;
       token.cancelers.forEach((f) => f());
@@ -283,7 +296,7 @@
   });
   $('declineBtn').addEventListener('click', () => { stopRinging(); show('home'); });
   $('cancelDialBtn').addEventListener('click', cancelDial);
-  $('hangupBtn').addEventListener('click', endCall);
+  $('hangupBtn').addEventListener('click', hangUp);
 
   function tick() {
     const d = new Date();
@@ -345,6 +358,7 @@
   dlg.addEventListener('close', () => { readForm(); scheduleAutoCall(); });
   $('testVoice').addEventListener('click', () => {
     readForm();
+    if (talking) return;
     speak(window.PHONE_TEST_LINE, C.callers[0], { cancelers: [] });
   });
 

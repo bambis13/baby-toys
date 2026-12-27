@@ -328,12 +328,14 @@
         .catch(() => { delete buffers[name]; return null; });
     });
   }
-  // opts: { vol, rate, fallback（読めなかったときの関数）, maxDur }  鳴らした長さ（秒）を返す（不明なら0）
+  // opts: { vol, rate, fallback（読めなかったときの関数）, maxDur, onend（鳴り終わった・鳴らせなかったときに1回） }  鳴らした長さ（秒）を返す（不明なら0）
   let playing = [], playToken = 0;
   function play(name, opts) {
     opts = opts || {};
-    if (!audible()) return 0;
-    const a = audio(); if (!a) return 0;
+    let ended = false;
+    const end = () => { if (ended) return; ended = true; if (opts.onend) opts.onend(); };
+    const a = audible() ? audio() : null;
+    if (!a) { setTimeout(end, 0); return 0; }
     const start = (buf) => {
       const src = a.createBufferSource(); src.buffer = buf;
       if (opts.rate) src.playbackRate.value = opts.rate;
@@ -346,7 +348,8 @@
       g.gain.linearRampToValueAtTime(0.0001, t + dur);
       src.connect(g).connect(a.destination);
       src.start(t); src.stop(t + dur + 0.05);
-      playing.push(src); src.onended = () => { playing = playing.filter((x) => x !== src); };
+      playing.push(src); src.onended = () => { playing = playing.filter((x) => x !== src); end(); };
+      setTimeout(end, dur * 1000 + 1000); // 音が出せない状態でも先へ進む
       // 同時に鳴りすぎてうるさくならないように、古いものから止める
       while (playing.length > 3) { try { playing.shift().stop(); } catch (e) { /* noop */ } }
       return dur;
@@ -358,8 +361,8 @@
     if (p instanceof Promise) {
       // まだ読み込み中：読めたらすぐ鳴らす。読めなければ合成音
       const token = playToken; // 読んでいる間に止められたら（hush）鳴らさない
-      p.then((buf) => { if (token !== playToken || !audible()) return; if (buf) start(buf); else if (opts.fallback) opts.fallback(); });
-    } else if (opts.fallback) opts.fallback();
+      p.then((buf) => { if (token !== playToken || !audible()) { end(); return; } if (buf) start(buf); else { if (opts.fallback) opts.fallback(); end(); } });
+    } else { if (opts.fallback) opts.fallback(); setTimeout(end, 0); }
     return 0;
   }
   function stopAll() { playToken++; playing.forEach((s) => { try { s.stop(); } catch (e) { /* noop */ } }); playing = []; }
