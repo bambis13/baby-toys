@@ -133,6 +133,19 @@ module.exports = [
       must(t.p.url() === base, u + ' から もどれない: ' + t.p.url());
     })(o);
   }],
+  ['いないいないばあ：さいていの時間がすぎたら さわると つぎへ、それより前は 進まない', using('toys/peekaboo/', async (t, { sleep }) => {
+    const st = () => t.p.evaluate(() => state);
+    await tap(t, 200, 400); await sleep(800);
+    await tap(t, 200, 400); await sleep(100);
+    must(await st() === 'tame', 'ためている途中で ばあした: ' + await st());
+    await sleep(1400); await tap(t, 200, 400); await sleep(100);
+    must(await st() === 'open', 'さわっても ばあしない: ' + await st());
+    await t.p.evaluate(() => scene.classList.remove('jumbo'));
+    await sleep(3000); await tap(t, 200, 400); await sleep(100);
+    must(await st() === 'open', 'ばあ が すぐ かくれた: ' + await st());
+    await sleep(1000); await tap(t, 200, 400); await sleep(100);
+    must(await st() === 'closing', 'さわっても かくれない: ' + await st());
+  })],
   ['オフラインでも、どの画面も ひらく', async ({ browser, serve, sleep }) => {
     const server = await serve(), base = `http://127.0.0.1:${server.address().port}/`;
     const ctx = await browser.newContext(), p = await ctx.newPage(), bad = [];

@@ -192,7 +192,8 @@ const body = document.body;
 const word = document.getElementById('word');
 
 // 子どもは ずっと画面をさわっている・つかんでいる・やみくもにタップしている前提。
-// だから進み方は時計で決める。タップで早送りも、引きのばしもしない（さわると その場の絵が反応するだけ）。
+// 進み方は時計で決めつつ、さいていの時間（TAP_NEXT_MS）がすぎたら、さわると つぎへ進む（ためる→ばあ、ばあ→かくれる）。
+// さいていの時間より前に さわっても進まない（その場の絵が反応するだけ）。
 //   'wait'  さいしょの1枚だけ。さわったら始まる
 //   'tame'  「いないいない〜」→「ちらっ」を0〜3回 → ばあ。声と声の間をたっぷりとって、毎回ちがう流れで ためる。そのあいだは ぜったいに ばあしない
 //   'ready' ためおわったのに だれもさわっていないとき。さわったら すぐ ばあ
@@ -221,7 +222,11 @@ const LINES = {
 //   ちらっ（間）ちらちらっ（間）（間）（間）ばあ〜〜！
 const MA_MS = 800;
 const MA_BEFORE_BA = 2, MA_BEFORE_BA_CHIRA = 3; // ばあの直前がいちばん長い（ちらっ のあとは もっとためる）
-const OPEN_MS = 3200, JUMBO_MS = 4000;
+// さわって つぎへ進めるまでの さいていの時間。ためるは「いないいな〜い」を1回聞けるくらい、ばあは顔をゆっくり見られるくらい
+const TAP_NEXT_MS = { tame: 2000, open: 4000, jumbo: 5000 };
+// ばあ のあと だれも さわらなければ、この時間で かってに かくれる
+const OPEN_MS = 10000, JUMBO_MS = 10000;
+let since = 0;         // いまの段階に入った時刻
 let state = 'wait';
 let scene = null;
 let timers = [];
@@ -321,6 +326,7 @@ function peek(on) {
 // いないいない〜（ためる）。はじめに ぜんぶの予定を組んで、あとは時計どおりに進める
 function tame() {
   state = 'tame';
+  since = Date.now();
   touched = false;
   clearTimers();
   vibrate(20);
@@ -375,6 +381,7 @@ function baa() {
 function reveal(l, jumbo) {
   const { x, y } = last;
   state = 'open';
+  since = Date.now();
   clearTimers();
   quietUntil = Date.now() + 700; // 出てくるところは じゃましない
   scene.classList.remove('rustle', 'soon', 'peek');
@@ -425,6 +432,9 @@ function onTap(e) {
   if (state === 'wait') { tame(); touched = true; return; } // 1回さわれば ばあまで進む
   if (state === 'ready') { baa(); return; }
   const now = Date.now();
+  // さいていの時間がすぎていれば、さわると つぎへ
+  if (state === 'tame' && now - since >= TAP_NEXT_MS.tame) { baa(); return; }
+  if (state === 'open' && now - since >= TAP_NEXT_MS[scene.classList.contains('jumbo') ? 'jumbo' : 'open']) { hide(); return; }
   if (now < quietUntil) return;
   quietUntil = now + 350;
   if (state === 'tame') {
