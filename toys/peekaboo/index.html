@@ -32,6 +32,8 @@
   @keyframes page-in { from { transform: translateX(100%); } }
   @keyframes page-out { to { transform: translateX(-100%); } }
   .scene svg, #words { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+  /* 指はぜんぶこの透明な板で受ける（絵が入れかわっても、押しっぱなしの指を見失わない） */
+  #pad { position: fixed; inset: 0; z-index: 6; touch-action: none; }
   #words { position: fixed; pointer-events: none; z-index: 4; }
 
   /* 絵の中の動き。座標は SVG の画用紙（px = 画用紙の1目もり）。
@@ -121,7 +123,11 @@
 
   /* かくれているあいだ、ときどき ごそごそする */
   .fidget { animation: fidget 2.6s ease-in-out .9s infinite; transform-origin: 200px 430px; }
+  /* ためている間：さわると がさっとゆれるだけ（.rustle）。ばあの直前は ぷるぷるする（.soon） */
+  .rustle .fidget { animation: rustle .35s ease; }
+  .soon .fidget { animation: rustle .3s linear infinite; }
   .open .fidget, .peek .fidget { animation: none; }
+  @keyframes rustle { 25% { transform: rotate(-2deg); } 75% { transform: rotate(2deg); } }
   @keyframes fidget { 0%, 72%, 100% { transform: none; } 78%, 90% { transform: rotate(-1.6deg); } 84%, 96% { transform: rotate(1.6deg); } }
   /* 出てきてから もう一度タップしたとき */
   .act { transform-origin: 200px 330px; }
@@ -162,6 +168,7 @@
 </head>
 <body>
 <a id="back" href="../../" aria-label="もどる">‹</a>
+<div id="pad"></div>
 <svg id="words" viewBox="0 0 400 620" aria-live="polite"><text id="word" x="200" y="580">いないいない…</text></svg>
 
 <script src="../../shared/common.js"></script>
@@ -174,19 +181,25 @@ const { FRIENDS, HIDES, draw } = window.PEEK;
 const body = document.body;
 const word = document.getElementById('word');
 
-// state: 'hidden' → ('peek' →) 'open' → 'closing'（かくれて、つぎの絵に入れかわる）→ 'hidden'
-let state = 'hidden';
+// 子どもは ずっと画面をさわっている・つかんでいる・やみくもにタップしている前提。
+// だから進み方は時計で決める。タップで早送りも、引きのばしもしない（さわると その場の絵が反応するだけ）。
+//   'wait'  さいしょの1枚だけ。さわったら始まる
+//   'tame'  「いないいない〜」。声がおわって、もうすこし間があくまで（約4〜5秒）は ぜったいに ばあしない
+//   'ready' ためおわったのに だれもさわっていないとき。さわったら すぐ ばあ
+//   'open'  ばあ！（決まった時間だけ）→ 'closing'（かくれて つぎの絵へ）→ 'tame'
+const VOICE_MS = 3400;      // 「いない、いない」の声の長さ
+const VOICE_2ND_MS = 1840;  // 2回目の「いない」が始まるところ
+const OPEN_MS = 3200, JUMBO_MS = 4000;
+let state = 'wait';
 let scene = null;
-let timer = null;
+let timers = [];
 let lastFriend = '';
-let lastDown = 0;
-let openedAt = 0;
 let reveals = 0;
 let motion = 0;
-// いま画面に触れている指（2本同時を見分けるため。すばやい連打はジャンボにしない）
-const fingers = new Set();
-['pointerup', 'pointercancel'].forEach(ev => window.addEventListener(ev, e => fingers.delete(e.pointerId), true));
-document.addEventListener('visibilitychange', () => fingers.clear());
+let touches = 0;       // いま画面に触れている指の数
+let touched = false;   // ためているあいだに さわったか
+let last = { x: innerWidth / 2, y: innerHeight / 2 };
+let quietUntil = 0;    // 連打の反応を 間引く
 
 // かくれかたは、ぜんぶ1回ずつ出てから また まぜる
 let bag = [];
@@ -251,102 +264,129 @@ function setWord(text, cls) {
   word.textContent = text;
   word.setAttribute('class', cls || '');
 }
-function hideIn(ms) {
-  clearTimeout(timer);
-  timer = setTimeout(hide, ms);
+function later(ms, fn) { timers.push(setTimeout(fn, ms)); }
+function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+
+// いないいない〜（ためる）
+function tame() {
+  state = 'tame';
+  touched = false;
+  clearTimers();
+  setWord('いない');
+  vibrate(20);
+  if (BT) BT.say('いない、いない', { pitch: 1.3, rate: 0.8 });
+  later(VOICE_2ND_MS, () => setWord('いないいない'));
+  later(VOICE_MS - 300, () => setWord('いないいない…'));
+  let end = VOICE_MS + 400 + Math.random() * 900; // 毎回すこし ちがう間
+  if (Math.random() < 0.25) {
+    // たまに「ちらっ」とのぞいて、また かくれてから ばあ
+    later(VOICE_MS + 200, () => {
+      scene.classList.remove('rustle');
+      scene.classList.add('peek');
+      setWord('ちらっ');
+      vibrate(30);
+      if (BT) BT.say('ちらっ', { pitch: 1.5 });
+    });
+    later(VOICE_MS + 1100, () => { scene.classList.remove('peek'); setWord('いないいない…'); });
+    end = VOICE_MS + 2200;
+  }
+  later(end - 500, () => scene.classList.add('soon'));
+  later(end, () => {
+    if (touched || touches > 0) reveal();
+    else { state = 'ready'; scene.classList.remove('soon'); }
+  });
 }
 
-// style: '' = ふつう, 'peek'（ちらっ → もう一回タップで ばあ）, 'jumbo'
-function reveal(x, y, style) {
-  scene.classList.remove('peek', 'jumbo', 'm-0', 'm-1', 'm-2');
-  if (style === 'peek') {
-    state = 'peek';
-    scene.classList.add('peek');
-    setWord('ちらっ');
-    vibrate(30);
-    if (BT) { BT.sfx('tap'); BT.say('ちらっ', { pitch: 1.5 }); }
-    sparkle(x, y, 3);
-    hideIn(2500);
-    return;
-  }
-  if (state !== 'open') openedAt = Date.now();
+// ばあ！（ごくたまに ジャンボ）
+function reveal() {
+  const { x, y } = last;
+  const jumbo = ++reveals % 9 === 0 || Math.random() < 0.08;
   state = 'open';
+  clearTimers();
+  quietUntil = Date.now() + 700; // 出てくるところは じゃましない
+  scene.classList.remove('rustle', 'soon', 'peek');
   scene.classList.add('open');
-  if (style === 'jumbo') {
-    openedAt = Date.now() - 2000; // 出ている途中でジャンボになったら、あと3秒
+  if (jumbo) {
     scene.classList.add('jumbo');
     setWord('ばああ〜！', 'big');
     vibrate([60, 40, 60, 40, 200]);
     if (BT) { BT.sfx('fanfare'); BT.say('ばああ〜！', { pitch: 1.8, rate: 0.9 }); }
     sparkle(x, y, 24);
-    setTimeout(() => sparkle(innerWidth / 2, innerHeight / 2, 16), 400);
-    hideIn(3000);
+    later(400, () => sparkle(innerWidth / 2, innerHeight / 2, 16));
   } else {
     setWord('ばあ！', 'ba');
     vibrate([40, 60, 120]);
     if (BT) { BT.sfx('pop'); BT.say('ばあ！', { pitch: 1.6, rate: 1.1 }); }
     sparkle(x, y, 10);
-    hideIn(2200);
   }
-}
-// ふだんは「ばあ」。たまに「ちらっ」、ごくたまに ジャンボ
-function pickStyle() {
-  reveals++;
-  if (reveals % 9 === 0 || Math.random() < 0.08) return 'jumbo';
-  return Math.random() < 0.2 ? 'peek' : '';
+  later(jumbo ? JUMBO_MS : OPEN_MS, hide);
 }
 
-// かくれてから、つぎの絵（ちがう かくれかた・ちがう おともだち）に入れかわる
+// かくれてから、つぎの絵（ちがう かくれかた・ちがう おともだち）に入れかわって、また ためる
 function hide() {
   state = 'closing';
-  scene.classList.remove('open', 'peek', 'jumbo', 'm-0', 'm-1', 'm-2');
-  setWord('いないいない…');
-  vibrate(20);
-  if (BT) BT.say('いない、いない', { pitch: 1.3, rate: 0.8 });
-  clearTimeout(timer);
-  timer = setTimeout(() => {
+  clearTimers();
+  scene.classList.remove('open', 'jumbo', 'm-0', 'm-1', 'm-2');
+  setWord('');
+  later(420, () => {
     const old = scene;
     scene = makeScene(nextHide(old.dataset.hide));
     scene.classList.add('in');
     old.classList.add('out');
     setTimeout(() => old.remove(), 500);
-    timer = setTimeout(() => { state = 'hidden'; }, 350);
-  }, 420);
+    later(450, tame);
+  });
 }
 
-const MAX_OPEN = 5000; // 連打しつづけても、ここまでで かくれて つぎの子に進む
+// クラスを付けなおして、アニメーションを さいしょから
+function replay(names, name) {
+  scene.classList.remove(...names); void body.offsetWidth;
+  scene.classList.add(name);
+}
+
 function onTap(e) {
   if (e.target.closest('#back')) return;
   e.preventDefault();
-  const x = e.clientX, y = e.clientY;
-  // 2本指で同時にタップすると ジャンボばあ
+  last = { x: e.clientX, y: e.clientY };
+  touched = true;
+  if (state === 'wait') { tame(); touched = true; return; } // 1回さわれば ばあまで進む
+  if (state === 'ready') { reveal(); return; }
   const now = Date.now();
-  fingers.add(e.pointerId);
-  const twoFingers = e.pointerType === 'touch' && fingers.size >= 2 && now - lastDown < 400;
-  lastDown = now;
-  if (state === 'closing') {
-    // 入れかわっているあいだは進めない（連打で「いないいない」が とばないように）。ほしだけ出す
-    sparkle(x, y, 2);
-  } else if (twoFingers && !scene.classList.contains('jumbo')) {
-    reveal(x, y, 'jumbo');
-  } else if (state === 'hidden') {
-    reveal(x, y, pickStyle());
-  } else if (state === 'peek') {
-    reveal(x, y, '');
-  } else {
-    // 出ているあいだのタップ：ゆれる・とぶ・ぷにっとする
-    if (!scene.classList.contains('jumbo')) {
-      scene.classList.remove('m-0', 'm-1', 'm-2'); void body.offsetWidth;
-      scene.classList.add('m-' + (motion++ % 3));
-    }
+  if (now < quietUntil) return;
+  quietUntil = now + 350;
+  if (state === 'tame') {
+    // がさっとゆれるだけ。声のじゃまになるので音は出さない
+    if (!scene.matches('.peek, .soon')) replay(['rustle'], 'rustle');
+    vibrate(10);
+    sparkle(last.x, last.y, 2);
+  } else if (state === 'open') {
+    // 出ているあいだ：ゆれる・とぶ・ぷにっとする
+    if (!scene.classList.contains('jumbo')) replay(['m-0', 'm-1', 'm-2'], 'm-' + (motion++ % 3));
     vibrate(30);
     if (BT) BT.sfx('boing');
-    sparkle(x, y, 5);
-    hideIn(Math.max(0, Math.min(1800, openedAt + MAX_OPEN - now)));
+    sparkle(last.x, last.y, 5);
   }
+}
+// なぞっているあいだ：指のあとに ほしが つづく
+let lastTrail = 0;
+function onMove(e) {
+  if (e.pointerType === 'mouse' && !e.buttons) return;
+  if (e.target.closest('#back')) return;
+  last = { x: e.clientX, y: e.clientY };
+  touched = true;
+  const now = Date.now();
+  if (now - lastTrail < 160) return;
+  lastTrail = now;
+  sparkle(last.x, last.y, 1);
 }
 
 document.addEventListener('pointerdown', onTap, { passive: false });
+document.addEventListener('pointermove', onMove);
+['touchstart', 'touchend', 'touchcancel'].forEach(ev =>
+  document.addEventListener(ev, e => { touches = e.touches.length; }, true));
+document.addEventListener('visibilitychange', () => { touches = 0; });
+// 音は、指をはなしたときに はじめて鳴らせるようになる端末がある
+document.addEventListener('pointerup', () => { if (BT && BT.soundOn()) BT.audio(); });
 if (BT) {
   BT.babyProof();
   window.__wantAwake = true;
