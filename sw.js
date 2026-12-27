@@ -2,7 +2,7 @@
 // 画面は端末に保存した分をすぐ出す（cache-first）。ネットの速さに左右されない。
 // 新しい版は裏で別のキャッシュに全部そろえておき、トップ画面を開いたときにまとめて切り替える（新旧のファイルは混ざらない）。
 // ファイルを変えたら必ず VERSION を上げる（上げないと、インストール済みのアプリに自動では届かない）。追加したら FILES にも足す。
-const VERSION = 'v31';
+const VERSION = 'v32';
 const CACHE = 'babytoys-' + VERSION;
 const FILES = [
   './',
@@ -64,6 +64,8 @@ const FILES = [
   'toys/phone/app.js',
   'toys/peekaboo/',
   'toys/peekaboo/index.html',
+  'toys/peekaboo/friends.js',
+  'toys/peekaboo/hides.js',
   'toys/vehicles/',
   'toys/vehicles/index.html',
   'toys/toothbrush/',

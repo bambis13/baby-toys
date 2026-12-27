@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#eedeb1">
+<meta name="theme-color" content="#ffe26b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>いないいないばあ</title>
 <link rel="manifest" href="../../manifest.webmanifest">
@@ -17,11 +17,7 @@
     touch-action: manipulation;
     font-family: var(--font);
   }
-  body {
-    background-color: var(--bg, #eedeb1); background-image: var(--grain);
-    transition: background .6s ease;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-  }
+  body { background: #ffe26b; }
   #back {
     position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 10px;
     width: 44px; height: 44px; border-radius: 50%;
@@ -29,64 +25,130 @@
     display: flex; align-items: center; justify-content: center; font-size: 22px;
     z-index: 10;
   }
-  #stage {
-    position: relative;
-    width: min(86vw, 62vh); aspect-ratio: 1;
-  }
-  #face { position: absolute; inset: 0; transition: transform .35s cubic-bezier(.3,1.6,.5,1); }
-  #face svg { width: 100%; height: 100%; display: block; }
-  .revealed #face { transform: scale(1.08); }
-  .wiggle #face { animation: wiggle .5s ease; }
-  @keyframes wiggle {
-    0%,100% { transform: scale(1.08) rotate(0); }
-    25% { transform: scale(1.12) rotate(-8deg); }
-    75% { transform: scale(1.12) rotate(8deg); }
-  }
-  /* closed eyes while hidden, open smiling eyes when revealed */
-  .eyes-open, .mouth-open { opacity: 0; }
-  .revealed .eyes-open, .revealed .mouth-open { opacity: 1; }
-  .revealed .eyes-closed, .revealed .mouth-closed { opacity: 0; }
-  .cheek { transition: opacity .3s; opacity: .5; }
-  .revealed .cheek { opacity: 1; }
+  /* 1まいの絵 = .scene。かくれ場所が変わるときは、絵本のページのように よこへ入れかわる */
+  .scene { position: fixed; inset: 0; overflow: hidden; }
+  .scene.in { animation: page-in .45s cubic-bezier(.2,.8,.3,1); }
+  .scene.out { animation: page-out .45s cubic-bezier(.2,.8,.3,1) forwards; }
+  @keyframes page-in { from { transform: translateX(100%); } }
+  @keyframes page-out { to { transform: translateX(-100%); } }
+  .scene svg, #words { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+  #words { position: fixed; pointer-events: none; z-index: 4; }
 
-  .hand {
-    position: absolute; top: 24%; width: 54%; height: 58%;
-    transition: transform .45s cubic-bezier(.4,1.5,.5,1);
-  }
-  .hand svg { width: 100%; height: 100%; display: block; }
-  #handL { left: -2%; transform: translateX(0) rotate(0); }
-  #handR { right: -2%; transform: translateX(0) rotate(0); }
-  .revealed #handL { transform: translate(-62%, 20%) rotate(-28deg); }
-  .revealed #handR { transform: translate(62%, 20%) rotate(28deg); }
-  /* バリエーション：手を上にあげる／かたほうだけ「ちらっ」／ジャンボばあ */
-  .revealed.rv-up #handL { transform: translate(-30%, -105%) rotate(-25deg); }
-  .revealed.rv-up #handR { transform: translate(30%, -105%) rotate(25deg); }
-  .revealed.peek-l #handR, .revealed.peek-r #handL { transform: none; }
-  .revealed.peek-l #handL { transform: translate(-70%, -10%) rotate(-35deg); }
-  .revealed.peek-r #handR { transform: translate(70%, -10%) rotate(35deg); }
-  .peek-l .eyes-open, .peek-r .eyes-open { opacity: 1; }
-  .peek-l .mouth-open, .peek-r .mouth-open { opacity: 0; }
-  .peek-l .mouth-closed, .peek-r .mouth-closed { opacity: 1; }
-  .revealed.peek-l #face, .revealed.peek-r #face { transform: scale(1); }
-  .jumbo #face { animation: jumbo 1s cubic-bezier(.3,1.4,.5,1) forwards; }
-  .jumbo #word { color: var(--paint-blue); transform: scale(1.6); }
+  /* 絵の中の動き。座標は SVG の画用紙（px = 画用紙の1目もり）。
+     .open = ばあ、.peek = ちらっ、どちらも無し = かくれている */
+  .scene g { transform-box: view-box; }
+  .chara, .arm, .ear, .tail, .door, .lid, .kasa, .drape, .cap { transition: transform .32s ease-in; }
+  .open .chara, .open .arm, .open .ear, .open .tail, .open .lid, .open .cap,
+  .peek .chara, .peek .arm, .peek .ear, .peek .tail { transition: transform .42s cubic-bezier(.3,1.5,.5,1); }
+  .open .door, .open .kasa, .open .drape, .peek .door, .peek .kasa, .peek .drape { transition: transform .4s cubic-bezier(.2,.8,.3,1); }
+  .f-peek, .f-open, .open .f-hide, .peek .f-hide { visibility: hidden; }
+  .open .f-open, .peek .f-peek { visibility: visible; }
+  .chara { transform-origin: 200px 425px; }
+
+  /* うで（左を描いて、右は裏返し） */
+  .arm { transform-origin: 140px 312px; transform: rotate(-168deg) scale(.6); }
+  .open .arm { transform: rotate(-46deg); }
+
+  /* 手 */
+  .h-te .arm { transform: rotate(8deg) scale(1.12); }
+  .h-te.peek .arm.left { transform: rotate(-40deg); }
+  .h-te.open .arm { transform: rotate(-46deg); }
+  /* しげみ：うしろに しゃがむ */
+  .h-shigemi .chara { transform: translateY(-2px) scale(.6); }
+  .h-shigemi.peek .chara { transform: translateY(-20px) scale(.86); }
+  .h-shigemi.open .chara { transform: translateY(-104px); }
+  /* 耳が長いので、はみださない高さまで */
+  .h-shigemi.open .f-usagi { transform: translateY(-62px); }
+  /* とびら：ちょうつがいは左 */
+  .door { transform-origin: 68px 235px; }
+  .h-tobira .chara { transform: scale(.86); }
+  .h-tobira.peek .door { transform: scaleX(.6) skewY(-5deg); }
+  .h-tobira.peek .chara { transform: translateX(44px) scale(.86) rotate(5deg); }
+  .h-tobira.open .door { transform: scaleX(.14) skewY(-13deg); }
+  .h-tobira.open .chara { transform: translateY(14px); }
+  /* しっぽ：ねもとを中心に ふる */
+  .tail { transform-origin: 262px 400px; }
+  .h-shippo.peek .tail { transform: rotate(20deg); }
+  .h-shippo.open .tail { transform: rotate(66deg) scale(.86); }
+  /* みみ：うさぎは おりたたむ、ぞうは とじる */
+  .h-mimi .f-usagi .ear { transform-origin: 152px 112px; transform: rotate(-184deg) scale(1.35, 1.08); }
+  .h-mimi.peek .f-usagi .ear.left { transform: rotate(-70deg); }
+  .h-mimi.open .f-usagi .ear { transform: rotate(-6deg); }
+  .f-zou .ear { transform-origin: 112px 180px; }
+  .h-mimi .f-zou .ear { transform: scaleX(-1); }
+  .h-mimi.peek .f-zou .ear.left { transform: scaleX(.6); }
+  .h-mimi.open .f-zou .ear { transform: none; }
+  /* はこ */
+  .lid { transform-origin: 342px 250px; }
+  .h-hako .chara { transform: scale(.5); }
+  .h-hako.peek .chara { transform: translateY(-62px) scale(.72); }
+  .h-hako.peek .lid { transform: translateY(-112px) rotate(-7deg); }
+  .h-hako.open .chara { transform: translateY(-118px); }
+  .h-hako.open .f-usagi { transform: translateY(-70px); }
+  .h-hako.open .lid { transform: translate(150px, -330px) rotate(70deg); }
+  /* かさ：ころがっていく */
+  .spin, .kasa { transform-origin: 0 0; }
+  .spin { transition: transform .6s ease-out; }
+  .h-kasa .chara { transform: scale(.8); }
+  .h-kasa.peek .kasa { transform: translate(76px, 96px); }
+  .h-kasa.peek .chara { transform: translateX(-20px) scale(.9) rotate(-5deg); }
+  .h-kasa.peek .spin { transform: rotate(40deg); }
+  .h-kasa.open .kasa { transform: translate(290px, 130px); }
+  .h-kasa.open .chara { transform: translateX(-12px); }
+  .h-kasa.open .spin { transform: rotate(170deg); }
+  /* カーテン */
+  .drape { transform-origin: 4px 0; }
+  .h-curtain .chara { transform: scale(.9); }
+  .h-curtain.peek .drape { transform: scaleX(.74); }
+  .h-curtain.open .chara { transform: none; }
+  .h-curtain.open .drape { transform: scaleX(.2); }
+  /* 木 */
+  .h-ki .chara { transform: translateX(-108px) scale(.7); }
+  .h-ki.peek .chara { transform: translateX(-18px) scale(.8) rotate(10deg); }
+  .h-ki.open .chara { transform: translateX(64px) scale(.9) rotate(6deg); }
+  .h-ki.open .arm { transform: rotate(-34deg); }
+  /* たまご：からの ぼうし */
+  .cap { transform-origin: 200px 262px; }
+  .h-tamago .chara { transform: translateY(-14px) scale(.72); }
+  .h-tamago.peek .chara { transform: translateY(-62px) scale(.8); }
+  .h-tamago.peek .cap { transform: translateY(-150px) rotate(-8deg); }
+  .h-tamago.open .chara { transform: translateY(-62px); }
+  .h-tamago.open .cap { transform: translateY(-216px) rotate(9deg) scale(.62); }
+  /* こうら */
+  .h-koura .chara { transform: scale(.55); }
+  .h-koura.peek .chara { transform: translateY(-40px) scale(.8); }
+  .h-koura.open .chara { transform: translateY(-78px); }
+
+  /* かくれているあいだ、ときどき ごそごそする */
+  .fidget { animation: fidget 2.6s ease-in-out .9s infinite; transform-origin: 200px 430px; }
+  .open .fidget, .peek .fidget { animation: none; }
+  @keyframes fidget { 0%, 72%, 100% { transform: none; } 78%, 90% { transform: rotate(-1.6deg); } 84%, 96% { transform: rotate(1.6deg); } }
+  /* 出てきてから もう一度タップしたとき */
+  .act { transform-origin: 200px 330px; }
+  .m-0 .act { animation: sway .5s ease; }
+  .m-1 .act { animation: hop .5s ease; }
+  .m-2 .act { animation: squash .5s ease; }
+  @keyframes sway { 25% { transform: rotate(-11deg); } 75% { transform: rotate(11deg); } }
+  @keyframes hop { 40% { transform: translateY(-46px) scale(.98, 1.04); } 80% { transform: scale(1.06, .93); } }
+  @keyframes squash { 25% { transform: scale(1.14, .86); } 60% { transform: scale(.92, 1.1); } }
+  .jumbo .act { animation: jumbo 1s cubic-bezier(.3,1.4,.5,1) forwards; }
   @keyframes jumbo {
-    0% { transform: scale(1); }
-    40% { transform: scale(1.45) rotate(-12deg); }
-    70% { transform: scale(1.3) rotate(370deg); }
-    100% { transform: scale(1.3) rotate(360deg); }
+    40% { transform: scale(1.35) rotate(-12deg); }
+    70% { transform: scale(1.16) rotate(370deg); }
+    100% { transform: scale(1.16) rotate(360deg); }
   }
 
   #word {
-    margin-top: 4vh; height: 1.3em;
-    font-size: min(10vw, 7vh); font-weight: 900; letter-spacing: .02em; white-space: nowrap;
-    color: var(--paint-red); text-shadow: 0 3px 0 #fbf4e6;
+    font: 900 50px var(--font); text-anchor: middle; fill: #ff5a1f;
+    stroke: #fff; stroke-width: 13px; stroke-linejoin: round; paint-order: stroke;
+    transform-box: view-box; transform-origin: 200px 580px;
     transition: transform .3s cubic-bezier(.3,1.8,.5,1);
   }
-  .revealed #word { transform: scale(1.25); }
+  #word.ba { transform: scale(1.35); }
+  #word.big { transform: scale(1.5); fill: #2f7fd6; }
 
   .spark {
-    position: fixed; pointer-events: none; font-size: 40px;
+    position: fixed; pointer-events: none; width: 44px; height: 44px;
     animation: fly 1s ease-out forwards; z-index: 5;
   }
   @keyframes fly {
@@ -100,118 +162,62 @@
 </head>
 <body>
 <a id="back" href="../../" aria-label="もどる">‹</a>
-<div id="stage" aria-live="polite">
-  <div id="face"></div>
-  <div class="hand" id="handL"></div>
-  <div class="hand" id="handR"></div>
-</div>
-<div id="word">いないいない…</div>
+<svg id="words" viewBox="0 0 400 620" aria-live="polite"><text id="word" x="200" y="580">いないいない…</text></svg>
 
 <script src="../../shared/common.js"></script>
+<script src="friends.js"></script>
+<script src="hides.js"></script>
 <script>
-// Feedback is visual (animation, color, sparkles) plus vibration where supported.
-// With the shared sound setting on (top page), it also says "いないいない… ばあ！".
-
-const CHARACTERS = [
-  { name: 'くま', hand: '#efd0b6',   bg: '#eedeb1', face: '#bd9778', inner: '#dac0a3', ears: 'round' },
-  { name: 'ねこ', hand: '#f2dbc2',   bg: '#cfe1f0', face: '#daac7c', inner: '#eed2b1', ears: 'pointy' },
-  { name: 'うさぎ', hand: '#f7dce1', bg: '#f5d3dc', face: '#fbf4e6', inner: '#f2c5d1', ears: 'long' },
-  { name: 'ぱんだ', hand: '#6c6a68', bg: '#d6eacc', face: '#fbf4e6', inner: '#fbf4e6', ears: 'panda' },
-  { name: 'ひよこ', hand: '#e1b370', bg: '#e1d7f1', face: '#dfc868', inner: '#dfc868', ears: 'none' },
-  { name: 'きつね', hand: '#f2dbc2', bg: '#f3e2c6', face: '#dea06a', inner: '#fbf4e6', ears: 'pointy' },
-  { name: 'ぶた',   hand: '#efd0b6', bg: '#d4def0', face: '#f0c3c4', inner: '#e59fab', ears: 'round' },
-];
-const SPARKS = ['⭐', '✨', '💖', '🌟', '🎈'];
-
-function earsSvg(c) {
-  switch (c.ears) {
-    case 'round': return `
-      <circle cx="52" cy="52" r="26" fill="${c.face}"/><circle cx="52" cy="52" r="14" fill="${c.inner}"/>
-      <circle cx="148" cy="52" r="26" fill="${c.face}"/><circle cx="148" cy="52" r="14" fill="${c.inner}"/>`;
-    case 'pointy': return `
-      <path d="M36 80 L48 18 L90 50 Z" fill="${c.face}"/><path d="M48 66 L54 34 L76 52 Z" fill="${c.inner}"/>
-      <path d="M164 80 L152 18 L110 50 Z" fill="${c.face}"/><path d="M152 66 L146 34 L124 52 Z" fill="${c.inner}"/>`;
-    case 'long': return `
-      <ellipse cx="70" cy="30" rx="16" ry="42" fill="${c.face}" stroke="#e7cfd5" stroke-width="2"/>
-      <ellipse cx="70" cy="34" rx="8" ry="30" fill="${c.inner}"/>
-      <ellipse cx="130" cy="30" rx="16" ry="42" fill="${c.face}" stroke="#e7cfd5" stroke-width="2"/>
-      <ellipse cx="130" cy="34" rx="8" ry="30" fill="${c.inner}"/>`;
-    case 'panda': return `
-      <circle cx="50" cy="52" r="24" fill="#3d3630"/><circle cx="150" cy="52" r="24" fill="#3d3630"/>`;
-    default: return `
-      <path d="M92 26 Q100 4 108 26 Q112 10 116 30" fill="none" stroke="#c6a93b" stroke-width="5" stroke-linecap="round"/>`;
-  }
-}
-
-function faceSvg(c) {
-  const stroke = c.face === '#fbf4e6' ? 'stroke="#eeedea" stroke-width="2"' : '';
-  const panda = c.ears === 'panda';
-  const chick = c.ears === 'none';
-  const eyePatches = panda ? `
-      <ellipse cx="72" cy="104" rx="20" ry="24" fill="#3d3630" transform="rotate(-20 72 104)"/>
-      <ellipse cx="128" cy="104" rx="20" ry="24" fill="#3d3630" transform="rotate(20 128 104)"/>` : '';
-  const eyeColor = panda ? '#fbf4e6' : '#3d3630';
-  const nose = chick
-    ? `<path d="M88 124 L112 124 L100 140 Z" fill="#dba253"/>`
-    : `<ellipse cx="100" cy="126" rx="9" ry="6" fill="#3d3630"/>`;
-  const muzzle = (c.ears === 'round' || c.ears === 'pointy')
-    ? `<ellipse cx="100" cy="134" rx="30" ry="22" fill="${c.inner}"/>` : '';
-  return `
-  <svg viewBox="0 -20 200 220" xmlns="http://www.w3.org/2000/svg">
-    ${earsSvg(c)}
-    <circle cx="100" cy="112" r="78" fill="${c.face}" ${stroke}/>
-    ${muzzle}
-    ${eyePatches}
-    <g class="eyes-closed" style="transition:opacity .2s">
-      <path d="M60 104 Q72 112 84 104" fill="none" stroke="${eyeColor}" stroke-width="5" stroke-linecap="round"/>
-      <path d="M116 104 Q128 112 140 104" fill="none" stroke="${eyeColor}" stroke-width="5" stroke-linecap="round"/>
-    </g>
-    <g class="eyes-open" style="transition:opacity .2s">
-      <circle cx="72" cy="102" r="10" fill="${eyeColor}"/><circle cx="75" cy="98" r="3.5" fill="${panda ? '#3d3630' : '#fbf4e6'}"/>
-      <circle cx="128" cy="102" r="10" fill="${eyeColor}"/><circle cx="131" cy="98" r="3.5" fill="${panda ? '#3d3630' : '#fbf4e6'}"/>
-    </g>
-    <ellipse class="cheek" cx="52" cy="134" rx="12" ry="8" fill="#eba3b2"/>
-    <ellipse class="cheek" cx="148" cy="134" rx="12" ry="8" fill="#eba3b2"/>
-    ${nose}
-    <path class="mouth-closed" style="transition:opacity .2s" d="M92 146 Q100 150 108 146" fill="none" stroke="#3d3630" stroke-width="4" stroke-linecap="round"/>
-    <path class="mouth-open" style="transition:opacity .2s" d="M84 144 Q100 172 116 144 Z" fill="#d2777a" stroke="#3d3630" stroke-width="3" stroke-linejoin="round"/>
-  </svg>`;
-}
-
-function handSvg(color, flip) {
-  const t = flip ? 'transform="translate(120 0) scale(-1 1)"' : '';
-  return `
-  <svg viewBox="0 0 120 130" xmlns="http://www.w3.org/2000/svg"><g ${t}>
-    <rect x="22" y="40" width="80" height="80" rx="34" fill="${color}" stroke="rgba(0,0,0,.15)" stroke-width="2"/>
-    <rect x="26" y="8"  width="18" height="52" rx="9" fill="${color}"/>
-    <rect x="46" y="2"  width="18" height="56" rx="9" fill="${color}"/>
-    <rect x="66" y="6"  width="18" height="54" rx="9" fill="${color}"/>
-    <rect x="86" y="18" width="16" height="46" rx="8" fill="${color}"/>
-    <rect x="2"  y="56" width="36" height="18" rx="9" fill="${color}" transform="rotate(-25 20 65)"/>
-  </g></svg>`;
-}
-
+// 絵は friends.js（おともだち）と hides.js（かくれかた）。ここは進み方とタップだけ。
+// 音なしでも楽しめるように、反応は絵の動き・色・ほし。おと ありなら声と効果音も出す。
+const { FRIENDS, HIDES, draw } = window.PEEK;
 const body = document.body;
-const faceEl = document.getElementById('face');
-const handL = document.getElementById('handL');
-const handR = document.getElementById('handR');
 const word = document.getElementById('word');
 
-let idx = 0;
-let revealed = false;
-let hideTimer = null;
+// state: 'hidden' → ('peek' →) 'open' → 'closing'（かくれて、つぎの絵に入れかわる）→ 'hidden'
+let state = 'hidden';
+let scene = null;
+let timer = null;
+let lastFriend = '';
 let lastDown = 0;
+let openedAt = 0;
+let reveals = 0;
+let motion = 0;
 // いま画面に触れている指（2本同時を見分けるため。すばやい連打はジャンボにしない）
 const fingers = new Set();
 ['pointerup', 'pointercancel'].forEach(ev => window.addEventListener(ev, e => fingers.delete(e.pointerId), true));
+document.addEventListener('visibilitychange', () => fingers.clear());
 
-function setCharacter(i) {
-  const c = CHARACTERS[i];
-  body.style.setProperty('--bg', c.bg);
-  faceEl.innerHTML = faceSvg(c);
-  const handColor = c.hand;
-  handL.innerHTML = handSvg(handColor, false);
-  handR.innerHTML = handSvg(handColor, true);
+// かくれかたは、ぜんぶ1回ずつ出てから また まぜる
+let bag = [];
+function nextHide(last) {
+  if (!bag.length) {
+    bag = Object.keys(HIDES);
+    for (let i = bag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [bag[i], bag[j]] = [bag[j], bag[i]];
+    }
+    if (bag[bag.length - 1] === last) bag.unshift(bag.pop());
+  }
+  return bag.pop();
+}
+
+function makeScene(hide, friend) {
+  const h = HIDES[hide];
+  if (!friend) {
+    const list = h.friends.filter(f => f !== lastFriend);
+    const from = list.length ? list : h.friends;
+    friend = from[Math.floor(Math.random() * from.length)];
+  }
+  lastFriend = friend;
+  const el = document.createElement('div');
+  el.className = 'scene h-' + hide;
+  el.dataset.hide = hide;
+  el.style.background = h.sky;
+  el.innerHTML = `<svg viewBox="0 0 400 620" aria-hidden="true"><g transform="translate(0 60)">${h.back || ''}<g class="fidget">` +
+    `<g class="chara f-${friend}"><g class="act">${draw(friend, hide)}</g></g>${h.front || ''}</g></g></svg>`;
+  body.insertBefore(el, document.getElementById('words'));
+  return el;
 }
 
 const BT = window.BabyToys;
@@ -220,11 +226,15 @@ function vibrate(pattern) {
   if (navigator.vibrate) { try { navigator.vibrate(pattern); } catch (e) {} }
 }
 
+const SPARK_COLORS = ['#ffcf2e', '#ff6f6b', '#4aa3ea', '#7ccb4b', '#ffffff'];
+const SPARK_SHAPES = ['M22 4L27 16L40 17L30 26L33 39L22 32L11 39L14 26L4 17L17 16Z', 'M22 8a14 14 0 1 0 .1 0Z', 'M22 38C2 24 6 8 15 8C19 8 22 12 22 15C22 12 25 8 29 8C38 8 42 24 22 38Z'];
+let sparks = 0;
 function sparkle(x, y, n) {
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < n && sparks < 60; i++) { // 連打でも重くならないように、同時に60こまで
     const s = document.createElement('div');
+    const pick = a => a[Math.floor(Math.random() * a.length)];
     s.className = 'spark';
-    s.textContent = SPARKS[Math.floor(Math.random() * SPARKS.length)];
+    s.innerHTML = `<svg viewBox="0 0 44 44"><path d="${pick(SPARK_SHAPES)}" fill="${pick(SPARK_COLORS)}" stroke="#1f1a17" stroke-width="4" stroke-linejoin="round"/></svg>`;
     const a = Math.random() * Math.PI * 2, d = 90 + Math.random() * 120;
     s.style.left = x + 'px';
     s.style.top = y + 'px';
@@ -232,98 +242,107 @@ function sparkle(x, y, n) {
     s.style.setProperty('--dy', Math.sin(a) * d + 'px');
     s.style.setProperty('--rot', (Math.random() * 360 - 180) + 'deg');
     body.appendChild(s);
-    setTimeout(() => s.remove(), 1100);
+    sparks++;
+    setTimeout(() => { s.remove(); sparks--; }, 1100);
   }
 }
 
-const STYLES = ['rv-up', 'peek'];
-let peeking = false;
-let reveals = 0;
-// style: '' = ふつう, 'rv-up', 'peek'（かたほうの手だけ → もう一回タップで ばあ）, 'jumbo'
+function setWord(text, cls) {
+  word.textContent = text;
+  word.setAttribute('class', cls || '');
+}
+function hideIn(ms) {
+  clearTimeout(timer);
+  timer = setTimeout(hide, ms);
+}
+
+// style: '' = ふつう, 'peek'（ちらっ → もう一回タップで ばあ）, 'jumbo'
 function reveal(x, y, style) {
-  revealed = true;
-  body.classList.remove('rv-up', 'peek-l', 'peek-r', 'jumbo', 'wiggle');
+  scene.classList.remove('peek', 'jumbo', 'm-0', 'm-1', 'm-2');
   if (style === 'peek') {
-    peeking = true;
-    body.classList.add('revealed', Math.random() < 0.5 ? 'peek-l' : 'peek-r');
-    word.textContent = 'ちらっ';
+    state = 'peek';
+    scene.classList.add('peek');
+    setWord('ちらっ');
     vibrate(30);
     if (BT) { BT.sfx('tap'); BT.say('ちらっ', { pitch: 1.5 }); }
     sparkle(x, y, 3);
-    clearTimeout(hideTimer);
-    hideTimer = setTimeout(hide, 2500);
+    hideIn(2500);
     return;
   }
-  peeking = false;
-  body.classList.add('revealed');
-  if (style) body.classList.add(style);
+  if (state !== 'open') openedAt = Date.now();
+  state = 'open';
+  scene.classList.add('open');
   if (style === 'jumbo') {
-    word.textContent = 'ばああ〜！';
+    openedAt = Date.now() - 2000; // 出ている途中でジャンボになったら、あと3秒
+    scene.classList.add('jumbo');
+    setWord('ばああ〜！', 'big');
     vibrate([60, 40, 60, 40, 200]);
     if (BT) { BT.sfx('fanfare'); BT.say('ばああ〜！', { pitch: 1.8, rate: 0.9 }); }
     sparkle(x, y, 24);
     setTimeout(() => sparkle(innerWidth / 2, innerHeight / 2, 16), 400);
+    hideIn(3000);
   } else {
-    word.textContent = 'ばあ！';
+    setWord('ばあ！', 'ba');
     vibrate([40, 60, 120]);
     if (BT) { BT.sfx('pop'); BT.say('ばあ！', { pitch: 1.6, rate: 1.1 }); }
     sparkle(x, y, 10);
+    hideIn(2200);
   }
-  clearTimeout(hideTimer);
-  hideTimer = setTimeout(hide, style === 'jumbo' ? 3000 : 2200);
 }
-// ふだんは「ばあ」。たまに ちがう出かた、ごくたまに ジャンボ
+// ふだんは「ばあ」。たまに「ちらっ」、ごくたまに ジャンボ
 function pickStyle() {
   reveals++;
   if (reveals % 9 === 0 || Math.random() < 0.08) return 'jumbo';
-  if (Math.random() < 0.35) return STYLES[Math.floor(Math.random() * STYLES.length)];
-  return '';
+  return Math.random() < 0.2 ? 'peek' : '';
 }
 
+// かくれてから、つぎの絵（ちがう かくれかた・ちがう おともだち）に入れかわる
 function hide() {
-  revealed = false;
-  peeking = false;
-  body.classList.remove('revealed', 'wiggle', 'rv-up', 'peek-l', 'peek-r', 'jumbo');
-  word.textContent = 'いないいない…';
+  state = 'closing';
+  scene.classList.remove('open', 'peek', 'jumbo', 'm-0', 'm-1', 'm-2');
+  setWord('いないいない…');
   vibrate(20);
   if (BT) BT.say('いない、いない', { pitch: 1.3, rate: 0.8 });
-  // next time, a different friend is behind the hands
-  setTimeout(() => {
-    if (revealed) return;
-    // つぎは だれかな？（同じ子が続かないように、ランダム）
-    let n = idx;
-    while (n === idx) n = Math.floor(Math.random() * CHARACTERS.length);
-    idx = n;
-    setCharacter(idx);
-  }, 450);
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    const old = scene;
+    scene = makeScene(nextHide(old.dataset.hide));
+    scene.classList.add('in');
+    old.classList.add('out');
+    setTimeout(() => old.remove(), 500);
+    timer = setTimeout(() => { state = 'hidden'; }, 350);
+  }, 420);
 }
 
+const MAX_OPEN = 5000; // 連打しつづけても、ここまでで かくれて つぎの子に進む
 function onTap(e) {
   if (e.target.closest('#back')) return;
   e.preventDefault();
-  const p = e.touches ? e.touches[0] : e;
-  const r = document.getElementById('stage').getBoundingClientRect();
-  const x = p.clientX ?? r.left + r.width / 2;
-  const y = p.clientY ?? r.top + r.height / 2;
+  const x = e.clientX, y = e.clientY;
   // 2本指で同時にタップすると ジャンボばあ
   const now = Date.now();
   fingers.add(e.pointerId);
   const twoFingers = e.pointerType === 'touch' && fingers.size >= 2 && now - lastDown < 400;
   lastDown = now;
-  if (twoFingers && !body.classList.contains('jumbo')) {
+  if (state === 'closing') {
+    // 入れかわっているあいだは進めない（連打で「いないいない」が とばないように）。ほしだけ出す
+    sparkle(x, y, 2);
+  } else if (twoFingers && !scene.classList.contains('jumbo')) {
     reveal(x, y, 'jumbo');
-  } else if (!revealed) {
+  } else if (state === 'hidden') {
     reveal(x, y, pickStyle());
-  } else if (peeking) {
+  } else if (state === 'peek') {
     reveal(x, y, '');
   } else {
-    // tapping again while visible: wiggle and keep showing a bit longer
-    body.classList.remove('wiggle'); void body.offsetWidth; body.classList.add('wiggle');
+    // 出ているあいだのタップ：ゆれる・とぶ・ぷにっとする
+    if (!scene.classList.contains('jumbo')) {
+      scene.classList.remove('m-0', 'm-1', 'm-2'); void body.offsetWidth;
+      scene.classList.add('m-' + (motion++ % 3));
+    }
     vibrate(30);
     if (BT) BT.sfx('boing');
     sparkle(x, y, 5);
-    clearTimeout(hideTimer);
-    hideTimer = setTimeout(hide, 1800);
+    hideIn(Math.max(0, Math.min(1800, openedAt + MAX_OPEN - now)));
   }
 }
 
@@ -339,7 +358,9 @@ if (BT) {
   document.addEventListener('gesturestart', e => e.preventDefault());
 }
 
-setCharacter(idx);
+// さいしょは いつもの「手」から
+scene = makeScene('te');
+bag = Object.keys(HIDES).filter(k => k !== 'te').sort(() => Math.random() - 0.5);
 </script>
 </body>
 </html>
