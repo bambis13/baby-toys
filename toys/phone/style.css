@@ -18,6 +18,13 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #home { background-color: var(--birch); background-image: var(--grain); color: var(--ink); }
 .bar { width: 100%; display: flex; justify-content: space-between; align-items: center; }
 .mini { font-size: 22px; opacity: .55; width: 44px; height: 44px; display: grid; place-items: center; text-decoration: none; }
+.bar { position: relative; }
+/* せってい：長押しの進みぐあいの輪と、タップしたときだけ出るヒント */
+#openSettings { touch-action: none; }
+#openSettings::after { background: conic-gradient(var(--paint-red) calc(var(--bt-p, 0) * 1turn), transparent 0); }
+.hold-hint { position: absolute; right: 0; top: 100%; padding: 4px 12px; border-radius: 999px; font-size: 12px; pointer-events: none;
+  background: var(--ink); color: var(--cream); opacity: 0; transition: opacity .2s; }
+.hold-hint.on { opacity: .9; }
 .clock { font-size: 18px; opacity: .8; letter-spacing: .05em; }
 .title { font-size: clamp(20px, 6vw, 30px); margin: 8px 0 16px; font-weight: 700; }
 .contacts {

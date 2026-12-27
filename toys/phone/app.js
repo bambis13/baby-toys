@@ -306,11 +306,19 @@
     S.listen = $('setListen').checked;
     BT.save(S);
   }
-  $('openSettings').addEventListener('click', () => {
+  // 子どもがさわっても開かないよう、長押しでだけ開く。タップではヒントを出すだけ
+  let hintTimer = null;
+  BT.holdButton($('openSettings'), () => {
+    if (dlg.open || current !== 'home') return;
     clearTimeout(autoTimer);
     fillForm();
     dlg.showModal();
-  });
+    BT.vibrate(30);
+  }, { onTap: () => {
+    scheduleAutoCall();
+    $('holdHint').classList.add('on'); clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => $('holdHint').classList.remove('on'), 1200);
+  } });
   dlg.addEventListener('change', readForm);
   // マイクを使うときは、ここ（おとなが触る画面）で許可をもらっておく
   if (!Ear.supported()) { $('setListen').disabled = true; $('listenHint').textContent = 'この端末では使えません。'; }
