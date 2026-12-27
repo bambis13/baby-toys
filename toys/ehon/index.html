@@ -54,7 +54,12 @@
   /* 絵：本のページのように、空まで塗った四角い絵。sky が 'none' の本（図形の本など）はわくなし */
   .art { width: min(94vw, 54vh); height: min(94vw, 54vh); cursor: pointer; border-radius: 14px; flex: none;
     overflow: hidden; box-shadow: 0 2px 0 rgba(74,58,44,.08), 0 8px 18px rgba(74,58,44,.16); }
+  .art { position: relative; }
+  /* 紙のざらつきを 絵ぜんたいに 1 枚だけ重ねる（動かないので軽い） */
+  .art::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .18 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
   .art.bare { overflow: visible; box-shadow: none; }
+  .art.bare::after { display: none; }
   .art svg { width: 100%; height: 100%; display: block; }
   .art.bare svg { overflow: visible; }
   /* 文：おとなが声に出して読む。左そろえで、行間を広めに */
@@ -88,45 +93,30 @@
   @keyframes hint { 0%,100%{opacity:0; transform:translateX(0)} 50%{opacity:.7; transform:translateX(-14px)} }
 
   /* ---------- 画風 ----------
-     絵の形は books/kit.js で共通。線・質感・紙の感じを画風ごとに変える。
-     .o = ふちどりのある面、.fl = 顔などの線、.f = 目などの塗り、.ch = ひとまとまりの絵（ここにフィルタをかける） */
-  [data-style] { --ink: #4a3a34; --lw: 4px; --flw: 4.5px; }
-  [data-style] .o { stroke: var(--ink); stroke-width: var(--lw); stroke-linejoin: round; stroke-linecap: round; }
+     絵の形は books/kit.js で共通。平らな色の面を重ねた、版画・切り絵ふうの絵。
+     本ごとの style で線だけを変える（ぼかしや ゆがみのフィルタは重いので使わない）。
+     .o = ふちどりのある面（ふちの色は K.ink が面の色から作って stroke 属性に入れる）、.ol = 太い線のふち、.tb = 太い線、
+     .fl = 顔などの線、.f = 目などの塗り、.mo = あけた口、.ck = ほっぺ、.ch = ひとまとまりの絵 */
+  [data-style] { --ink: #43342c; --lw: 2.6px; --flw: 3.4px; }
+  [data-style] .o { stroke-width: var(--lw); stroke-linejoin: round; stroke-linecap: round; }
+  [data-style] .ol, [data-style] .tb { fill: none; stroke-linecap: round; stroke-linejoin: round; }
   [data-style] .fl { stroke: var(--ink); stroke-width: var(--flw); fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  [data-style] .wh { stroke-width: 2px; opacity: .65; }
   [data-style] .f { fill: var(--ink); }
-  [data-style] .ck { fill: #ef9e98; opacity: .55; }
+  [data-style] .mo { fill: #b5483f; stroke: var(--ink); stroke-width: 2px; stroke-linejoin: round; }
+  [data-style] .ck { fill: #ee8f86; opacity: .5; }
   [data-style] .bgo { stroke: none; }
-  [data-style] .hl { fill: #fffdf6; }
-  [data-style] .shd { stroke: none; pointer-events: none; }
-  [data-style] .gsh { fill: rgba(50,32,16,.16); }
-  /* 1. くっきり：太いこげ茶の線と、平らな原色（あかちゃん絵本の定番） */
-  [data-style=bold] { --ink: #2c2420; --lw: 6.5px; --flw: 6px; }
-  [data-style=bold] .ck { fill: #e2675a; opacity: .8; }
-  /* 2. きりえ：色紙を切って貼ったコラージュ。線なし、紙の質感とずれた影 */
-  [data-style=collage] { --ink: #3b302b; --lw: 0px; --flw: 5px; }
-  [data-style=collage] .ch { filter: url(#f-collage); }
-  /* 3. すいさい：にじんだ水彩。線なし、すこし透ける */
-  [data-style=watercolor] { --ink: #5b4a44; --lw: 0px; --flw: 3.5px; }
-  [data-style=watercolor] .ch { filter: url(#f-wc); opacity: .9; }
-  [data-style=watercolor] .ck { opacity: .45; }
-  /* 4. クレヨン：ざらざらの線と塗り */
-  [data-style=crayon] { --ink: #4a3a34; --lw: 4.5px; --flw: 5px; }
-  [data-style=crayon] .ch { filter: url(#f-crayon); }
-  /* 5. わし：和紙に墨の線、くすんだ和の色（むかしばなし） */
-  [data-style=washi] { --ink: #33261f; --lw: 3.5px; --flw: 4px; }
-  [data-style=washi] .ch { filter: url(#f-washi); }
-  [data-style=washi] .ck { fill: #d9776a; opacity: .4; }
-  /* 6. フェルト：布の毛羽立ちと白いぬい目 */
-  [data-style=felt] { --ink: #4a3a34; --lw: 2.5px; --flw: 4.5px; }
-  [data-style=felt] .o { stroke: rgba(255,255,255,.75); stroke-dasharray: 6 5; }
-  [data-style=felt] .ch { filter: url(#f-felt); }
-  /* 7. かたち：まる・さんかく・しかくの平らな図形。線なし */
-  [data-style=geo] { --ink: #2f3a4a; --lw: 0px; --flw: 5px; }
-  [data-style=geo] .ck { fill: #f08a7a; opacity: .7; }
-  /* 8. ペン：細いゆらぎ線に、うすい色 */
-  [data-style=pen] { --ink: #3a3533; --lw: 2.5px; --flw: 3px; }
-  [data-style=pen] .o { fill-opacity: .8; }
-  [data-style=pen] .ch { filter: url(#f-pen); }
+  [data-style] .gsh { fill: rgba(60,40,20,.13); }
+  /* soft（きほん）：面と同じ色みの、こいめの ふちどり */
+  /* ink：こげ茶の細い線（むかしばなし） */
+  [data-style=ink] { --ink: #3a2c25; --lw: 3px; --flw: 3.6px; }
+  [data-style=ink] .o, [data-style=ink] .ol { stroke: var(--ink); }
+  /* bold：太いこげ茶の線と、はっきりした色（あかちゃん絵本の定番） */
+  [data-style=bold] { --ink: #2c2420; --lw: 5px; --flw: 5px; }
+  [data-style=bold] .o, [data-style=bold] .ol { stroke: var(--ink); }
+  [data-style=bold] .ck { opacity: .75; }
+  /* flat：線なし（いろ・かたちの本） */
+  [data-style=flat] { --lw: 0px; --flw: 4.5px; }
   /* 紙の地（ページの背景に重ねる） */
   .paper { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .18 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
   .fibers { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .09' numOctaves='3' seed='2'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .36 0 0 0 0 .22 0 0 0 .8 -.4'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .18 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
@@ -192,6 +182,10 @@
   @keyframes gone { to{transform:scale(0); opacity:0} }
   .peek { animation: peek .7s cubic-bezier(.3,1.4,.5,1) forwards; }
   @keyframes peek { to{transform:translate(160px,40px) rotate(25deg)} }
+  .swing { animation: swing .6s ease forwards; transform-origin: left center; }
+  @keyframes swing { to{transform:scaleX(.14)} }
+  .slide { animation: slide .7s cubic-bezier(.3,1.2,.5,1) forwards; }
+  @keyframes slide { to{transform:translateX(150px)} }
   .lift { animation: lift .6s ease forwards; }
   @keyframes lift { to{transform:translateY(-130px) rotate(-12deg)} }
   .dance { animation: dance 1.2s ease; transform-origin: bottom center; }
@@ -221,60 +215,6 @@
 </style>
 </head>
 <body class="wood">
-<!-- 画風のフィルタ（全部の絵で共有） -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <!-- 陰影：形に重ねると左上から光が当たったように見える（kit.js の shade） -->
-    <radialGradient id="sh" cx=".34" cy=".28" r=".85">
-      <stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/>
-      <stop offset=".75" stop-color="#2a1a0a" stop-opacity=".06"/><stop offset="1" stop-color="#2a1a0a" stop-opacity=".2"/>
-    </radialGradient>
-    <filter id="f-collage" x="-15%" y="-15%" width="130%" height="130%">
-      <feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="3" result="w"/>
-      <feDisplacementMap in="SourceGraphic" in2="w" scale="7" xChannelSelector="R" yChannelSelector="G" result="d"/>
-      <feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="9" result="g"/>
-      <feColorMatrix in="g" values="0 0 0 .45 .62  0 0 0 .45 .62  0 0 0 .45 .62  0 0 0 0 1" result="gg"/>
-      <feBlend in="d" in2="gg" mode="multiply" result="t"/>
-      <feComposite in="t" in2="d" operator="in" result="tt"/>
-      <feDropShadow in="tt" dx="2" dy="3" stdDeviation="1.4" flood-color="#3a2a1c" flood-opacity=".28"/>
-    </filter>
-    <filter id="f-wc" x="-15%" y="-15%" width="130%" height="130%">
-      <feTurbulence type="fractalNoise" baseFrequency=".025" numOctaves="2" seed="5" result="w"/>
-      <feDisplacementMap in="SourceGraphic" in2="w" scale="10" xChannelSelector="R" yChannelSelector="G" result="d"/>
-      <feGaussianBlur in="d" stdDeviation=".9" result="b"/>
-      <feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="3" seed="11" result="g"/>
-      <feColorMatrix in="g" values="0 0 0 .7 .5  0 0 0 .7 .5  0 0 0 .7 .5  0 0 0 0 1" result="gg"/>
-      <feBlend in="b" in2="gg" mode="multiply" result="t"/>
-      <feComposite in="t" in2="b" operator="in"/>
-    </filter>
-    <filter id="f-crayon" x="-10%" y="-10%" width="120%" height="120%">
-      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="1" seed="2" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5" xChannelSelector="R" yChannelSelector="G" result="d"/>
-      <feColorMatrix in="n" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  4 0 0 0 -1.1" result="a"/>
-      <feComposite in="d" in2="a" operator="in"/>
-    </filter>
-    <filter id="f-washi" x="-10%" y="-10%" width="120%" height="120%">
-      <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="7" result="w"/>
-      <feDisplacementMap in="SourceGraphic" in2="w" scale="3" xChannelSelector="R" yChannelSelector="G" result="d"/>
-      <feTurbulence type="fractalNoise" baseFrequency=".02 .3" numOctaves="2" seed="4" result="g"/>
-      <feColorMatrix in="g" values="0 0 0 .5 .66  0 0 0 .5 .64  0 0 0 .5 .6  0 0 0 0 1" result="gg"/>
-      <feBlend in="d" in2="gg" mode="multiply" result="t"/>
-      <feComposite in="t" in2="d" operator="in"/>
-    </filter>
-    <filter id="f-felt" x="-10%" y="-10%" width="120%" height="125%">
-      <feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="2" seed="6" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G" result="d"/>
-      <feColorMatrix in="n" values="0 0 0 .35 .72  0 0 0 .35 .72  0 0 0 .35 .72  0 0 0 0 1" result="gg"/>
-      <feBlend in="d" in2="gg" mode="multiply" result="t"/>
-      <feComposite in="t" in2="d" operator="in" result="tt"/>
-      <feDropShadow in="tt" dx="0" dy="4" stdDeviation="2.5" flood-color="#3a2a1c" flood-opacity=".3"/>
-    </filter>
-    <filter id="f-pen" x="-10%" y="-10%" width="120%" height="120%">
-      <feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="1" seed="1" result="w"/>
-      <feDisplacementMap in="SourceGraphic" in2="w" scale="3.5" xChannelSelector="R" yChannelSelector="G"/>
-    </filter>
-  </defs>
-</svg>
 <div id="shelf"><h1>えほん</h1></div>
 <div id="book"></div>
 <div id="dots"></div>
@@ -318,18 +258,20 @@ function buzz(ms) { if (BT) return BT.vibrate(ms); try { navigator.vibrate && na
 // よみきかせの文をページに入れる。{あかちゃん}・{きみ} は トップで入れた子どもの名前に（なければ そのままのことばに）
 const childName = String((BT && BT.load().childName) || '').trim().replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const named = t => t.replace(/\{(.+?)\}/g, (m, word) => childName || word);
+// ふちどりの色を入れる（面の色から作る。読みこんだときに 1 回だけ）
+EHON.books.forEach(b => { b.cover = K.ink(b.cover); if (b.endSvg) b.endSvg = K.ink(b.endSvg); b.pages.forEach(p => { p.svg = K.ink(p.svg); }); });
 EHON.books.forEach(b => {
   const t = (window.EHON_TEXTS || {})[b.id];
   if (t) b.pages.forEach((p, i) => { const v = t[i]; if (!v) return; if (Array.isArray(v)) { p.text = named(v[0]); p.after = named(v[1]); } else p.text = named(v); });
 });
 // 絵の空の色（本ごとの sky、ページごとの sky でかえられる。'none' は塗らない）
 const SKY = {
-  day: 'linear-gradient(#bcdcec, #e6f0ec 55%, #f6f0de)',
-  warm: 'linear-gradient(#f3dcb4, #f6ead2 60%)',
-  dusk: 'linear-gradient(#e7a27a, #f1caa0 50%, #f6e2c4)',
-  night: 'linear-gradient(#232647, #3d4272 70%, #4f5589)',
-  room: 'linear-gradient(#f6ead6, #efdfc2)',
-  washi: 'linear-gradient(#e9dcbf, #f1e7cf 60%)',
+  day: 'linear-gradient(#b7dbea, #d9edee 58%, #eef4e2)',
+  warm: 'linear-gradient(#f8dca6, #fbecd0 62%)',
+  dusk: 'linear-gradient(#f0a078, #f7cb9c 52%, #fbe6c4)',
+  night: 'linear-gradient(#27305a, #3f4a80 75%)',
+  room: 'radial-gradient(circle, #eddcb8 2.5px, transparent 3px) 11px 11px / 44px 44px, radial-gradient(circle, #eddcb8 2.5px, transparent 3px) 33px 33px / 44px 44px, #f7ecd4',
+  washi: 'linear-gradient(#e9dab6, #f3e8cf 60%)',
 };
 const SHELVES = [['mukashi', 'むかしばなし'], ['hajimete', 'はじめての えほん'], ['manabu', 'まなぶ えほん']];
 const books = EHON.books;
@@ -377,7 +319,7 @@ function open(id, at) {
     p._txt = txt;
     const sky = p.sky || (book.sky === 'none' ? 'none' : p.dark ? 'night' : p.svg.includes('data-room') ? 'room' : book.sky || 'day');
     const bgc = p.bg || book.bg || '#f7eedb';
-    const skyCss = sky === 'page' ? `linear-gradient(${K.tint(bgc, -.14)}, ${K.tint(bgc, .1)})` : (SKY[sky] || sky);
+    const skyCss = sky === 'page' ? (p.dark ? K.tint(bgc, .1) : K.tint(bgc, .45)) : (SKY[sky] || sky);
     el.innerHTML = `<div class="art${sky === 'none' ? ' bare' : ''}" style="background:${skyCss}"><svg viewBox="0 0 400 400" aria-hidden="true">${p.svg}</svg></div><div class="text">${txt}</div>`
       + (p.end ? `<div class="endbtns"><button class="again" style="--paint:${book.color}">もういちど</button><button class="other" style="--paint:var(--paint-blue)">ほかの えほん</button></div>` : '');
     el.querySelector('.art').addEventListener('click', ev => {

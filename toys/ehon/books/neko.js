@@ -1,134 +1,43 @@
 // ねこの おさんぽ（もとの めくりえほん）
 (function () {
 "use strict";
-const catSvg = (sleep = false) => { const EYES = sleep
-  ? '<path d="M-30 -24 q8 8 16 0 M14 -24 q8 8 16 0" stroke="#473a2e" stroke-width="5" fill="none" stroke-linecap="round"/>'
-  : '<circle cx="-22" cy="-24" r="7" fill="#473a2e"/><circle cx="22" cy="-24" r="7" fill="#473a2e"/><circle cx="-20" cy="-27" r="2.5" fill="#fbf4e6"/><circle cx="24" cy="-27" r="2.5" fill="#fbf4e6"/>';
-  return `<g>
-    <path d="M-38 -40 L-48 -88 L-12 -60 Z M38 -40 L48 -88 L12 -60 Z" fill="#dbaa71" stroke="#473a2e" stroke-width="5" stroke-linejoin="round"/>
-    <path d="M-40 -48 L-44 -76 L-24 -58 Z M40 -48 L44 -76 L24 -58 Z" fill="#f3cac7"/>
-    <ellipse cx="0" cy="-20" rx="60" ry="52" fill="#dbaa71" stroke="#473a2e" stroke-width="5"/>
-    <path d="M-10 -68 Q0 -60 10 -68 M-16 -56 Q0 -48 16 -56" stroke="#c28e58" stroke-width="5" fill="none" stroke-linecap="round"/>
-    ${EYES}
-    <path d="M-6 -8 L6 -8 L0 -2 Z" fill="#d48e90"/>
-    <path d="M0 -2 Q-8 8 -14 2 M0 -2 Q8 8 14 2" stroke="#473a2e" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-    <circle cx="-38" cy="-4" r="8" fill="#efb7b4" opacity=".7"/><circle cx="38" cy="-4" r="8" fill="#efb7b4" opacity=".7"/>
-    <path d="M-46 -10 H-72 M-46 -2 L-70 4 M46 -10 H72 M46 -2 L70 4" stroke="#473a2e" stroke-width="3" stroke-linecap="round"/>
-  </g>`; };
-const CAT = catSvg();
-const cat = (x, y, s = 1, extra = '') => `<g transform="translate(${x} ${y}) scale(${s})" ${extra}>${CAT}</g>`;
+const { at } = K;
+const q = (s, x) => s.querySelector(x);
+const Y = (s, g = 318) => g - 88 * s;
+const C = '#e3a55e';
+const cat = (o = {}) => K.animal('cat', Object.assign({ c: C }, o));
+const gr = (c = '#b9d6a0', y = 318) => K.ground(c, y);
+const scarf = '<path class="o" d="M-30 6 C-12 16 12 16 30 6 L32 18 C12 28 -12 28 -32 18Z" fill="#d9604c"/><path class="o" d="M14 20 L28 46 L12 48 L6 24Z" fill="#d9604c"/>';
+const walker = o => cat(Object.assign({ extra: scarf }, o));
 
-// Each page: text, svg (viewBox 0 0 400 400), onTap(svgRoot) for a small animation, and sfx played on tap
-// (only when the shared sound setting is on; the page text is also read aloud when a page opens).
+const bfly = `<g class="wing l"><path class="o" d="M0 0 C-30 -62 -84 -52 -78 -8 C-76 14 -30 14 0 0Z" fill="#8f7fc0"/><path class="o" d="M0 4 C-34 6 -62 26 -46 50 C-32 66 -6 40 0 4Z" fill="#e9a0b0"/><circle cx="-50" cy="-18" r="10" fill="#f4d164"/></g><g class="wing r"><path class="o" d="M0 0 C30 -62 84 -52 78 -8 C76 14 30 14 0 0Z" fill="#8f7fc0"/><path class="o" d="M0 4 C34 6 62 26 46 50 C32 66 6 40 0 4Z" fill="#e9a0b0"/><circle cx="50" cy="-18" r="10" fill="#f4d164"/></g><ellipse cx="0" cy="8" rx="7" ry="40" fill="#5a463c"/><path d="M-3 -30 q-8 -24 -20 -28 M3 -30 q8 -24 20 -28" stroke="#5a463c" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+const bloom = (c, k) => `<g transform="scale(${k})"><path d="M0 0 V-130" stroke="#6f9d5c" stroke-width="9" stroke-linecap="round"/><path d="M0 -50 C22 -84 50 -76 54 -58 C34 -44 14 -42 0 -50Z" fill="#7fae6a"/><path d="M0 -30 C-22 -64 -50 -56 -54 -38 C-34 -24 -14 -22 0 -30Z" fill="#7fae6a"/>${Array.from({ length: 6 }, (_, j) => `<ellipse class="o" cx="0" cy="-186" rx="20" ry="32" fill="${c}" transform="rotate(${j * 60} 0 -152)"/>`).join('')}<circle class="o" cx="0" cy="-152" r="22" fill="#f4d164"/></g>`;
+const umbrella = `<path d="M0 -50 V52" stroke="#8f6a4c" stroke-width="6" stroke-linecap="round"/><path class="o" d="M-104 -44 C-84 -128 84 -128 104 -44 C84 -58 62 -58 52 -44 C36 -58 16 -58 0 -44 C-16 -58 -36 -58 -52 -44 C-62 -58 -84 -58 -104 -44Z" fill="#f2c84a"/><path d="M-52 -44 C-44 -86 -20 -104 0 -106 M52 -44 C44 -86 20 -104 0 -106" stroke="#d9a23b" stroke-width="3" fill="none"/><circle cx="0" cy="-110" r="6" fill="#8f6a4c"/>`;
+const openCar = `<path class="o" d="M-128 -6 C-128 -30 -108 -40 -84 -40 H-58 L-44 -66 H-34 V-40 H96 C120 -40 132 -26 132 -6 V26 C132 36 126 40 118 40 H-116 C-124 40 -128 36 -128 26Z" fill="#d9523f"/><path d="M-128 8 H132" stroke="#b9402f" stroke-width="5"/><circle class="o" cx="118" cy="-14" r="10" fill="#f4d164"/><rect class="o" x="-136" y="18" width="20" height="12" rx="5" fill="#d8d2c6"/><g><circle class="o" cx="-74" cy="40" r="30" fill="#4b423c"/><circle cx="-74" cy="40" r="11" fill="#d8d2c6"/><circle class="o" cx="78" cy="40" r="30" fill="#4b423c"/><circle cx="78" cy="40" r="11" fill="#d8d2c6"/></g>`;
+const rainbow = ['#d9604c', '#ee9a4e', '#f2c84a', '#7fae6a', '#5f9bc8', '#8a6fb8'].map((c, i) => `<path d="M${30 + i * 20} 318 A${170 - i * 20} ${170 - i * 20} 0 0 1 ${370 - i * 20} 318" stroke="${c}" stroke-width="21" fill="none"/>`).join('');
+
 const PAGES = [
-  { text: 'おさんぽ いこう', svg: `
-      <rect x="0" y="300" width="400" height="100" rx="30" fill="#c2d7aa"/>
-      <g class="bob">${cat(200, 250, 1.4)}</g>
-      <g fill="#d69865"><circle cx="70" cy="80" r="10" class="twinkle"/><circle cx="330" cy="100" r="8" class="twinkle"/><circle cx="300" cy="40" r="6" class="twinkle"/></g>`,
-    tap: s => anim(s.querySelector('.bob'), 'jump'), sfx: 'boing' },
-
-  { text: 'おひさま おはよう', svg: `
-      <g id="sun"><g stroke="#d7aa3f" stroke-width="14" stroke-linecap="round">
-        ${Array.from({length: 12}, (_, i) => { const a = i * Math.PI / 6; return `<line x1="${200 + Math.cos(a) * 115}" y1="${190 + Math.sin(a) * 115}" x2="${200 + Math.cos(a) * 160}" y2="${190 + Math.sin(a) * 160}"/>`; }).join('')}
-      </g>
-      <circle cx="200" cy="190" r="95" fill="#e0c46a" stroke="#c59b3b" stroke-width="6"/>
-      <path d="M160 175 q10 -14 20 0 M220 175 q10 -14 20 0" stroke="#473a2e" stroke-width="7" fill="none" stroke-linecap="round"/>
-      <path d="M165 215 Q200 250 235 215" stroke="#473a2e" stroke-width="7" fill="#e59d84" stroke-linecap="round"/>
-      <circle cx="145" cy="210" r="13" fill="#e6aa86" opacity=".7"/><circle cx="255" cy="210" r="13" fill="#e6aa86" opacity=".7"/></g>`,
-    tap: s => anim(s.querySelector('#sun'), 'spin'), sfx: 'chime' },
-
-  { text: 'わんわん こんにちは', svg: `
-      <rect x="0" y="320" width="400" height="80" rx="30" fill="#c2d7aa"/>
-      <g id="dog">
-        <path d="M265 250 q40 -30 45 -70" stroke="#927f76" stroke-width="16" fill="none" stroke-linecap="round" class="wag"/>
-        <ellipse cx="215" cy="275" rx="80" ry="55" fill="#bcb0aa" stroke="#473a2e" stroke-width="5"/>
-        <rect x="150" y="300" width="26" height="45" rx="12" fill="#bcb0aa" stroke="#473a2e" stroke-width="5"/>
-        <rect x="245" y="300" width="26" height="45" rx="12" fill="#bcb0aa" stroke="#473a2e" stroke-width="5"/>
-        <circle cx="150" cy="190" r="62" fill="#d3cbc5" stroke="#473a2e" stroke-width="5"/>
-        <path d="M100 160 q-30 20 -15 75 q30 -10 35 -50 Z M200 160 q30 20 15 75 q-30 -10 -35 -50 Z" fill="#927f76" stroke="#473a2e" stroke-width="5" stroke-linejoin="round"/>
-        <circle cx="130" cy="185" r="7" fill="#473a2e"/><circle cx="170" cy="185" r="7" fill="#473a2e"/>
-        <ellipse cx="150" cy="210" rx="12" ry="9" fill="#473a2e"/>
-        <path d="M150 219 q0 12 -14 12 M150 219 q0 12 14 12" stroke="#473a2e" stroke-width="4" fill="none" stroke-linecap="round"/>
-        <path d="M144 232 q6 18 12 0" fill="#e8969c"/>
-      </g>`,
-    tap: s => anim(s.querySelector('#dog'), 'jump'), say: 'わんわん！' },
-
-  { text: 'ぶーぶー はしるよ', svg: `
-      <rect x="0" y="290" width="400" height="40" fill="#a8a6a4"/>
-      <g stroke="#fbf4e6" stroke-width="6" stroke-dasharray="30 24"><line x1="0" y1="310" x2="400" y2="310"/></g>
-      <g id="car">
-        <path d="M70 270 V220 Q70 205 85 205 H130 L165 160 H255 L295 205 H320 Q335 205 335 220 V270 Z" fill="#cc6661" stroke="#473a2e" stroke-width="6" stroke-linejoin="round"/>
-        <path d="M150 205 L175 172 H205 V205 Z M220 205 V172 H248 L275 205 Z" fill="#c2d8e9" stroke="#473a2e" stroke-width="4" stroke-linejoin="round"/>
-        <circle cx="318" cy="228" r="9" fill="#e3d87b"/>
-        <circle cx="125" cy="275" r="28" fill="#463e38" stroke="#473a2e" stroke-width="5"/><circle cx="125" cy="275" r="10" fill="#c3c2bf"/>
-        <circle cx="280" cy="275" r="28" fill="#463e38" stroke="#473a2e" stroke-width="5"/><circle cx="280" cy="275" r="10" fill="#c3c2bf"/>
-        <g transform="translate(190 200) scale(.38)">${CAT}</g>
-      </g>`,
-    tap: s => anim(s.querySelector('#car'), 'drive', 1600), sfx: 'horn', say: 'ぶーぶー' },
-
-  { text: 'ちょうちょ ひらひら', svg: `
-      <rect x="0" y="320" width="400" height="80" rx="30" fill="#c2d7aa"/>
-      <g id="bfly"><g transform="translate(200 170) scale(1.4)">
-        <g class="wing l"><ellipse cx="-50" cy="-30" rx="55" ry="45" fill="#b684ba" stroke="#473a2e" stroke-width="5"/><ellipse cx="-38" cy="35" rx="38" ry="32" fill="#e3a2b5" stroke="#473a2e" stroke-width="5"/><circle cx="-55" cy="-30" r="14" fill="#ede5aa"/></g>
-        <g class="wing r"><ellipse cx="50" cy="-30" rx="55" ry="45" fill="#b684ba" stroke="#473a2e" stroke-width="5"/><ellipse cx="38" cy="35" rx="38" ry="32" fill="#e3a2b5" stroke="#473a2e" stroke-width="5"/><circle cx="55" cy="-30" r="14" fill="#ede5aa"/></g>
-        <ellipse cx="0" cy="5" rx="11" ry="55" fill="#513f36"/>
-        <path d="M-4 -48 q-10 -30 -25 -35 M4 -48 q10 -30 25 -35" stroke="#513f36" stroke-width="4" fill="none" stroke-linecap="round"/>
-      </g></g>`,
-    tap: s => { const b = s.querySelector('#bfly'); b.style.transformBox = 'fill-box'; anim(b, 'flutter', 1800); }, sfx: 'sparkle', say: 'ひらひら' },
-
-  { text: 'おはな いいにおい', svg: `
-      <rect x="0" y="320" width="400" height="80" rx="30" fill="#c2d7aa"/>
-      ${[[110, '#e99f96', .8], [200, '#e2c875', 1.05], [295, '#9acfe5', .85]].map(([x, c, k], i) => `
-      <g class="flower" style="transform-box:fill-box;transform-origin:bottom center" transform="translate(${x} 330) scale(${k})">
-        <path d="M0 0 V-150" stroke="#83b381" stroke-width="10"/>
-        <path d="M0 -60 q35 -30 50 -5 q-30 20 -50 5" fill="#97bf94"/>
-        ${Array.from({length: 6}, (_, j) => `<ellipse cx="0" cy="-200" rx="22" ry="34" fill="${c}" stroke="#473a2e" stroke-width="4" transform="rotate(${j * 60} 0 -165)"/>`).join('')}
-        <circle cx="0" cy="-165" r="22" fill="#ede5aa" stroke="#473a2e" stroke-width="4"/>
-        <circle cx="-7" cy="-168" r="3.5" fill="#473a2e"/><circle cx="7" cy="-168" r="3.5" fill="#473a2e"/>
-        <path d="M-7 -158 q7 7 14 0" stroke="#473a2e" stroke-width="3" fill="none" stroke-linecap="round"/>
-      </g>`).join('')}`,
+  { text: 'おさんぽ いこう', bg: '#f7eedb', svg: `${K.clouds(2, 1)}${gr()}${at(K.house({ r: '#c9584a' }), 92, 238, 1)}<path d="M92 320 C120 340 170 352 240 356" stroke="#e9d9b0" stroke-width="26" fill="none" stroke-linecap="round"/>${at(walker({ arms: ['down', 'wave'], mouth: 'open', look: 1 }), 248, Y(1.25, 350), 1.25, { cls: 'bob' })}`,
+    tap: s => anim(q(s, '.bob'), 'jump'), sfx: 'boing' },
+  { text: 'おひさま おはよう', bg: '#fbefc9', svg: `${at(K.sun({ face: true }), 200, 150, 1.5, { id: 'sun' })}${gr('#c5dba4', 330)}${at(walker({ arms: 'up', eyes: 'happy', mouth: 'open' }), 200, Y(.8, 366), .8, { cls: 'ct' })}`,
+    tap: s => { anim(q(s, '#sun'), 'spin'); anim(q(s, '.ct'), 'jump'); }, sfx: 'chime' },
+  { text: 'わんわん こんにちは', bg: '#f6ead7', svg: `${K.clouds(2, 4)}${gr()}${K.fence ? K.fence(318) : ''}${at(walker({ arms: ['down', 'wave'], look: 1, mouth: 'open' }), 112, Y(1.1, 350), 1.1, { cls: 'ct' })}${at(K.animal('dog', { arms: ['wave', 'down'], look: -1, mouth: 'open', eyes: 'happy' }), 284, Y(1.2, 350), 1.2, { id: 'dog' })}`,
+    tap: s => anim(q(s, '#dog'), 'jump'), say: 'わんわん！' },
+  { text: 'ぶーぶー はしるよ', bg: '#e2ecdf', svg: `${K.clouds(2, 2)}${K.ground('#b9d6a0', 276)}<rect x="-20" y="296" width="440" height="74" fill="#a9a39a"/><path d="M-20 333 H420" stroke="#fbf4e6" stroke-width="6" stroke-dasharray="30 24"/><path d="M-20 296 H420 M-20 370 H420" stroke="#8f897f" stroke-width="4"/><g id="car">${at(walker({ arms: 'none', look: 1, mouth: 'open', shadow: false }), 196, 222, .8)}${at(openCar, 200, 292, 1)}</g>`,
+    tap: s => anim(q(s, '#car'), 'drive', 1600), sfx: 'horn', say: 'ぶーぶー' },
+  { text: 'ちょうちょ ひらひら', bg: '#f4dde1', svg: `${gr('#b9d6a0', 326)}${[[40, '#ee9a8e'], [366, '#f4d164'], [96, '#9acfe5']].map(([x, c]) => at(K.flower({ c }), x, 286, .62)).join('')}${at(walker({ arms: 'up', look: -1, mouth: 'open' }), 252, Y(1.05, 352), 1.05, { cls: 'ct' })}<g id="bfly">${at(bfly, 120, 130, 1)}</g>`,
+    tap: s => { const b = q(s, '#bfly'); b.style.transformBox = 'fill-box'; anim(b, 'flutter', 1800); }, sfx: 'sparkle', say: 'ひらひら' },
+  { text: 'おはな いいにおい', bg: '#eaefde', svg: `${gr('#b9d6a0', 326)}${[[84, '#ee9a8e', .8], [182, '#f2c84a', 1.02], [276, '#8fc3e0', .84]].map(([x, c, k]) => `<g transform="translate(${x} 336)"><g class="flower" style="transform-box:fill-box;transform-origin:bottom center">${bloom(c, k)}</g></g>`).join('')}${at(walker({ arms: ['out', 'down'], look: -1, eyes: 'closed', mouth: 'smile' }), 338, Y(.8, 356), .8, { cls: 'ct' })}`,
     tap: s => s.querySelectorAll('.flower').forEach((f, i) => setTimeout(() => anim(f, 'grow'), i * 150)), sfx: 'pop' },
-
-  { text: 'あめ ざーざー', svg: `
-      <g id="rain">
-        <g fill="#79bcd8">${Array.from({length: 14}, (_, i) => `<path class="drop" style="animation-delay:${(i * 0.37) % 1}s" d="M${60 + i * 21} ${150 + (i % 3) * 15} q-7 12 0 16 q7 -4 0 -16Z"/>`).join('')}</g>
-        <g id="cloud"><path d="M90 140 Q70 90 120 85 Q140 40 195 55 Q240 25 275 70 Q330 65 325 115 Q345 150 300 160 H110 Q70 160 90 140Z" fill="#cfd4d4" stroke="#473a2e" stroke-width="6" stroke-linejoin="round"/>
-        <path d="M165 110 q8 -8 16 0 M220 110 q8 -8 16 0" stroke="#473a2e" stroke-width="5" fill="none" stroke-linecap="round"/>
-        <ellipse cx="200" cy="130" rx="10" ry="7" fill="#473a2e"/></g>
-        <g transform="translate(200 300)">
-          <path d="M-90 -40 Q0 -130 90 -40 Q67 -52 45 -40 Q22 -54 0 -40 Q-22 -54 -45 -40 Q-67 -52 -90 -40Z" fill="#ddbc5b" stroke="#473a2e" stroke-width="5" stroke-linejoin="round"/>
-          <path d="M0 -40 V40 q0 14 -14 14 q-12 0 -12 -12" stroke="#473a2e" stroke-width="6" fill="none" stroke-linecap="round"/>
-          <g transform="translate(0 70) scale(.55)">${CAT}</g>
-        </g>
-      </g>`,
-    tap: s => { const r = s.querySelector('#rain'); r.classList.add('rain-on'); anim(s.querySelector('#cloud'), 'pop'); clearTimeout(r._t); r._t = setTimeout(() => r.classList.remove('rain-on'), 1500); }, sfx: 'swish', say: 'ざーざー' },
-
-  { text: 'にじ でたね', svg: `
-      <g id="rainbow" fill="none" stroke-width="22">
-        ${['#d77975', '#dca85a', '#e3d87b', '#83b381', '#70a9d5', '#9078b3'].map((c, i) => `<path d="M${40 + i * 22} 290 A${160 - i * 22} ${160 - i * 22} 0 0 1 ${360 - i * 22} 290" stroke="${c}"/>`).join('')}
-      </g>
-      <g fill="#fbf4e6" stroke="#e2e0de" stroke-width="4"><ellipse cx="55" cy="295" rx="50" ry="26"/><ellipse cx="345" cy="295" rx="50" ry="26"/></g>
-      <g transform="translate(200 360) scale(.6)">${CAT}</g>`,
-    tap: s => anim(s.querySelector('#rainbow'), 'shine', 1200), sfx: 'chime' },
-
-  { text: 'おうちで おやすみ', svg: `
-      <circle cx="200" cy="200" r="190" fill="#666fa6"/>
-      <g fill="#ede5aa">${[[90, 90], [300, 70], [330, 170], [70, 200], [150, 50]].map(([x, y], i) => `<path class="twinkle" style="animation-delay:${i * .3}s" d="M${x} ${y - 12} L${x + 4} ${y - 4} L${x + 12} ${y} L${x + 4} ${y + 4} L${x} ${y + 12} L${x - 4} ${y + 4} L${x - 12} ${y} L${x - 4} ${y - 4}Z"/>`).join('')}</g>
-      <g id="moon"><path d="M255 85 a60 60 0 1 0 50 95 a48 48 0 1 1 -50 -95Z" fill="#ede5aa" stroke="#c5ae3b" stroke-width="4"/></g>
-      <g transform="translate(200 300)">
-        <ellipse cx="0" cy="30" rx="120" ry="30" fill="#e0aaa7"/>
-        <g transform="scale(.9)">${catSvg(true)}</g>
-        <path d="M-120 20 Q0 -10 120 20 V60 H-120Z" fill="#a5c8e2" stroke="#473a2e" stroke-width="5" stroke-linejoin="round"/>
-      </g>
-      <g fill="#fbf4e6" font-size="34" font-weight="800" font-family="sans-serif">
-        <text x="270" y="230" class="zz">z</text><text x="290" y="210" class="zz" style="animation-delay:.8s">z</text><text x="310" y="190" class="zz" style="animation-delay:1.6s">Z</text>
-      </g>`,
-    tap: s => anim(s.querySelector('#moon'), 'pop'), sfx: 'sparkle', say: 'おやすみ' },
+  { text: 'あめ ざーざー', bg: '#dfe5e6', svg: `${K.ground('#a9c79a', 326)}<g id="rain"><g>${Array.from({ length: 16 }, (_, i) => `<path class="drop" style="animation-delay:${((i * 0.37) % 1).toFixed(2)}s" d="M${34 + i * 22} ${132 + (i % 3) * 16} q-7 12 0 17 q7 -5 0 -17Z" fill="#6fb0d0"/>`).join('')}</g>${at(K.cloud({ c: '#c9d0d4', face: true, eyes: 'closed' }), 200, 84, 1.9, { id: 'cloud' })}</g>${at(walker({ arms: ['down', 'up'], look: 0 }), 200, Y(.95, 356), .95, { cls: 'ct' })}${at(umbrella, 236, 232, .95)}`,
+    tap: s => { const r = q(s, '#rain'); r.classList.add('rain-on'); anim(q(s, '#cloud'), 'pop'); clearTimeout(r._t); r._t = setTimeout(() => r.classList.remove('rain-on'), 1500); }, sfx: 'swish', say: 'ざーざー' },
+  { text: 'にじ でたね', bg: '#dcecf1', svg: `<g id="rainbow">${rainbow}</g>${gr('#b9d6a0', 322)}${at(K.cloud(), 40, 300, 1.1)}${at(K.cloud(), 362, 300, 1.1)}${at(walker({ arms: 'up', eyes: 'happy', mouth: 'open' }), 200, Y(.95, 360), .95, { cls: 'ct' })}`,
+    tap: s => { anim(q(s, '#rainbow'), 'shine', 1200); anim(q(s, '.ct'), 'jump'); }, sfx: 'chime' },
+  { text: 'おうちで おやすみ', bg: '#393550', dark: true, svg: `<rect x="-20" y="-20" width="440" height="440" fill="#3f4a80"/><rect x="-20" y="318" width="440" height="110" fill="#565a8a"/><path d="M-20 318 H420" stroke="#33416b" stroke-width="5"/><g transform="translate(104 118) scale(1.1)">${K.windowFrame({ night: true, curtain: '#8f86c0' })}</g>${[[250, 70, 11], [330, 110, 8], [292, 170, 9]].map(([x, y, r], i) => at(K.star({ r, c: '#f3e3a0' }), x, y, 1, { cls: 'twinkle', style: `animation-delay:${i * .4}s` })).join('')}${at(K.moon(), 330, 60, .5, { id: 'moon' })}${at(K.rug({ c: '#7f86b8', rx: 150 }), 200, 372, 1)}<g transform="translate(200 284) scale(1.4)">${K.inBed(cat({ eyes: 'closed', arms: 'none', mouth: 'none', shadow: false }), { c: '#e9a99a', dot: true, cls: 'kd' })}</g>${K.zzz(160, 214, '#f3ead0')}`,
+    tap: s => { anim(q(s, '#moon'), 'pop'); anim(q(s, '.kd'), 'nod', 900); }, sfx: 'sparkle', say: 'おやすみ' },
 ];
 
-
-const BG = ['#f7eedb', '#dde9f0', '#f6ead7', '#e2ecdf', '#f4dde1', '#eaefde', '#e5e7e6', '#dcecf1', '#393550'];
-PAGES.forEach((p, i) => { p.bg = BG[i]; });
-PAGES[PAGES.length - 1].dark = true;
-EHON.add({ id: 'neko', shelf: 'hajimete', sky: 'page', title: 'ねこの おさんぽ', cover: '🐱', color: 'var(--paint-orange)', pages: PAGES });
+EHON.add({ id: 'neko', shelf: 'hajimete', sky: 'day', title: 'ねこの おさんぽ', style: 'soft', color: 'var(--paint-orange)', bg: '#f7eedb', coverBg: '#f3e6c8',
+  cover: `${K.clouds(2, 3)}${gr()}${at(K.sun(), 322, 84, .6)}${at(walker({ arms: ['down', 'wave'], mouth: 'open' }), 200, Y(1.5, 352), 1.5)}`,
+  pages: PAGES });
 })();
