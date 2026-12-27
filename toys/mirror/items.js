@@ -1,7 +1,7 @@
 // へんしんアイテムの絵。
 // 座標は顔のものさし：左右の目のまんなかが (0,0)、目と目の間が 100、口は (0,100) あたり。
 //   head  … 頭にのせるもの    eyes … めがね
-//   paint … 顔にぬるもの（目と口の位置に合わせて のびちぢみする）。nose は鼻の先が (0,0) の絵
+//   paint … 顔にぬるもの（目と口の位置に合わせて のびちぢみする）。nose と書いたものは鼻の先が (0,0)
 (function () {
   const INK = '#4a2f2a';
   const line = (w) => `stroke="${INK}" stroke-width="${w || 5}" stroke-linejoin="round" stroke-linecap="round"`;
@@ -57,30 +57,47 @@
   };
 
   const stripes = ['#ff4f5e', '#ff9d2e', '#ffe03b', '#4cc764', '#3f9bf0', '#9a62e0'];
+  // 顔にぬるもの・つけるもの。1つずつの部品に分けてある（face か nose のどちらかに かく）
   const paint = {
-    hoppe: { face: cheeks('#ff4a5c', 34) + lips('#f0324b', '#a5122c') },
-    hade: { face: flip(`<path d="M-104-2Q-54-74-6-6-30-28-54-28-80-26-104-2Z" fill="#8a4be0" opacity=".8"/><path d="M-98-10Q-54-58-12-10-32-26-54-26-78-24-98-10Z" fill="#37c6e8" opacity=".75"/>` + lashes) + cheeks('#ff4fa0', 32) + lips('#ff2a8a', '#a80d57') + star(-104, 34, 13, 'fill="#ffd93b"') + star(104, 34, 13, 'fill="#ffd93b"') },
-    pierrot: { face: twice((d) => `<ellipse cx="${d * 50}" cy="-4" rx="36" ry="46" fill="#fff" opacity=".55"/><path d="M${d * 50}-74l13 34h-26zM${d * 50} 66l13-34h-26z" fill="#2f7de0"/>`) + cheeks('#ff7a5c', 28) + `<path d="M-72 84Q-40 74 0 78 40 74 72 84 58 142 0 144-58 142-72 84Z" fill="#fff" opacity=".9"/><path d="M-58 92Q0 82 58 92 40 130 0 130-40 130-58 92Z" fill="#ee2f3f"/><path d="M-44 98Q0 92 44 98 0 112-44 98Z" fill="#8e1424"/>`, nose: `<circle r="30" fill="#f5333f" ${line(5)}/><ellipse cx="-10" cy="-11" rx="9" ry="7" fill="#fff" opacity=".85"/>` },
-    hige: { face: cheeks('#ff8fb0', 28) + flip('<path d="M-52 64l-84-18M-54 78h-88M-52 92l-82 20" stroke="#3a2d36" stroke-width="7" stroke-linecap="round"/>') + '<path d="M0 66v18M0 84q-14 22-32 10M0 84q14 22 32 10" stroke="#3a2d36" stroke-width="7" stroke-linecap="round" fill="none"/>', nose: `<path d="M-23-10Q0-22 23-10 18 12 0 17-18 12-23-10Z" fill="#ff6f9c" ${line(5)}/><ellipse cx="-7" cy="-7" rx="6" ry="4" fill="#fff" opacity=".8"/>` },
-    niji: { face: flip(stripes.map((c, i) => `<path d="M-${112 - i * 2} ${28 + i * 9}Q-78 ${18 + i * 9}-44 ${34 + i * 9}" stroke="${c}" stroke-width="10" fill="none"/>`).join('')) + star(0, -72, 24, 'fill="#ffd93b" stroke="#ff9d2e" stroke-width="5" stroke-linejoin="round"') + star(-40, -66, 11, 'fill="#ff6fae"') + star(40, -66, 11, 'fill="#4ab8ff"') + lips('#ff7ab8', '#c23a7c') },
-    kabuki: { face: flip('<path d="M-14-22Q-52-62-104-66-74-46-62-36-34-26-14-22Z" fill="#e0202c"/><path d="M-96 8Q-70 40-32 38-62 58-100 44-88 78-60 100-108 86-116 34-108 24-96 8Z" fill="#e0202c"/><path d="M-10-36Q-22-74-52-100-16-92 0-52Z" fill="#e0202c"/><path d="M-90-3Q-50-36-12 2" stroke="#1d1a20" stroke-width="9" fill="none" stroke-linecap="round"/>') + '<path d="M-54 104Q-24 78 0 88 24 78 54 104 44 100 0 118-44 100-54 104Z" fill="#c91420"/><path d="M-30 134q30 16 60 0-10 26-30 26t-30-26Z" fill="#e0202c"/>' },
-    ohige: { face: flip('<path d="M-88-50Q-54-80-14-50-18-38-28-38-58-54-84-36Z" fill="#3b2a26"/><path d="M0 74C-22 56-52 66-70 84-88 98-108 92-108 74-122 96-104 118-76 116-42 114-14 104 0 86Z" fill="#3b2a26"/><path d="M-20 80q-26 0-44 20" stroke="#76574c" stroke-width="5" fill="none" stroke-linecap="round"/>') + cheeks('#ff7a6b', 28) },
-    rock: { face: star(-50, 0, 82, 'fill="#7a35d8" opacity=".78"') + star(-50, 0, 82, 'fill="none" stroke="#ffd93b" stroke-width="7" stroke-linejoin="round"') + '<g transform="scale(-1 1)">' + lashes + '</g><path d="M96-46L62-6h20L58 44l48-56H84Z" transform="translate(16 62)" fill="#19c3e6" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>' + lips('#7a35d8', '#3d1379') },
+    hoppe: { face: cheeks('#ff4a5c', 34) },
+    akakuchi: { face: lips('#f0324b', '#a5122c') },
+    pinkkuchi: { face: lips('#ff2a8a', '#a80d57') },
+    murakuchi: { face: lips('#7a35d8', '#3d1379') },
+    matsuge: { face: flip(`<path d="M-104-2Q-54-74-6-6-30-28-54-28-80-26-104-2Z" fill="#8a4be0" opacity=".8"/><path d="M-98-10Q-54-58-12-10-32-26-54-26-78-24-98-10Z" fill="#37c6e8" opacity=".75"/>` + lashes) },
+    akahana: { nose: `<circle r="30" fill="#f5333f" ${line(5)}/><ellipse cx="-10" cy="-11" rx="9" ry="7" fill="#fff" opacity=".85"/>` },
+    ookuchi: { face: `<path d="M-72 84Q-40 74 0 78 40 74 72 84 58 142 0 144-58 142-72 84Z" fill="#fff" opacity=".9"/><path d="M-58 92Q0 82 58 92 40 130 0 130-40 130-58 92Z" fill="#ee2f3f"/><path d="M-44 98Q0 92 44 98 0 112-44 98Z" fill="#8e1424"/>` },
+    nekohana: { nose: `<path d="M-23-10Q0-22 23-10 18 12 0 17-18 12-23-10Z" fill="#ff6f9c" ${line(5)}/><ellipse cx="-7" cy="-7" rx="6" ry="4" fill="#fff" opacity=".8"/>` },
+    nekohige: { face: flip('<path d="M-52 64l-84-18M-54 78h-88M-52 92l-82 20" stroke="#3a2d36" stroke-width="7" stroke-linecap="round"/>') + '<path d="M0 66v18M0 84q-14 22-32 10M0 84q14 22 32 10" stroke="#3a2d36" stroke-width="7" stroke-linecap="round" fill="none"/>' },
+    niji: { face: flip(stripes.map((c, i) => `<path d="M-${112 - i * 2} ${28 + i * 9}Q-78 ${18 + i * 9}-44 ${34 + i * 9}" stroke="${c}" stroke-width="10" fill="none"/>`).join('')) },
+    kumadori: { face: flip('<path d="M-14-22Q-52-62-104-66-74-46-62-36-34-26-14-22Z" fill="#e0202c"/><path d="M-96 8Q-70 40-32 38-62 58-100 44-88 78-60 100-108 86-116 34-108 24-96 8Z" fill="#e0202c"/><path d="M-10-36Q-22-74-52-100-16-92 0-52Z" fill="#e0202c"/><path d="M-90-3Q-50-36-12 2" stroke="#1d1a20" stroke-width="9" fill="none" stroke-linecap="round"/>') },
+    hige: { face: flip('<path d="M0 74C-22 56-52 66-70 84-88 98-108 92-108 74-122 96-104 118-76 116-42 114-14 104 0 86Z" fill="#3b2a26"/><path d="M-20 80q-26 0-44 20" stroke="#76574c" stroke-width="5" fill="none" stroke-linecap="round"/>') },
+    mayuge: { face: flip('<path d="M-88-50Q-54-80-14-50-18-38-28-38-58-54-84-36Z" fill="#3b2a26"/>') },
+    hoshime: { face: star(-50, 0, 82, 'fill="#7a35d8" opacity=".78"') + star(-50, 0, 82, 'fill="none" stroke="#ffd93b" stroke-width="7" stroke-linejoin="round"') },
+    inazuma: { face: '<path d="M96-46L62-6h20L58 44l48-56H84Z" transform="translate(16 62)" fill="#19c3e6" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>' },
   };
 
-  // スワイプの大へんしん：ぜんぶ いっぺんに かわる
-  const looks = [
-    { head: 'kanmuri', eyes: 'heart', paint: 'hade' },
-    { head: 'party', eyes: null, paint: 'pierrot' },
-    { head: 'neko', eyes: null, paint: 'hige' },
-    { head: 'mizutama', eyes: 'hoshi', paint: 'rock' },
-    { head: 'usagi', eyes: 'hana', paint: 'hoppe' },
-    { head: 'ribbon', eyes: null, paint: 'kabuki' },
-    { head: 'propeller', eyes: 'guruguru', paint: 'ohige' },
-    { head: 'hanakan', eyes: 'niji', paint: 'niji' },
-    { head: 'usagi', eyes: 'medama', paint: 'hige' },
-    { head: 'kanmuri', eyes: 'sungura', paint: 'ohige' },
-  ];
+  // 変装の組み合わせ。一度につくのは 1つか2つ だけ。書き方は 'head:名前' 'eyes:名前' 'paint:名前'
+  const one = (slot, o) => Object.keys(o).map((k) => [slot + ':' + k]);
+  const sets = {
+    // 頭をさわったとき
+    head: one('head', head).concat([
+      ['head:neko', 'paint:nekohana'], ['head:usagi', 'paint:hoppe'], ['head:kanmuri', 'paint:pinkkuchi'],
+      ['head:party', 'paint:akahana'], ['head:hanakan', 'paint:hoppe'], ['head:ribbon', 'paint:akakuchi'],
+    ]),
+    // 目のあたりをさわったとき
+    eyes: one('eyes', eyes).concat([
+      ['eyes:maru', 'paint:hige'], ['eyes:guruguru', 'paint:akahana'], ['eyes:sungura', 'paint:hige'],
+      ['eyes:heart', 'paint:pinkkuchi'], ['eyes:hoshi', 'paint:murakuchi'], ['paint:matsuge'],
+    ]),
+    // ほっぺ・鼻・口をさわったとき
+    paint: [
+      ['paint:nekohana', 'paint:nekohige'], ['paint:akahana', 'paint:ookuchi'], ['paint:hoppe', 'paint:akakuchi'],
+      ['paint:matsuge', 'paint:pinkkuchi'], ['paint:mayuge', 'paint:hige'], ['paint:hoshime', 'paint:inazuma'],
+      ['paint:kumadori'], ['paint:niji'], ['paint:hige'], ['paint:akahana'], ['paint:hoppe'], ['paint:pinkkuchi'],
+    ],
+  };
+  // スワイプ：にじのカーテンのあとに、どれかの2つ組
+  sets.swipe = [].concat(sets.head, sets.eyes, sets.paint).filter((x) => x.length === 2);
 
   // カメラが使えないとき（ゆるしていない・まだ聞かれている）に 鏡にうつる くま
   const bear = flip(`<circle cx="-140" cy="-120" r="58" fill="#b9794a" ${line(7)}/><circle cx="-140" cy="-120" r="32" fill="#f0c49a"/>`) +
@@ -89,5 +106,5 @@
     `<ellipse cx="0" cy="52" rx="22" ry="16" fill="#3a2824"/><path d="M0 68v16M0 84q-16 24-38 10M0 84q16 24 38 10" fill="none" ${line(7)}/>`;
 
   const defs = '<linearGradient id="mSun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b3fd0"/><stop offset=".55" stop-color="#e2489a"/><stop offset="1" stop-color="#ffb347"/></linearGradient><linearGradient id="mSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd0ff"/><stop offset="1" stop-color="#d9f4ff"/></linearGradient>';
-  window.MIRROR = { head, eyes, paint, looks, bear, defs };
+  window.MIRROR = { head, eyes, paint, sets, bear, defs };
 })();
