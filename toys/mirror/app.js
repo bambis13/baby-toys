@@ -12,7 +12,7 @@
   const OFF_MS = 350, LOST_MS = 450;
   const U = 1.2;                       // 絵の 1 目もりを何 px で用意しておくか
   const PARTS = ['paint', 'nose', 'eyes', 'head'];
-  const BOX = { bear: [-205, -190, 410, 530], paint: [-150, -112, 300, 280], nose: [-40, -40, 80, 80], eyes: [-140, -80, 280, 160], head: [-190, -420, 380, 370] };
+  const BOX = { bear: [-205, -190, 410, 530], paint: [-150, -112, 300, 280], nose: [-60, -50, 145, 230], eyes: [-140, -80, 280, 160], head: [-190, -420, 380, 370] };
   const MIDDLE = { nose: [0, 0], paint: [0, 60], eyes: [0, 0], head: [0, -180] };
 
   const $ = (id) => document.getElementById(id);
@@ -45,8 +45,8 @@
     };
   }
 
-  const svg = (kind, body) => {
-    const [x, y, w, h] = BOX[kind];
+  const svg = (kind, body, box) => {
+    const [x, y, w, h] = box || BOX[kind];
     return `<svg style="left:${x * U}px;top:${y * U}px" width="${w * U}" height="${h * U}" viewBox="${x} ${y} ${w} ${h}">${body}</svg>`;
   };
 
@@ -59,24 +59,24 @@
     const L = {};
     if (withBear) { L.bear = layer('bear'); L.bear.firstChild.innerHTML = svg('bear', M.bear); }
     PARTS.forEach((k) => { L[k] = layer(k); });
-    const f = { el, on: false, seen: -1e9, pose: null, dressed: false, art: {}, at: {} };   // art：いまつけている絵、at：その置き場所（しゃしん用）
+    const f = { el, on: false, seen: -1e9, pose: null, dressed: false, art: {}, box: {}, at: {} };   // art：いまつけている絵、box：絵の範囲、at：置き場所（しゃしん用）
 
     function animate(node, frames, ms, easing) {
       node.getAnimations && node.getAnimations().forEach((a) => a.cancel());
       if (node.animate) node.animate(frames, { duration: ms, easing: easing || 'ease-out' });
     }
-    // 変装をつける。set は ['head:neko', 'paint:nekohana'] のような1つか2つ。from（顔のものさしの位置）から とんできて くっつく
-    f.dress = (set, from) => {
+    // 変装をつける。kin は系統の名前、set は ['head:neko', 'paint:nekohana'] のような1つか2つ。from（顔のものさしの位置）から とんできて くっつく
+    f.dress = (kin, set, from) => {
       f.dressed = true;
       const art = f.art = { head: '', eyes: '', paint: '', nose: '' };
       set.forEach((name) => {
-        const [slot, id] = name.split(':'), a = M[slot][id];
-        if (slot !== 'paint') art[slot] = a;
+        const [slot, id] = name.split(':'), a = M.family[kin][slot][id];
+        if (slot !== 'paint') { art[slot] = a.art || a; f.box[slot] = a.box || BOX[slot]; }
         else { art.paint += a.face || ''; art.nose += a.nose || ''; }
       });
       PARTS.forEach((k) => {
         const node = L[k].firstChild, m = MIDDLE[k];
-        node.innerHTML = art[k] && svg(k, art[k]);
+        node.innerHTML = art[k] && svg(k, art[k], f.box[k]);
         if (!art[k]) return;
         node.style.transformOrigin = `${m[0] * U}px ${m[1] * U}px`;
         if (k === 'paint') animate(node, [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1.12)', offset: 0.6 }, { opacity: 1, transform: 'none' }], 320);
@@ -186,7 +186,8 @@
 
   // ---------- あそび ----------
   const next = {};
-  Object.keys(M.sets).forEach((k) => { next[k] = bag(M.sets[k]); });
+  Object.keys(M.sets).forEach((kin) => { next[kin] = {}; Object.keys(M.sets[kin]).forEach((w) => { next[kin][w] = bag(M.sets[kin][w]); }); });
+  const nextKin = bag(Object.keys(M.sets));               // 系統（おもしろ・かわいい・しごと・どうぶつ）は じゅんばんに ぜんぶ出る
   // いまの段：'ready'（すがお。さわれば変装）→ 'wipe'（カーテンが通っている）→ 'wear'（変装中）→ 'bare'（すがおの時間）→ 'ready'
   let phase = 'ready', since = 0, worn = 0;
   const everyone = [bear].concat(people);
@@ -196,7 +197,8 @@
     const list = shown();
     if (!list.length) { go('ready', now); return; }       // カーテンの間に 顔がいなくなった
     list.forEach((f) => {
-      f.dress(next[where](), f === first ? from : null);  // 2人いれば それぞれ ちがう変装
+      const kin = nextKin();
+      f.dress(kin, next[kin][where](), f === first ? from : null);  // 2人いれば それぞれ ちがう変装
       burst(f.pose.x, f.pose.y - 60 * f.size, 12, 260);
     });
     go('wear', now);
@@ -344,8 +346,8 @@
     lastUrl = URL.createObjectURL(item.thumb);
     last.style.backgroundImage = `url(${lastUrl})`;
   }
-  function loadArt(kind, body, scale) {
-    const [x, y, w, h] = BOX[kind], img = new Image();
+  function loadArt([x, y, w, h], body, scale) {
+    const img = new Image();
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${Math.ceil(w * scale)}" height="${Math.ceil(h * scale)}" viewBox="${x} ${y} ${w} ${h}"><defs>${M.defs}</defs>${body}</svg>`);
     return new Promise((ok, ng) => { img.onload = () => ok(img); img.onerror = ng; });
   }
@@ -358,10 +360,10 @@
     c.scale(k, k);
     c.save(); drawCam(c); c.restore();
     const parts = [];
-    shown().filter((f) => f.dressed).forEach((f) => PARTS.forEach((p) => { if (f.art[p]) parts.push({ p, art: f.art[p], at: f.at[p].slice(), size: f.size }); }));
-    const imgs = await Promise.all(parts.map((q) => loadArt(q.p, q.art, q.size * k)));
+    shown().filter((f) => f.dressed).forEach((f) => PARTS.forEach((p) => { if (f.art[p]) parts.push({ p, art: f.art[p], box: f.box[p] || BOX[p], at: f.at[p].slice(), size: f.size }); }));
+    const imgs = await Promise.all(parts.map((q) => loadArt(q.box, q.art, q.size * k)));
     parts.forEach((q, i) => {
-      const [x, y, w, h] = BOX[q.p];
+      const [x, y, w, h] = q.box;
       c.save(); c.transform(...q.at); c.drawImage(imgs[i], x, y, w, h); c.restore();
     });
     const t = document.createElement('canvas'), side = Math.min(cv.width, cv.height);
