@@ -153,7 +153,7 @@
     <div class="foot">
       <p class="note">ホーム画面に追加すると、オフラインでも遊べます<br>こえ：VOICEVOX:春日部つむぎ</p>
       <div class="pills">
-        <button class="upd" id="album" type="button" hidden><span id="albumLabel"></span></button>
+        <button class="upd" id="album" type="button" hidden><span>かがみの しゃしん</span></button>
         <button class="upd" id="upd" type="button">アップデート <span id="ver"></span></button>
       </div>
     </div>
@@ -239,7 +239,7 @@
     } });
     showSnd();
     // かがみで とった しゃしん（あるときだけ出す。ながおしで ひらく）
-    MirrorPhotos.count().then((n) => { $('album').hidden = !n; $('albumLabel').textContent = 'かがみの しゃしん（' + n + 'まい）'; }).catch(() => {});
+    MirrorPhotos.count().then((n) => { $('album').hidden = !n; }).catch(() => {});
     BabyToys.holdButton($('album'), () => location.replace('toys/mirror/album.html'), { onTap: nudgeHint });
     const ver = document.getElementById('ver');
     const showVer = () => BabyToys.version().then((v) => { ver.textContent = v ? '（' + v + '）' : ''; });
