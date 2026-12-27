@@ -9,7 +9,8 @@
     ringtone: false,    // 着信音（初期値オフ：画面と振動だけで着信）
     vibrate: true,
     autoCall: true,     // 待ち受け画面で放っておくと電話がかかってくる
-    animalLook: 'emoji' // どうぶつタッチの見た目：'emoji'（えもじ）か 'photo'（しゃしん）
+    animalLook: 'emoji', // どうぶつタッチの見た目：'emoji'（えもじ）か 'photo'（しゃしん）
+    mirrorCamera: true  // かがみの カメラボタン（自撮り）を出すか
   };
 
   function load() {
