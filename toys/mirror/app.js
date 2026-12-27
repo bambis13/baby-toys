@@ -267,8 +267,10 @@
     for (const [id, p] of fingers) if (now - p.seen > 30000) fingers.delete(id);   // 離したのに気づけなかった指
     if (!fingers.size || now - heldAt < HOLD_MS || now - lastChange < HOLD_MS) return;
     heldAt = now;
-    const list = shown().filter((f) => f.ready(f.oldest(), now));
-    if (list.length) { const f = pick(list); lastChange = now; change(f, f.oldest(), now); }
+    const list = shown();
+    if (!list.length) { toss(W * (0.25 + Math.random() * 0.5), H * (0.3 + Math.random() * 0.3), now); return; }
+    const ok = list.filter((f) => f.ready(f.oldest(), now));
+    if (ok.length) { const f = pick(ok); lastChange = now; change(f, f.oldest(), now); }
   }
 
   // ---------- カメラ ----------
@@ -299,6 +301,7 @@
     } catch (e) { err = e; stopCamera(); }
     asking = false;
     if (!err) { askNote.innerHTML = NOTE; return; }
+    if (err.name === 'AbortError') { setTimeout(startCamera, 600); return; }   // 画面を切りかえた拍子に 途中で止まっただけ
     askBtn.hidden = false;
     askNote.innerHTML = byHand || err.name !== 'NotAllowedError' ? 'カメラを つかえませんでした。<br>端末の設定で カメラを ゆるすと、顔が うつります。' : NOTE;
   }

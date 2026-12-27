@@ -9,7 +9,8 @@ window.FaceFinder = (function () {
   const BASE = new URL('../../shared/vendor/face/', document.currentScript.src).href;
   const N = 128, MAX = 2;
   const FOUND = 0.72, KEEP = 0.5;                       // 新しく見つけたとみなす点数／追いかけ続ける点数
-  const TURNS = [0, 0.8, -0.8, 1.57, -1.57, 3.14];      // だれもいないときは、スマホが横や逆さまでも見つかるよう回してさがす
+  // だれもいないときの さがし方 [傾き, 見る広さ]。スマホが横や逆さまでも、少し遠くても見つかるよう、順ぐりに変える
+  const SCANS = [[0, 1], [0.8, 1], [0, 0.5], [-0.8, 1], [1.57, 1], [0, 1], [-1.57, 1], [0, 0.5], [3.14, 1]];
   const SCAN_EVERY = 8;                                 // 1人を追いかけている間に、2人目をさがす間隔
 
   // 128bit の命令がつかえる端末だけ速い版を使う（iOS 16.4 より前などは base）
@@ -57,7 +58,7 @@ window.FaceFinder = (function () {
       const out = [];
       while (hits.length && out.length < MAX) {
         // いちばん点の高い候補と、それに重なる候補をならして1つにする（ならすと ふるえにくい）
-        const best = rect(hits[0]);
+        const best = rect(hits[0]), top = score[hits[0]];
         const p = new Float32Array(8);
         let sum = 0;
         for (let h = hits.length - 1; h >= 0; h--) {
@@ -72,7 +73,7 @@ window.FaceFinder = (function () {
           const x = p[q * 2] / sum - N / 2, y = p[q * 2 + 1] / sum - N / 2;
           return [cx + x * c - y * s, cy + x * s + y * c];
         };
-        out.push({ el: at(0), er: at(1), nose: at(2), mouth: at(3) });
+        out.push({ el: at(0), er: at(1), nose: at(2), mouth: at(3), score: top });
       }
       return out;
     }
@@ -88,27 +89,36 @@ window.FaceFinder = (function () {
     }
 
     let tracks = [];   // いま追いかけている顔
-    let count = 0, turn = 0;
+    let count = 0, scan = 0;
     const mid = (f) => [(f.el[0] + f.er[0] + f.mouth[0]) / 3, (f.el[1] + f.er[1] + f.mouth[1]) / 3];
     const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
     const span = (f) => Math.max(dist(f.el, f.er), dist([(f.el[0] + f.er[0]) / 2, (f.el[1] + f.er[1]) / 2], f.mouth));
     const same = (a, b) => dist(mid(a), mid(b)) < Math.max(span(a), span(b)) * 1.1;
 
+    const tilt = (f) => Math.atan2(f.er[1] - f.el[1], f.er[0] - f.el[0]);
+    // 顔 f のまわりだけを ang だけ傾けて見なおす
+    function near(draw, f, ang) {
+      const c = mid(f);
+      return look(draw, c[0], c[1], span(f) * 5, ang, KEEP).sort((a, b) => dist(mid(a), c) - dist(mid(b), c))[0];
+    }
+
     return function find(draw, W, H) {
       // 追いかけている顔は、そのまわりだけを顔の傾きに合わせて見る（細かく見えて、傾いていても見失わない）
       const next = [];
       for (const t of tracks) {
-        const c = mid(t), ang = Math.atan2(t.er[1] - t.el[1], t.er[0] - t.el[0]);
-        const got = look(draw, c[0], c[1], span(t) * 5, ang, KEEP).sort((a, b) => dist(mid(a), c) - dist(mid(b), c))[0];
+        const got = near(draw, t, tilt(t));
         if (!got || !next.every((n) => !same(n, got))) continue;
         next.push(Object.assign(got, { slot: t.slot }));
       }
       tracks = next;
       count++;
       if (!tracks.length || (tracks.length < MAX && count % SCAN_EVERY === 0)) {
-        const ang = tracks.length ? 0 : TURNS[turn++ % TURNS.length];
-        for (const f of look(draw, W / 2, H / 2, Math.max(W, H), ang, FOUND)) {
-          if (tracks.length >= MAX || tracks.some((t) => same(t, f))) continue;
+        const [ang, zoom] = tracks.length ? SCANS[0] : SCANS[scan++ % SCANS.length];
+        for (const hit of look(draw, W / 2, H / 2, Math.max(W, H) * zoom, ang, FOUND)) {
+          // 上下さかさまに見まちがえることがあるので、近くで両方の向きから見て、顔らしい方をとる
+          const up = tilt(hit), a = near(draw, hit, up), b = near(draw, hit, up + Math.PI);
+          const f = a && b ? (b.score > a.score ? b : a) : a || b;
+          if (!f || tracks.length >= MAX || tracks.some((t) => same(t, f))) continue;
           f.slot = tracks.some((t) => t.slot === 0) ? 1 : 0;
           tracks.push(f);
         }

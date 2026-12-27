@@ -46,7 +46,7 @@
   };
   const ball = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${line(5)}/>`;
   const head = {
-    ribbon: `<g transform="translate(0 -176) scale(1.15)">${bow('#ff3f5e', '#c9213f')}</g>`,
+    ribbon: `<g transform="translate(0 -192) scale(1.1)">${bow('#ff3f5e', '#c9213f')}</g>`,
     mizutama: `<g transform="translate(66 -168) rotate(16) scale(1.05)">${bow('#ff86bd', '#e14d92', true)}</g>`,
     kanmuri: `<path d="M-118-122L-134-250-70-192-46-282 0-206 46-282 70-192 134-250 118-122Q0-90-118-122Z" fill="#ffcb2f" ${line(6)}/><path d="M-116-138Q0-108 116-138" stroke="#e59a12" stroke-width="12" fill="none"/>` + ball(-134, -254, 14, '#ff5a7d') + ball(-46, -288, 14, '#4aa8ff') + ball(46, -288, 14, '#59c65b') + ball(134, -254, 14, '#ff5a7d') + heart(0, -158, 26, `fill="#ff3f6e" ${line(5)}`) + ball(-62, -156, 13, '#7fd4ff') + ball(62, -156, 13, '#7fd4ff'),
     party: `<path d="M-84-118Q-34-250 6-388 60-250 92-118 6-84-84-118Z" fill="#3aa7e8" ${line(6)}/><path d="M-66-166Q8-134 76-166L64-204Q6-178-50-206ZM-34-250Q6-230 48-250L34-296Q8-284-20-296Z" fill="#ffd93b"/>` + star(-30, -134, 14, 'fill="#fff"') + star(40, -226, 13, 'fill="#fff"') + star(8, -218, 12, 'fill="#fff"') + [-84, -50, -14, 22, 58, 92].map((x, i) => ball(x, -112 + (i % 5 ? 10 : 0), 18, i % 2 ? '#ff6fae' : '#fff')).join('') + ball(6, -390, 26, '#ff5a5a'),
