@@ -189,6 +189,21 @@
     const ms = opts.ms || HOLD_MS;
     let timer = null, raf = null, t0 = 0, id = null, x0 = 0, y0 = 0, done = false;
     const touching = new Set();
+    // 長押しで画面が変わっても、離した指のクリックが 下にあった別のボタンに落ちないようにする
+    const eatClick = () => {
+      const eat = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
+      const off = () => {
+        window.removeEventListener('click', eat, true);
+        window.removeEventListener('pointerdown', off, true);
+        window.removeEventListener('pointerup', end, true);
+        window.removeEventListener('pointercancel', end, true);
+      };
+      const end = () => setTimeout(off, 400);
+      window.addEventListener('click', eat, true);
+      window.addEventListener('pointerdown', off, true); // 次に押しなおしたタップは ふつうに効く
+      window.addEventListener('pointerup', end, true);
+      window.addEventListener('pointercancel', end, true);
+    };
     const stop = () => {
       clearTimeout(timer); cancelAnimationFrame(raf); timer = null; id = null;
       el.style.setProperty('--bt-p', 0);
@@ -214,7 +229,7 @@
       try { el.setPointerCapture(id); } catch (err) { /* noop */ }
       el.classList.add('bt-holding');
       t0 = performance.now(); step();
-      timer = setTimeout(() => { done = true; stop(); onDone(); }, ms);
+      timer = setTimeout(() => { done = true; stop(); eatClick(); onDone(); }, ms);
     });
     el.addEventListener('pointermove', (e) => {
       if (e.pointerId === id && Math.hypot(e.clientX - x0, e.clientY - y0) > 14) stop();
