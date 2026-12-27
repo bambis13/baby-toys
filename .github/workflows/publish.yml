@@ -1,16 +1,43 @@
-# main の内容を gh-pages ブランチに反映して GitHub Pages を更新する
+# プルリクエスト：自動テストを動かす
+# main へのマージ：テストが通ったら、版数を付けて gh-pages ブランチに反映し、GitHub Pages を更新する（通らなければ、前の版のまま）
 name: publish
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
+# 続けてマージされたら新しいほうだけを公開する（古い版が あとから上書きしないように）
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
-  contents: write
+  contents: read
 jobs:
-  publish:
+  test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tools/test/run.js static
+      - run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
+      - run: node tools/test/run.js bugs
+      - run: node tools/test/run.js mash
+        env:
+          MASH_SEC: 10
+  publish:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - run: git push --force origin HEAD:gh-pages
+      # 版数は main のコミットの数。公開するものだけに書きこみ、main は変えない
+      - run: |
+          V="v$(git rev-list --count HEAD)"
+          sed -i "s/^const VERSION = .*/const VERSION = '$V';/" sw.js
+          grep -q "^const VERSION = '$V';" sw.js
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -am "公開 $V"
+          git push --force origin HEAD:gh-pages
