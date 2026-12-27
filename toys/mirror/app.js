@@ -8,6 +8,7 @@
   const WEAR_MS = 12000;               // 変装している時間（顔が映っている間だけ数える。最低でも10秒）
   const WEAR_MAX_MS = 30000;           // 顔がいなくなったままでも、これだけたったら はずす
   const BARE_MS = 5000;                // 変装と変装の間の、すがおの時間（はずれ終わってから数える）
+  const SHOT_MS = 4000;                // しゃしんを1まい とったら、次まで これだけ待つ（連打で たまらないように）
   const OFF_MS = 350, LOST_MS = 450;
   const U = 1.2;                       // 絵の 1 目もりを何 px で用意しておくか
   const PARTS = ['paint', 'nose', 'eyes', 'head'];
@@ -58,7 +59,7 @@
     const L = {};
     if (withBear) { L.bear = layer('bear'); L.bear.firstChild.innerHTML = svg('bear', M.bear); }
     PARTS.forEach((k) => { L[k] = layer(k); });
-    const f = { el, on: false, seen: -1e9, pose: null, dressed: false };
+    const f = { el, on: false, seen: -1e9, pose: null, dressed: false, art: {}, at: {} };   // art：いまつけている絵、at：その置き場所（しゃしん用）
 
     function animate(node, frames, ms, easing) {
       node.getAnimations && node.getAnimations().forEach((a) => a.cancel());
@@ -67,7 +68,7 @@
     // 変装をつける。set は ['head:neko', 'paint:nekohana'] のような1つか2つ。from（顔のものさしの位置）から とんできて くっつく
     f.dress = (set, from) => {
       f.dressed = true;
-      const art = { head: '', eyes: '', paint: '', nose: '' };
+      const art = f.art = { head: '', eyes: '', paint: '', nose: '' };
       set.forEach((name) => {
         const [slot, id] = name.split(':'), a = M[slot][id];
         if (slot !== 'paint') art[slot] = a;
@@ -113,13 +114,13 @@
       const c = Math.cos(roll), s = Math.sin(roll);
       const side = clamp((p.nx * c + p.ny * s) / (size * 100), -0.6, 0.6);  // 鼻のずれ＝顔の向き（右向きが正）
       f.size = size; f.roll = roll; f.wide = wide;
-      const set = (n, a, b, cc, d, x, y) => { n.style.transform = `matrix(${(a / U).toFixed(4)},${(b / U).toFixed(4)},${(cc / U).toFixed(4)},${(d / U).toFixed(4)},${x.toFixed(1)},${y.toFixed(1)})`; };
-      set(L.paint, p.ex / 100, p.ey / 100, p.mx / 100, p.my / 100, p.x, p.y);
-      set(L.nose, c * size, s * size, -s * size, c * size, p.x + p.nx, p.y + p.ny);
-      set(L.eyes, c * wide, s * wide, -s * size, c * size, p.x + c * side * 10 * size, p.y + s * side * 10 * size);
+      const set = (k, a, b, cc, d, x, y) => { f.at[k] = [a, b, cc, d, x, y]; L[k].style.transform = `matrix(${(a / U).toFixed(4)},${(b / U).toFixed(4)},${(cc / U).toFixed(4)},${(d / U).toFixed(4)},${x.toFixed(1)},${y.toFixed(1)})`; };
+      set('paint', p.ex / 100, p.ey / 100, p.mx / 100, p.my / 100, p.x, p.y);
+      set('nose', c * size, s * size, -s * size, c * size, p.x + p.nx, p.y + p.ny);
+      set('eyes', c * wide, s * wide, -s * size, c * size, p.x + c * side * 10 * size, p.y + s * side * 10 * size);
       // 頭のてっぺんは 目より奥にあるので、横を向くと 逆の方へずれる
-      set(L.head, c * size, s * size, -s * size, c * size, p.x - c * side * 55 * size, p.y - s * side * 55 * size);
-      if (L.bear) set(L.bear, c * size, s * size, -s * size, c * size, p.x, p.y);
+      set('head', c * size, s * size, -s * size, c * size, p.x - c * side * 55 * size, p.y - s * side * 55 * size);
+      if (L.bear) set('bear', c * size, s * size, -s * size, c * size, p.x, p.y);
     };
     // 画面の位置 → 顔のものさし
     f.local = (x, y) => {
@@ -328,6 +329,93 @@
     const vw = cam.videoWidth, vh = cam.videoHeight, k = Math.max(W / vw, H / vh);
     ctx.translate(W / 2, H / 2); ctx.scale(-k, k);
     ctx.drawImage(cam, -vw / 2, -vh / 2);
+  }
+
+  // ---------- しゃしん（カメラボタン）----------
+  // 押すと、鏡に見えているとおり（変装つき・左右反転）の絵を この端末の中にしまう。ダイアログは出ないので 子どもだけで とれる。
+  // 見る・写真アプリへ出すのは album.html（小さい絵の長押し、またはホームから）
+  const shutter = $('shutter'), last = $('last'), flash = $('flash'), card = $('card');
+  const canShoot = BT.load().mirrorCamera !== false && 'indexedDB' in window;
+  let shotAt = -1e9, lastUrl = '';
+  function showLast(blob) {
+    if (lastUrl) URL.revokeObjectURL(lastUrl);
+    lastUrl = URL.createObjectURL(blob);
+    last.style.backgroundImage = `url(${lastUrl})`;
+    last.hidden = false;
+  }
+  function loadArt(kind, body, scale) {
+    const [x, y, w, h] = BOX[kind], img = new Image();
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${Math.ceil(w * scale)}" height="${Math.ceil(h * scale)}" viewBox="${x} ${y} ${w} ${h}"><defs>${M.defs}</defs>${body}</svg>`);
+    return new Promise((ok, ng) => { img.onload = () => ok(img); img.onerror = ng; });
+  }
+  const toJpeg = (cv, q) => new Promise((ok, ng) => cv.toBlob((b) => (b ? ok(b) : ng(new Error('jpeg'))), 'image/jpeg', q));
+  async function compose() {
+    // 押した瞬間の 映像と 変装の位置を 先に とっておく
+    const k = clamp(1440 / Math.max(W, H), 1, 3), cv = document.createElement('canvas');
+    cv.width = Math.round(W * k); cv.height = Math.round(H * k);
+    const c = cv.getContext('2d');
+    c.scale(k, k);
+    c.save(); drawCam(c); c.restore();
+    const parts = [];
+    shown().filter((f) => f.dressed).forEach((f) => PARTS.forEach((p) => { if (f.art[p]) parts.push({ p, art: f.art[p], at: f.at[p].slice(), size: f.size }); }));
+    const imgs = await Promise.all(parts.map((q) => loadArt(q.p, q.art, q.size * k)));
+    parts.forEach((q, i) => {
+      const [x, y, w, h] = BOX[q.p];
+      c.save(); c.transform(...q.at); c.drawImage(imgs[i], x, y, w, h); c.restore();
+    });
+    const t = document.createElement('canvas'), side = Math.min(cv.width, cv.height);
+    t.width = t.height = 240;
+    t.getContext('2d').drawImage(cv, (cv.width - side) / 2, (cv.height - side) * 0.35, side, side, 0, 0, 240, 240);
+    return { full: await toJpeg(cv, 0.88), thumb: await toJpeg(t, 0.8) };
+  }
+  const flick = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+  async function shoot() {
+    const now = performance.now();
+    if (!live || cam.readyState < 2) return;
+    if (now - shotAt < SHOT_MS) { flick(shutter, 'no'); tick(now); return; }
+    shotAt = now;
+    shutter.classList.add('wait');
+    setTimeout(() => shutter.classList.remove('wait'), SHOT_MS);
+    const making = compose();
+    if (flash.animate) flash.animate([{ opacity: 0.95 }, { opacity: 0 }], { duration: 420, easing: 'ease-out' });
+    BT.noise(0, 0.05, 0.3, 5200); BT.noise(0.1, 0.06, 0.26, 3600); BT.vibrate(40);
+    try {
+      const shot = await making;
+      await window.MirrorPhotos.add(shot.full, shot.thumb);
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // 端末に 勝手に消されにくくする
+      pop(shot);
+    } catch (e) {   // 空きがない・プライベートモードなど
+      sorry();
+    }
+  }
+  // とれた しゃしんを ぽんと見せて、右下に しまう
+  function pop(shot) {
+    const url = URL.createObjectURL(shot.full), img = card.firstElementChild;
+    const put = () => { card.style.visibility = 'hidden'; URL.revokeObjectURL(url); img.removeAttribute('src'); showLast(shot.thumb); flick(last, 'hop'); };
+    if (!card.animate) { put(); return; }
+    img.onload = () => {
+      BT.sfx('chime');
+      card.style.visibility = 'visible';
+      const w = card.offsetWidth, h = card.offsetHeight, x = (W - w) / 2, y = (H - h) * 0.4;
+      const at = (dx, dy, r, k) => `translate(${dx}px,${dy}px) rotate(${r}deg) scale(${k})`;
+      card.animate([
+        { transform: at(x, y + 60, 12, 0.2) }, { transform: at(x, y, -5, 1.06), offset: 0.14 }, { transform: at(x, y, -3, 1), offset: 0.2 },
+        { transform: at(x, y, -3, 1), offset: 0.76, easing: 'ease-in' }, { transform: at(W - 46 - w / 2, H - 58 - h / 2, 0, 0.12) },
+      ], { duration: 2000 }).onfinish = put;
+    };
+    img.onerror = put;
+    img.src = url;
+  }
+  function sorry() {
+    const n = $('sorry');
+    n.hidden = false;
+    setTimeout(() => { n.hidden = true; }, 5000);
+  }
+  if (canShoot) {
+    mirror.classList.add('shoot');
+    shutter.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); BT.keepAwake(true); shoot(); });
+    BT.holdButton(last, () => location.replace('album.html'), { onTap: () => { flick(last, 'hop'); BT.sfx('pop'); } });
+    window.MirrorPhotos.list().then((l) => { if (l.length) showLast(l[l.length - 1].thumb); }).catch(() => {});
   }
 
   // ---------- まいフレーム ----------
