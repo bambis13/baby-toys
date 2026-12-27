@@ -315,10 +315,12 @@ function stay(el, cls) { if (!el) return; el.classList.remove(cls); void el.getB
 "use strict";
 const BT = window.BabyToys;
 function buzz(ms) { if (BT) return BT.vibrate(ms); try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
-// よみきかせの文をページに入れる
+// よみきかせの文をページに入れる。{あかちゃん}・{きみ} は トップで入れた子どもの名前に（なければ そのままのことばに）
+const childName = String((BT && BT.load().childName) || '').trim().replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const named = t => t.replace(/\{(.+?)\}/g, (m, word) => childName || word);
 EHON.books.forEach(b => {
   const t = (window.EHON_TEXTS || {})[b.id];
-  if (t) b.pages.forEach((p, i) => { const v = t[i]; if (!v) return; if (Array.isArray(v)) { p.text = v[0]; p.after = v[1]; } else p.text = v; });
+  if (t) b.pages.forEach((p, i) => { const v = t[i]; if (!v) return; if (Array.isArray(v)) { p.text = named(v[0]); p.after = named(v[1]); } else p.text = named(v); });
 });
 // 絵の空の色（本ごとの sky、ページごとの sky でかえられる。'none' は塗らない）
 const SKY = {

@@ -18,10 +18,12 @@
 
 window.PHONE_TEST_LINE = 'もしもし、{name}？ きこえるかな？';
 window.PHONE_CONTENT = (function () {
+  // 名前が「はなちゃん」「はるくん」のように敬称つきなら、そのまま使う
   function fill(text, name) {
+    const call = !name || /(ちゃん|くん|君|さん|さま|様|たん)$/.test(name) ? name : name + 'ちゃん';
     return text
-      .replace(/\{nameno\}/g, name ? name + 'ちゃんの ' : '')
-      .replace(/\{name\}/g, name ? name + 'ちゃん' : '')
+      .replace(/\{nameno\}/g, () => call ? call + 'の ' : '')
+      .replace(/\{name\}/g, () => call)
       .replace(/^[、\s]+/, '')
       .replace(/、\s*([？！。])/g, '$1');
   }
