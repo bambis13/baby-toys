@@ -177,9 +177,6 @@ ANIMALS = {
         [('k', 'u', .06, .08, [195]), ('m', 'a', .06, .16, [288, 325])],
         [('n', 'o', .06, .13, [200, 225]), (None, 'cl', 0, .13, []), ('sh', 'i', .10, .14, [310, 290, 240]), (None, 'pau', 0, .08, []),
          ('n', 'o', .06, .13, [205, 235]), (None, 'cl', 0, .13, []), ('sh', 'i', .10, .20, [325, 300, 245, 195])]),
-    'おともだち いっぱい！': (
-        [(None, 'o', 0, .10, [200]), ('t', 'o', .07, .09, [270, 290]), ('m', 'o', .05, .10, [300, 308]), ('d', 'a', .04, .10, [312, 318]), ('ch', 'i', .08, .11, [320, 322])],
-        [(None, 'i', 0, .11, [230, 245]), (None, 'cl', 0, .13, []), ('p', 'a', .05, .17, [350, 410, 425]), (None, 'i', 0, .32, [415, 380, 315, 240])]),
 }
 
 
@@ -193,13 +190,13 @@ def _trace(sounds):
     return {'sounds': out, 'pitch': pitch}
 
 
-def _act(name, cry, pause):
+def _act(name, cry):
     name = [(c, v, before, length * SLOW, hz) for c, v, before, length, hz in name]
-    return _trace(name + [(None, 'pau', 0, pause, [])] + cry)
+    return _trace(name + [(None, 'pau', 0, PAUSE, [])] + cry)
 
 
 for _line, (_name, _cry) in ANIMALS.items():
-    ACTED['animals', _line] = _act(_name, _cry, .30 if _line.startswith('おともだち') else PAUSE)
+    ACTED['animals', _line] = _act(_name, _cry)
 
 
 # ---------- でんわごっこ ----------

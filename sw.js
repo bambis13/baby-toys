@@ -2,7 +2,7 @@
 // 画面は端末に保存した分をすぐ出す（cache-first）。ネットの速さに左右されない。
 // 新しい版は裏で別のキャッシュに全部そろえておき、トップ画面を開いたときにまとめて切り替える（新旧のファイルは混ざらない）。
 // ファイルを変えたら必ず VERSION を上げる（上げないと、インストール済みのアプリに自動では届かない）。追加したら FILES にも足す。
-const VERSION = 'v54';
+const VERSION = 'v55';
 const CACHE = 'babytoys-' + VERSION;
 const FILES = [
   './',
@@ -84,20 +84,35 @@ const FILES = [
   'toys/animals/',
   'toys/animals/index.html',
   'toys/animals/photos/dog.jpg',
+  'toys/animals/photos/full/dog.jpg',
   'toys/animals/photos/cat.jpg',
+  'toys/animals/photos/full/cat.jpg',
   'toys/animals/photos/elephant.jpg',
+  'toys/animals/photos/full/elephant.jpg',
   'toys/animals/photos/frog.jpg',
+  'toys/animals/photos/full/frog.jpg',
   'toys/animals/photos/chick.jpg',
+  'toys/animals/photos/full/chick.jpg',
   'toys/animals/photos/fish.jpg',
+  'toys/animals/photos/full/fish.jpg',
   'toys/animals/photos/pig.jpg',
+  'toys/animals/photos/full/pig.jpg',
   'toys/animals/photos/cow.jpg',
+  'toys/animals/photos/full/cow.jpg',
   'toys/animals/photos/lion.jpg',
+  'toys/animals/photos/full/lion.jpg',
   'toys/animals/photos/sheep.jpg',
+  'toys/animals/photos/full/sheep.jpg',
   'toys/animals/photos/monkey.jpg',
+  'toys/animals/photos/full/monkey.jpg',
   'toys/animals/photos/penguin.jpg',
+  'toys/animals/photos/full/penguin.jpg',
   'toys/animals/photos/rabbit.jpg',
+  'toys/animals/photos/full/rabbit.jpg',
   'toys/animals/photos/rooster.jpg',
+  'toys/animals/photos/full/rooster.jpg',
   'toys/animals/photos/bear.jpg',
+  'toys/animals/photos/full/bear.jpg',
   'toys/snowdome/',
   'toys/snowdome/index.html',
   'toys/snowdome/app.js',
