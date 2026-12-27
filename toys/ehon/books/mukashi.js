@@ -8,65 +8,77 @@ const Y = (s, g = 310) => g - 88 * s; // 地面 g に足がつく y
 const lean = (inner, deg, x, y) => `<g transform="rotate(${deg} ${x} ${y})">${inner}</g>`;
 const steam = (x, y) => `<g stroke="#fffaf0" stroke-width="5" fill="none" stroke-linecap="round" opacity=".85" class="floaty"><path d="M${x - 22} ${y} q-8 -12 0 -22 q8 -10 0 -22"/><path d="M${x} ${y - 6} q-8 -12 0 -22 q8 -10 0 -22"/><path d="M${x + 22} ${y} q-8 -12 0 -22 q8 -10 0 -22"/></g>`;
 
-// ===================== おおきな かぶ =====================
+// ===================== おおきな かぶ（ちぎり絵） =====================
 {
-  const soil = '#b98c5e';
-  const field = (y = 300) => K.furrows(y, soil);
-  const bigKabu = (y = 240, s = 1.5) => `<g class="kb">${at(K.kabu(), 52, y, s)}</g>`;
+  const T = K.C, { piece, ell, rect } = T;
+  const SOIL = '#a9774f', FURROW = '#8a5e3c', LEAF = '#5f8a4a', LEAF2 = '#86a95a', WHITE = '#fbf6ea';
+  const big = { amp: 3, step: 15 };
+  // 畑：土の帯と うね
+  const field = (y = 300) => `${piece([[-20, y], [96, y - 7], [232, y + 2], [420, y - 5], [420, 430], [-20, 430]], SOIL, big)}${[[18, y + 26, 92], [176, y + 22, 120], [318, y + 30, 80], [84, y + 58, 130], [262, y + 62, 110]].map(([x, yy, w]) => rect(x, yy, w, 5, FURROW, { rim: false, amp: 1.6 })).join('')}`;
+  // 遠くの山と わらぶきの家
+  const hill = piece([[-20, 246], [64, 206], [150, 230], [252, 190], [336, 224], [420, 200], [420, 320], [-20, 320]], '#b7c493', big);
+  const house = `${rect(-30, 0, 60, 30, WHITE, { rimw: 3 })}${rect(-7, 10, 14, 20, '#7a5236', { rim: false, amp: 1 })}${piece([[-44, 4], [-20, -32], [20, -32], [44, 4]], '#b98f52', { rimw: 3 })}`;
+  const out = (hy = 0) => `<g transform="translate(0 ${hy})">${hill}${at(house, 330, 196, .9)}</g>`;
+  // かぶ：白い玉に 葉っぱ 3 まい（0,0 が玉のまんなか）
+  const kabu = () => `${piece([[-6, -36], [-20, -66], [-42, -100], [-24, -112], [-6, -84], [4, -40]], LEAF)}${piece([[8, -36], [22, -70], [36, -104], [52, -92], [34, -60], [16, -32]], LEAF2)}${piece([[-6, -38], [-8, -84], [4, -122], [16, -84], [10, -38]], '#6f9a4f')}`
+    + `${piece([[0, -44], [26, -42], [47, -24], [53, 4], [40, 32], [14, 47], [0, 66], [-14, 47], [-40, 32], [-53, 4], [-47, -24], [-26, -42]], WHITE, { step: 12 })}${rect(-34, -12, 20, 3.2, '#d8cfb8', { rim: false, amp: .8 })}${rect(-26, -2, 12, 3, '#d8cfb8', { rim: false, amp: .8 })}`;
+  const bigKabu = (y = 262, s = 1.5) => `<g class="kb">${at(kabu(), 62, y, s)}</g>`;
   const WHO = [
-    () => K.person('grandpa', { arms: ['out', 'pull'], look: -1, mouth: 'open' }),
-    () => K.person('grandma', { arms: ['out', 'pull'], look: -1 }),
-    () => K.person('girl', { arms: ['out', 'pull'], look: -1 }),
-    () => K.animal('dog', { arms: ['out', 'pull'], look: -1 }),
-    () => K.animal('cat', { arms: ['out', 'pull'], look: -1 }),
-    () => K.animal('mouse', { arms: ['out', 'pull'], look: -1 }),
+    () => T.person('grandpa', { arms: 'pull', look: -1, mouth: 'open' }),
+    () => T.person('grandma', { arms: 'pull', look: -1 }),
+    () => T.person('girl', { arms: 'pull', look: -1, mouth: 'open' }),
+    () => T.animal('dog', { arms: 'pull', look: -1 }),
+    () => T.animal('cat', { arms: 'pull', look: -1 }),
+    () => T.animal('mouse', { arms: 'pull', look: -1 }),
   ];
   const SC = { 1: [.95], 2: [.86, .8], 4: [.7, .66, .58, .5], 6: [.62, .58, .52, .44, .38, .3] };
   // ひっぱる列：かぶの方を向いて、うしろへ体をたおす
   const pullers = (n) => {
-    let x = 128; const out = [], gy = 328;
-    SC[n].forEach((s, i) => { x += 45 * s; out.push(lean(at(WHO[i](), x, Y(s, gy), s), 9, x, gy)); x += 45 * s; });
-    return `<g class="line">${out.reverse().join('')}</g>`;
+    let x = 132; const res = [], gy = 330;
+    SC[n].forEach((s, i) => { x += 45 * s; res.push(lean(at(WHO[i](), x, Y(s, gy), s), 9, x, gy)); x += 45 * s; });
+    return `<g class="line">${res.reverse().join('')}</g>`;
   };
-  const pullPage = (text, n, say) => ({ text, svg: `${bigKabu()}${field()}${pullers(n)}`,
+  const pullPage = (text, n, say) => ({ text, svg: `${out()}${bigKabu()}${field()}${pullers(n)}`,
     tap: s => { anim(q(s, '.line'), 'tug', 500); anim(q(s, '.kb .ch'), 'wiggle', 800); }, sfx: 'boing', say: say || 'うんとこしょ どっこいしょ' });
-  const outside = `${K.clouds(2, 1)}${K.far(262, '#b9cf98')}${K.farTrees(266, '#8fb878', 5, 3)}${K.farHouse(330, 240, .6)}${K.fence(300, '#d9b888')}`;
-  const sparkleHidden = `<g class="spk-wrap" hidden><g transform="translate(70 130)">${K.sparkle(7, 96)}</g></g>`;
-  const seeds = `<g fill="#6b4e3d">${[[212, 236], [226, 252], [240, 240], [250, 262], [236, 272]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="3.5" ry="2.5"/>`).join('')}</g>`;
-  const sprout = `<path d="M0 0 V-26" stroke="#5f9460" stroke-width="6" stroke-linecap="round"/><path class="o" d="M0 -24 C-10 -44 -30 -44 -34 -30 C-22 -18 -8 -18 0 -24Z M0 -24 C10 -46 32 -46 36 -30 C24 -18 8 -18 0 -24Z" fill="#7fae6a"/>`;
-  const rain = `<g transform="translate(88 78) scale(.8)">${K.cloud({ c: '#e9eef0' })}</g><g fill="#7fb9d6">${[[60, 122], [84, 140], [108, 124], [70, 164], [118, 158]].map(([x, y], i) => `<path class="drop" style="animation-delay:${(i * .23).toFixed(2)}s" d="M${x} ${y} q-6 10 0 14 q6 -4 0 -14Z"/>`).join('')}</g>`;
+  const sparkleHidden = `<g class="spk-wrap" hidden><g transform="translate(76 130)">${K.sparkle(7, 96, '#f0c040')}</g></g>`;
+  const seeds = [[212, 300], [228, 314], [242, 302], [254, 322], [238, 332]].map(([x, y]) => ell(x, y, 4.5, 3.4, '#5a3c28', { rim: false, amp: .5, step: 4 })).join('');
+  const sprout = `${rect(-3, -28, 6, 30, LEAF, { rim: false, amp: .8 })}${piece([[0, -24], [-14, -44], [-34, -40], [-24, -24]], LEAF2, { rimw: 2.5, amp: 1 })}${piece([[0, -24], [14, -46], [36, -40], [24, -24]], LEAF, { rimw: 2.5, amp: 1 })}`;
+  const rain = `${ell(60, 86, 40, 20, WHITE, { n: 10 })}${ell(104, 78, 46, 26, WHITE, { n: 10 })}${ell(142, 90, 34, 18, WHITE, { n: 10 })}<g fill="#4f7fa0">${[[60, 122], [84, 140], [108, 124], [70, 164], [118, 158], [142, 132]].map(([x, y], i) => `<path class="drop" style="animation-delay:${(i * .23).toFixed(2)}s" d="M${x} ${y} q-6 10 0 14 q6 -4 0 -14Z"/>`).join('')}</g>`;
   // ばんごはん：ちゃぶ台を かこむ
-  const supper = `${K.floor('#d9bf94', 246)}<g transform="translate(308 112) scale(.82)">${K.windowFrame({ night: true, curtain: '#d98f7c' })}</g><g transform="translate(86 96)">${K.picture()}</g>
-    ${at(K.person('grandpa', { arms: 'up', eyes: 'happy', mouth: 'open', look: 1 }), 62, 262, .68)}${at(K.person('grandma', { arms: 'clap', eyes: 'happy', look: 1 }), 136, 264, .64)}
-    ${at(K.person('girl', { arms: 'up', eyes: 'happy', mouth: 'open', look: -1 }), 266, 270, .56)}${at(K.animal('cat', { arms: 'up', eyes: 'happy', look: -1 }), 322, 280, .46)}${at(K.animal('dog', { arms: 'up', mouth: 'open', look: -1 }), 372, 276, .5)}
-    <rect class="bgo" x="-20" y="340" width="440" height="80" fill="#b98a5c"/><ellipse class="bgo" cx="200" cy="336" rx="226" ry="44" fill="#b98a5c"/><ellipse class="scn" cx="200" cy="330" rx="200" ry="33" fill="#c99a6a"/>
-    ${at(K.animal('mouse', { arms: 'up', eyes: 'happy' }), 128, 302, .27)}
-    ${[[70, 338], [306, 340], [352, 332]].map(([x, y]) => at(K.bowl({ c: '#c9584a' }), x, y, .3, { cls: 'sb' })).join('')}
-    ${steam(200, 250)}${at(`${K.bowl({ c: '#4f6f96' })}<g>${[[-34, -18], [-6, -24], [24, -18], [44, -10]].map(([x, y]) => `<path class="o" d="M${x - 14} ${y + 8} C${x - 16} ${y - 8} ${x + 16} ${y - 8} ${x + 14} ${y + 8}Z" fill="#fffaf0"/>`).join('')}<path d="M-20 -22 q4 -12 12 -8 M12 -24 q6 -10 12 -4" stroke="#7fae6a" stroke-width="5" fill="none" stroke-linecap="round"/></g>`, 200, 304, 1.05, { cls: 'kk' })}`;
+  const bowl = (c) => `${piece([[-30, -6], [30, -6], [20, 18], [-20, 18]], c, { rimw: 3 })}${ell(0, -7, 29, 8, WHITE, { rim: false, amp: .8 })}`;
+  const pot = `${piece([[-58, -8], [58, -8], [40, 34], [-40, 34]], '#34506e')}${ell(0, -10, 56, 14, '#f3ead0', { rim: false, amp: 1 })}${[[-32, -18], [-6, -24], [22, -19]].map(([x, y]) => piece([[x - 14, y + 8], [x - 10, y - 8], [x + 10, y - 8], [x + 14, y + 8]], WHITE, { rimw: 2.5, amp: 1 })).join('')}${piece([[-18, -26], [-8, -36], [-2, -28]], LEAF, { rim: false, amp: .8 })}${piece([[12, -28], [22, -36], [26, -26]], LEAF2, { rim: false, amp: .8 })}`;
+  const supper = `${rect(264, 70, 100, 112, '#34506e', { rimw: 4 })}${at(T.moon(), 318, 122, .42)}<g transform="translate(288 98)">${T.star(8)}</g>${T.line('M264 126 H364 M314 70 V182', '#7a5236', 4)}
+    <g data-room="1">${rect(-20, 250, 440, 190, '#cdb47a', big)}${rect(-20, 250, 440, 8, '#5f8a4a', { rim: false, amp: 1.4 })}</g>
+    ${at(T.person('grandpa', { arms: 'up', eyes: 'happy', mouth: 'open', look: 1 }), 62, 250, .7)}${at(T.person('grandma', { arms: 'clap', eyes: 'happy', look: 1 }), 142, 254, .66)}
+    ${at(T.person('girl', { arms: 'up', eyes: 'happy', mouth: 'open', look: -1 }), 262, 262, .6)}${at(T.animal('cat', { arms: 'up', eyes: 'happy', look: -1 }), 322, 276, .48)}${at(T.animal('dog', { arms: 'up', mouth: 'open', look: -1 }), 374, 270, .52)}
+    ${ell(200, 352, 214, 50, '#8a5e3c', { n: 22, step: 16 })}${ell(200, 344, 214, 48, '#a9774f', { n: 22, step: 16, rim: false })}
+    ${at(T.animal('mouse', { arms: 'up', eyes: 'happy' }), 124, 306, .3)}
+    ${[[62, 344], [300, 350], [356, 336]].map(([x, y]) => at(bowl('#b33a2a'), x, y, .62, { cls: 'sb' })).join('')}
+    ${steam(200, 262)}${at(pot, 200, 318, 1.05, { cls: 'kk' })}`;
   EHON.add({
-    id: 'kabu', shelf: 'mukashi', sky: 'warm', title: 'おおきな かぶ', style: 'kage', paper: 'paper', color: 'var(--paint-green)', bg: '#f6efda', coverBg: '#f3ead0',
-    cover: `${K.far(270, '#b9cf98')}${at(K.sun(), 322, 78, .7)}${at(K.kabu(), 190, 236, 1.7)}${field(306)}${at(K.animal('mouse', { arms: 'up', look: -1, mouth: 'open' }), 330, Y(.5, 336), .5)}`,
-    pages: K.backdrop([
-      { text: 'おじいさん\nかぶの たねを まいたよ', svg: `${at(K.sun(), 322, 78, .7)}${field(288)}${at(K.person('grandpa', { arms: ['down', 'out'], look: 1 }), 130, Y(1.1, 322), 1.1)}${seeds}<g class="sprout">${at(sprout, 300, 318, 1.3, { cls: 'sp' })}</g>`,
+    id: 'kabu', shelf: 'mukashi', sky: 'washi', title: 'おおきな かぶ', style: 'chigiri', color: 'var(--paint-green)', bg: '#efe3c8', coverBg: '#ead9b8',
+    cover: `${out(10)}${at(T.sun(), 326, 84, .5)}${at(kabu(), 180, 250, 1.7)}${field(310)}${at(T.animal('mouse', { arms: 'up', look: -1, mouth: 'open' }), 330, Y(.5, 340), .5)}`,
+    pages: [
+      { text: 'おじいさん\nかぶの たねを まいたよ', svg: `${out()}${at(T.sun(), 76, 84, .5)}${field(284)}${at(T.person('grandpa', { arms: ['down', 'out'], look: 1 }), 122, Y(1.1, 326), 1.1)}${seeds}<g class="sprout">${at(sprout, 310, 316, 1.3, { cls: 'sp' })}</g>`,
         tap: s => anim(q(s, '.sp'), 'grow'), sfx: 'pop', say: 'ぱらぱら' },
-      { text: 'おおきく なあれ\nあまく なあれ', svg: `${at(K.sun(), 300, 96, 1, { cls: 'sn' })}${rain}${field(288)}${at(K.kabu(), 200, 338, 1.15, { cls: 'kk' })}${field(318)}`,
+      { text: 'おおきく なあれ\nあまく なあれ', svg: `${out()}${at(T.sun(), 310, 96, .62, { cls: 'sn' })}${rain}${at(kabu(), 200, 300, 1.05, { cls: 'kk' })}${field(306)}`,
         tap: s => { anim(q(s, '.sn'), 'spin'); anim(q(s, '.kk'), 'grow'); }, sfx: 'chime', say: 'おおきく なあれ' },
-      { text: 'おおきな おおきな\nかぶが できた', svg: `${at(K.kabu(), 158, 250, 1.75, { cls: 'kk' })}${field(304)}${at(K.person('grandpa', { arms: 'up', mouth: 'open', eyes: 'wide', look: -1 }), 322, Y(.8, 330), .8, { cls: 'gp' })}`,
+      { text: 'おおきな おおきな\nかぶが できた', svg: `${out()}${at(kabu(), 150, 262, 1.75, { cls: 'kk' })}${field(304)}${at(T.person('grandpa', { arms: 'up', mouth: 'open', eyes: 'wide', look: -1 }), 318, Y(.85, 334), .85, { cls: 'gp' })}`,
         tap: s => { anim(q(s, '.kk'), 'squish', 500); anim(q(s, '.gp'), 'jump', 700); }, sfx: 'boing', say: 'おおきいねえ' },
       pullPage('うんとこしょ\nどっこいしょ', 1),
       pullPage('おばあさんも\nうんとこしょ', 2),
       pullPage('まごも いぬも\nうんとこしょ', 4),
       pullPage('ねこも ねずみも\nうんとこしょ', 6),
-      { text: 'みんなで\nちからを あわせて', svg: `${sparkleHidden}${bigKabu()}${field()}${pullers(6)}`,
+      { text: 'みんなで\nちからを あわせて', svg: `${out()}${sparkleHidden}${bigKabu()}${field()}${pullers(6)}`,
         tap: (s, n) => {
           if (n < 3) { anim(q(s, '.line'), 'tug', 500); anim(q(s, '.kb .ch'), 'wiggle', 800); return; }
           if (n === 3) { stay(q(s, '.kb .ch'), 'rise'); q(s, '.spk-wrap').removeAttribute('hidden'); seq(qa(s, '.line .ch'), 'jump', 80, 700); setText(s, 'すっぽーん！\nぬけた！'); }
           else seq(qa(s, '.line .ch'), 'jump', 80, 700);
         },
         sfx: n => n === 3 ? 'fanfare' : 'boing', say: n => n < 3 ? 'うんとこしょ どっこいしょ' : n === 3 ? 'すっぽーん！ ぬけた！' : 'やったね' },
-      { text: 'みんなで\nいただきます', svg: supper,
+      { text: 'みんなで\nいただきます', svg: supper, dark: false,
         tap: s => { anim(q(s, '.kk'), 'bounce', 900); seq(qa(s, '.ch:not(.kk):not(.sb)'), 'jump', 80, 700); }, sfx: 'chime', say: 'おいしいね' },
-    ], p => K.isRoom(p) ? '' : outside),
+    ],
   });
 }
 
