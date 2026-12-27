@@ -53,6 +53,36 @@
   .card:nth-child(5) { --paint: var(--paint-yellow); } .card:nth-child(6) { --paint: var(--paint-teal); }
   @keyframes bob { 0%,100% { translate: 0 0; } 50% { translate: 0 -6px; } }
 
+  /* 実写モード：カードは写真を木の枠に入れたように見せる */
+  .card { position: relative; }
+  .card img {
+    position: absolute; inset: 9px; width: calc(100% - 18px); height: calc(100% - 18px);
+    object-fit: cover; object-position: 50% 35%; border-radius: 20px; box-shadow: 0 0 0 2px rgba(58,42,28,.12);
+  }
+  img { pointer-events: none; -webkit-user-drag: none; }
+  #animal img {
+    display: block; width: min(80vw, 48vh); height: min(80vw, 48vh); object-fit: cover;
+    border-radius: 36px; border: 10px solid var(--cream); box-shadow: 0 10px 24px rgba(74,58,44,.28); margin: 1vh 0;
+  }
+  .friend img { display: block; width: 1.5em; height: 1.5em; object-fit: cover; border-radius: 50%; border: 4px solid var(--cream); box-shadow: 0 3px 8px rgba(74,58,44,.25); }
+
+  /* えもじ／しゃしん の切りかえ（おとな用。長押しでだけ動く） */
+  #look {
+    position: fixed; top: calc(env(safe-area-inset-top) + 10px); right: 14px; z-index: 10;
+    height: 44px; padding: 4px; border-radius: 999px; border: 2px solid var(--birch-dark); background: var(--cream);
+    font: inherit; font-size: 14px; font-weight: 800; color: var(--walnut);
+    display: flex; align-items: center; overflow: hidden; touch-action: none;
+  }
+  #look::before { content: ""; position: absolute; inset: 0; background: rgba(122,163,108,.4); transform-origin: left; transform: scaleX(var(--bt-p, 0)); }
+  #look span { position: relative; padding: 7px 12px; border-radius: 999px; white-space: nowrap; }
+  #look[data-look="emoji"] .emoji, #look[data-look="photo"] .photo { background: var(--paint-green); color: #fff; }
+  #lookHint {
+    position: fixed; top: calc(env(safe-area-inset-top) + 60px); right: 14px; z-index: 10;
+    padding: 8px 14px; border-radius: 14px; background: var(--cream); box-shadow: 0 3px 10px rgba(74,58,44,.25);
+    font-size: 12px; white-space: nowrap; color: var(--walnut); opacity: 0; transition: opacity .25s; pointer-events: none;
+  }
+  #lookHint.show { opacity: 1; }
+
   /* big view of one animal */
   #big {
     position: fixed; inset: 0; z-index: 20;
@@ -113,6 +143,8 @@
 </head>
 <body>
 <a id="back" href="../../" aria-label="もどる">‹</a>
+<button id="look" type="button" aria-label="えもじと しゃしんを きりかえる（ながおし）"><span class="emoji">えもじ</span><span class="photo">しゃしん</span></button>
+<div id="lookHint">おとなの人は ながおしで きりかえ</div>
 <div id="grid"></div>
 <div id="big" aria-live="polite">
   <div id="sound"></div>
@@ -125,24 +157,26 @@
 // The animal's "voice" is shown as big text; feedback is motion, sparkles and vibration.
 // With the shared sound setting on (top page), the name and cry are read aloud, then the real cry plays
 // (shared/sounds/<snd>.mp3, free recordings; snd: null = no recording, a small synth sound instead).
+// 見た目は「えもじ」と「しゃしん」の2とおり（photos/<img>.jpg。出典は photos/CREDITS.md）。
+// 子どもは画面をずっと触っている前提：連打しても声は最後まで言い、MAX_OPEN で必ず一覧にもどって次へ進む。
 const BT = window.BabyToys;
 
 const ANIMALS = [
-  { e: '🐶', name: 'いぬ',   sound: 'わんわん！',   act: 'wag',     c: '#f1dbbc', vib: [60, 80, 60], snd: 'dog', pitch: 1.4 },
-  { e: '🐱', name: 'ねこ',   sound: 'にゃーん',     act: 'stretch', c: '#f5d3dc', vib: [150], snd: 'cat', pitch: 1.7 },
-  { e: '🐘', name: 'ぞう',   sound: 'ぱおーん！',   act: 'grow',    c: '#d4def0', vib: [250], snd: 'elephant', pitch: 0.6 },
-  { e: '🐸', name: 'かえる', sound: 'けろけろ',     act: 'jump',    c: '#d6eacc', vib: [40, 500, 40], snd: 'frog', pitch: 1.2 },
-  { e: '🐤', name: 'ひよこ', sound: 'ぴよぴよ',     act: 'hop',     c: '#eee5b1', vib: [25, 280, 25, 280, 25, 280, 25], snd: 'chick', pitch: 2 },
-  { e: '🐟', name: 'さかな', sound: 'すいすい',     act: 'swim',    c: '#cbe5e6', vib: [30], snd: 'fish', pitch: 1.3 },
-  { e: '🐷', name: 'ぶた',   sound: 'ぶーぶー',     act: 'wag',     c: '#f5d3dc', vib: [80, 60, 80], snd: 'pig', pitch: 1.0 },
-  { e: '🐮', name: 'うし',   sound: 'もー',         act: 'grow',    c: '#e9e4d8', vib: [300], snd: 'cow', pitch: 0.7 },
-  { e: '🦁', name: 'らいおん', sound: 'がおー！',   act: 'grow',    c: '#f1dbbc', vib: [200, 50, 200], snd: 'lion', pitch: 0.6 },
-  { e: '🐑', name: 'ひつじ', sound: 'めえー',       act: 'stretch', c: '#e8e8df', vib: [60, 40, 60, 40, 60], snd: 'sheep', pitch: 1.4 },
-  { e: '🐵', name: 'さる',   sound: 'うっきっき',   act: 'hop',     c: '#eadcc8', vib: [30, 60, 30, 60, 30], snd: 'monkey', pitch: 1.7 },
-  { e: '🐧', name: 'ぺんぎん', sound: 'ぺたぺた',   act: 'wag',     c: '#d4def0', vib: [40, 120, 40], snd: 'penguin', pitch: 1.4 },
-  { e: '🐰', name: 'うさぎ', sound: 'ぴょんぴょん', act: 'jump',    c: '#f5e1e6', vib: [30, 300, 30], snd: null, pitch: 1.7 },
-  { e: '🐔', name: 'にわとり', sound: 'こけこっこー', act: 'stretch', c: '#f3e2c6', vib: [40, 60, 40, 60, 160], snd: 'rooster', pitch: 1.5 },
-  { e: '🐻', name: 'くま',   sound: 'のっしのっし', act: 'grow',    c: '#e6d3bf', vib: [200, 150, 200], snd: 'bear', pitch: 0.8 },
+  { e: '🐶', name: 'いぬ', img: 'dog',   sound: 'わんわん！',   act: 'wag',     c: '#f1dbbc', vib: [60, 80, 60], snd: 'dog', pitch: 1.4 },
+  { e: '🐱', name: 'ねこ', img: 'cat',   sound: 'にゃーん',     act: 'stretch', c: '#f5d3dc', vib: [150], snd: 'cat', pitch: 1.7 },
+  { e: '🐘', name: 'ぞう', img: 'elephant',   sound: 'ぱおーん！',   act: 'grow',    c: '#d4def0', vib: [250], snd: 'elephant', pitch: 0.6 },
+  { e: '🐸', name: 'かえる', img: 'frog', sound: 'けろけろ',     act: 'jump',    c: '#d6eacc', vib: [40, 500, 40], snd: 'frog', pitch: 1.2 },
+  { e: '🐤', name: 'ひよこ', img: 'chick', sound: 'ぴよぴよ',     act: 'hop',     c: '#eee5b1', vib: [25, 280, 25, 280, 25, 280, 25], snd: 'chick', pitch: 2 },
+  { e: '🐟', name: 'さかな', img: 'fish', sound: 'すいすい',     act: 'swim',    c: '#cbe5e6', vib: [30], snd: 'fish', pitch: 1.3 },
+  { e: '🐷', name: 'ぶた', img: 'pig',   sound: 'ぶーぶー',     act: 'wag',     c: '#f5d3dc', vib: [80, 60, 80], snd: 'pig', pitch: 1.0 },
+  { e: '🐮', name: 'うし', img: 'cow',   sound: 'もー',         act: 'grow',    c: '#e9e4d8', vib: [300], snd: 'cow', pitch: 0.7 },
+  { e: '🦁', name: 'らいおん', img: 'lion', sound: 'がおー！',   act: 'grow',    c: '#f1dbbc', vib: [200, 50, 200], snd: 'lion', pitch: 0.6 },
+  { e: '🐑', name: 'ひつじ', img: 'sheep', sound: 'めえー',       act: 'stretch', c: '#e8e8df', vib: [60, 40, 60, 40, 60], snd: 'sheep', pitch: 1.4 },
+  { e: '🐵', name: 'さる', img: 'monkey',   sound: 'うっきっき',   act: 'hop',     c: '#eadcc8', vib: [30, 60, 30, 60, 30], snd: 'monkey', pitch: 1.7 },
+  { e: '🐧', name: 'ぺんぎん', img: 'penguin', sound: 'ぺたぺた',   act: 'wag',     c: '#d4def0', vib: [40, 120, 40], snd: 'penguin', pitch: 1.4 },
+  { e: '🐰', name: 'うさぎ', img: 'rabbit', sound: 'ぴょんぴょん', act: 'jump',    c: '#f5e1e6', vib: [30, 300, 30], snd: null, pitch: 1.7 },
+  { e: '🐔', name: 'にわとり', img: 'rooster', sound: 'こけこっこー', act: 'stretch', c: '#f3e2c6', vib: [40, 60, 40, 60, 160], snd: 'rooster', pitch: 1.5 },
+  { e: '🐻', name: 'くま', img: 'bear',   sound: 'のっしのっし', act: 'grow',    c: '#e6d3bf', vib: [200, 150, 200], snd: 'bear', pitch: 0.8 },
 ];
 const ALL_ACTS = ['wag', 'stretch', 'grow', 'jump', 'hop', 'swim', 'spin'];
 const ON_GRID = 6;
@@ -160,9 +194,28 @@ let openedAt = 0;
 
 // どうぶつは全部で15ひき。ひらくたびに6ぴきをえらんで並べ、ときどき1ぴき入れかわる。
 const shuffled = ANIMALS.map((_, i) => i).sort(() => Math.random() - 0.5);
+// どうぶつの見た目：'emoji' か 'photo'（端末におぼえておく）
+let look = BT.load().animalLook === 'photo' ? 'photo' : 'emoji';
+function face(el, a) {
+  el.textContent = a.e;
+  if (look !== 'photo') return;
+  const img = new Image();
+  img.alt = ''; img.draggable = false;
+  // 読めたら絵文字と入れかえる（写真がないときは絵文字のまま遊べる）
+  const show = () => { if (look === 'photo' && el.dataset.face === a.img) el.replaceChildren(img); };
+  el.dataset.face = a.img;
+  img.onload = show;
+  img.src = 'photos/' + a.img + '.jpg';
+  if (img.complete && img.naturalWidth) show();
+}
+const kept = []; // 先に読んだ写真を手放さないように持っておく
+function warmPhotos() {
+  if (look !== 'photo' || kept.length) return;
+  ANIMALS.forEach((a) => { const m = new Image(); m.src = 'photos/' + a.img + '.jpg'; kept.push(m); });
+}
 function setCard(b, i) {
   const a = ANIMALS[i];
-  b.textContent = a.e;
+  face(b, a);
   b.setAttribute('aria-label', a.name);
   b.dataset.i = i;
 }
@@ -217,75 +270,112 @@ function restart(el, cls) {
 
 // おともだち：同じどうぶつが ちいさく ならんで 画面をよこぎる
 function friends() {
+  if (friended) return;
+  friended = true;
+  quietUntil = Date.now() + 2600; // 「おともだち いっぱい！」に鳴き声を重ねない
+  closeIn(4500);
   const a = ANIMALS[current];
   const n = 3 + Math.floor(Math.random() * 3);
   const toRight = Math.random() < 0.5;
   for (let k = 0; k < n; k++) {
     const f = document.createElement('div');
     f.className = 'friend' + (toRight ? ' right' : '');
-    f.textContent = a.e;
+    face(f, a);
     f.style.top = (78 + Math.random() * 10) + '%';
     f.style.animationDelay = (k * 0.35) + 's';
     f.style.fontSize = (9 + Math.random() * 5) + 'vh';
     big.appendChild(f);
     setTimeout(() => f.remove(), 3200 + k * 350);
   }
-  if (BT) { BT.sfx('fanfare'); setTimeout(() => BT.say('おともだち いっぱい！', { pitch: 1.4 }), 300); }
+  if (BT) { BT.sfx('fanfare'); setTimeout(() => { if (current !== null) BT.say('おともだち いっぱい！', { pitch: 1.4 }); }, 300); }
   vibrate([30, 50, 30, 50, 30, 50, 30]);
 }
 
 // こえ：はじめは「いぬ、わんわん！」と読み上げてから本物の鳴き声。もう一度タップすると鳴き声だけ。
+const MAX_OPEN = 12000;  // さわりつづけても、これだけたったら一覧にもどる
 let cryToken = 0;
+let intro = false;       // 読み上げの途中か（途中のタップでは声を止めない・重ねない）
+let quietUntil = 0;      // この時刻までは、次の鳴き声を重ねない
+let friended = false;
 function realCry(a) {
-  if (a.snd) BT.play(a.snd, { fallback: () => BT.sfx('boing') });
-  else BT.sfx('boing');
+  const sec = a.snd ? BT.play(a.snd, { fallback: () => BT.sfx('boing') }) : (BT.sfx('boing'), 0.4);
+  quietUntil = Date.now() + Math.min(sec || 0.8, 1.6) * 1000;
+  return sec || 1;
 }
-function cry(a, withName) {
+function closeIn(ms) {
+  clearTimeout(closeTimer);
+  closeTimer = setTimeout(close, Math.max(0, Math.min(ms, openedAt + MAX_OPEN - Date.now())));
+}
+function introduce(a) {
   const token = ++cryToken;
-  if (!withName) { realCry(a); return; }
+  intro = true;
   BT.sfx('pop');
   let done = false;
-  const next = () => { if (done || token !== cryToken || current === null) return; done = true; realCry(a); };
+  const next = () => {
+    if (done || token !== cryToken || current === null) return;
+    done = true; intro = false; quickTaps = 0;
+    const sec = realCry(a);
+    closeIn(Math.max(4000, sec * 1000 + 1200));
+    // たまに おともだちも やってくる
+    if (Math.random() < 0.15) setTimeout(() => { if (token === cryToken && current !== null) friends(); }, sec * 1000 + 200);
+  };
   const text = a.name + '、 ' + a.sound;
   BT.say(text, { pitch: a.pitch, onend: () => setTimeout(next, 150) });
   // 読み上げの終わりが分からない端末・声がない端末でも鳴くように
-  setTimeout(next, BT.soundOn() ? 2000 + text.length * 300 : 300);
+  setTimeout(next, BT.soundOn() ? 2000 + text.length * 300 : 1200);
 }
 
-let quickTaps = 0, lastTap = 0;
-function act(x, y, n, withName) {
+let quickTaps = 0, lastTap = 0, movedAt = 0;
+// n 個のきらきらと うごき。連打のたびに うごきを最初からやり直すと止まって見えるので、少し間をあける
+function move(x, y, n, first) {
   const a = ANIMALS[current];
-  if (BT) cry(a, withName);
+  sparkle(x, y, n);
+  if (!first && Date.now() - movedAt < 600) return;
+  movedAt = Date.now();
   // たまに、いつもと ちがう うごきをする
-  const move = (!withName && Math.random() < 0.3) ? ALL_ACTS[Math.floor(Math.random() * ALL_ACTS.length)] : a.act;
+  const m = (!first && Math.random() < 0.3) ? ALL_ACTS[Math.floor(Math.random() * ALL_ACTS.length)] : a.act;
   animalEl.className = '';
   void animalEl.offsetWidth;
-  animalEl.className = 'act-' + move;
+  animalEl.className = 'act-' + m;
   restart(soundEl, 'pop');
   vibrate(a.vib);
-  sparkle(x, y, n);
-  clearTimeout(closeTimer);
-  closeTimer = setTimeout(close, withName ? 5500 : 4000);
+}
+function tapAgain(x, y) {
+  move(x, y, 5);
+  if (intro) return;
+  const now = Date.now();
+  quickTaps = (now - lastTap < 600) ? quickTaps + 1 : 1;
+  lastTap = now;
+  if (now >= quietUntil) {
+    if (quickTaps >= 4 && !friended) friends(); // すばやく4回タップで おともだち（1ぴきにつき1回）
+    else realCry(ANIMALS[current]);
+  }
+  closeIn(4000);
 }
 
 function open(i, x, y) {
   current = i;
   const a = ANIMALS[i];
   big.style.setProperty('--c', a.c);
-  animalEl.textContent = a.e;
+  face(animalEl, a);
   nameEl.textContent = a.name;
   soundEl.textContent = a.sound;
   restart(nameEl, 'pop');
   big.classList.add('show');
   openedAt = Date.now();
   quickTaps = 0;
-  setTimeout(() => { if (current === i) act(x, y, 10, true); }, 250);
-  // たまに おともだちも やってくる
-  if (Math.random() < 0.15) setTimeout(() => { if (current === i) friends(); }, 1300);
+  friended = false;
+  intro = true;
+  closeIn(MAX_OPEN); // 読み上げが終わったら短くする
+  const at = openedAt;
+  setTimeout(() => { if (current === i && openedAt === at) { move(x, y, 10, true); introduce(a); } }, 250);
 }
 
-let opens = 0;
+let opens = 0, closedAt = 0;
 function close() {
+  clearTimeout(closeTimer);
+  closedAt = Date.now();
+  intro = false; cryToken++;
   big.classList.remove('show');
   const was = current;
   current = null;
@@ -301,15 +391,11 @@ document.addEventListener('pointerdown', e => {
   const x = e.clientX, y = e.clientY;
   if (current !== null) {
     // tapping the big animal again makes it move again
-    if (Date.now() - openedAt > 300) {
-      const now = Date.now();
-      quickTaps = (now - lastTap < 600) ? quickTaps + 1 : 1;
-      lastTap = now;
-      if (quickTaps === 4) friends(); // すばやく4回タップで おともだち
-      act(x, y, 5);
-    }
+    if (Date.now() - openedAt > 300) tapAgain(x, y);
     return;
   }
+  // 連打のまま次が開くと一覧が見えないので、もどった直後だけ少し待つ
+  if (Date.now() - closedAt < 700) { sparkle(x, y, 3); return; }
   const card = e.target.closest('.card');
   if (card) open(+card.dataset.i, x, y);
 }, { passive: false });
@@ -318,6 +404,26 @@ document.addEventListener('pointerdown', e => {
 document.getElementById('back').addEventListener('click', e => {
   if (current !== null) { e.preventDefault(); clearTimeout(closeTimer); close(); }
 });
+
+// えもじ／しゃしん。子どもが触っても変わらないよう、長押しでだけ切りかえる
+const lookBtn = document.getElementById('look');
+const lookHint = document.getElementById('lookHint');
+let hintTimer = null;
+lookBtn.dataset.look = look;
+BT.holdButton(lookBtn, () => {
+  look = look === 'photo' ? 'emoji' : 'photo';
+  const s = BT.load(); s.animalLook = look; BT.save(s);
+  lookBtn.dataset.look = look;
+  warmPhotos();
+  [...grid.children].forEach(c => setCard(c, +c.dataset.i));
+  vibrate(30);
+  BT.sfx('pop');
+}, { onTap: () => {
+  lookHint.classList.add('show');
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => lookHint.classList.remove('show'), 2000);
+} });
+warmPhotos();
 
 if (window.BabyToys) {
   BabyToys.babyProof();

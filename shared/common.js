@@ -8,7 +8,8 @@
     volume: 0.6,        // 0〜1（iOSの読み上げには効かない）
     ringtone: false,    // 着信音（初期値オフ：画面と振動だけで着信）
     vibrate: true,
-    autoCall: true      // 待ち受け画面で放っておくと電話がかかってくる
+    autoCall: true,     // 待ち受け画面で放っておくと電話がかかってくる
+    animalLook: 'emoji' // どうぶつタッチの見た目：'emoji'（えもじ）か 'photo'（しゃしん）
   };
 
   function load() {
