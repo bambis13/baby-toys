@@ -105,12 +105,13 @@
   // ---------- スワイプで抜けないようにする ----------
   // ・戻るジェスチャー（iPhoneの左端スワイプ、Androidの戻る）を打ち消す
   // ・引っ張って更新／ページのスクロールを止める
-  // ・「もどる」リンク（href="../../"）は長押しでだけ動く（おとな用）
+  // ・「もどる」リンク（href="../../"）は長押しでだけ動く（おとな用）。
+  //   リンクのままだと、長押しでブラウザの「リンクをコピー」などのメニューが先に出て戻れないので、href を外してただのボタンにする
   const HOLD_MS = 1200;
   function lockNavigation() {
     const st = document.createElement('style');
     st.textContent = 'html,body{overscroll-behavior:none;overflow:hidden;touch-action:manipulation}' +
-      '.bt-hold{position:relative}' +
+      '.bt-hold{position:relative;touch-action:none;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}' +
       '.bt-hold::after{content:"";position:absolute;inset:-4px;border-radius:50%;pointer-events:none;' +
       'background:conic-gradient(rgba(255,255,255,.85) calc(var(--bt-p,0)*1turn),transparent 0);' +
       '-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));' +
@@ -159,7 +160,10 @@
     // 長押しで戻る
     document.querySelectorAll('a[href="../../"], a[href="../"]').forEach((a) => {
       const href = a.getAttribute('href');
+      a.removeAttribute('href');
+      a.setAttribute('role', 'button');
       a.classList.add('bt-hold');
+      a.addEventListener('contextmenu', (e) => e.preventDefault());
       let timer = null, raf = null, t0 = 0;
       const stop = () => {
         clearTimeout(timer); cancelAnimationFrame(raf); timer = null;
