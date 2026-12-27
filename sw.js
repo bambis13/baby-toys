@@ -1,8 +1,8 @@
 // オフライン用キャッシュ。
 // 画面は端末に保存した分をすぐ出す（cache-first）。ネットの速さに左右されない。
 // 新しい版は裏で別のキャッシュに全部そろえておき、トップ画面を開いたときにまとめて切り替える（新旧のファイルは混ざらない）。
-// ファイルを変えたら必ず VERSION を上げる（上げないと、インストール済みのアプリに自動では届かない）。追加したら FILES にも足す。
-const VERSION = 'v59';
+// VERSION は公開するときに自動で入る（.github/workflows/publish.yml）。ここは書きかえない。ファイルを追加したら FILES に足す。
+const VERSION = 'dev';
 const CACHE = 'babytoys-' + VERSION;
 const FILES = [
   './',
