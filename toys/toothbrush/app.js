@@ -3,7 +3,7 @@
 // どの場面も「さわれば すすむ」：こする場面は よごれが ぜんぶ消えたら、待つ場面は タップするか少し待つと つぎへ行く。
 import * as THREE from '../../shared/vendor/three.min.js';
 import { starGeo } from '../../shared/parts3d.js';
-import { FRIENDS, TEETH, MOUTH, PAJAMAS, OUTFITS, BAGS, makeFriend, SHOULDER, ARM, PANTS, SHIRT, onHead, stick, stretchLeg, pantsRig, shirtRig, putOn, takeOff, showcase } from './friends.js';
+import { FRIENDS, TEETH, MOUTH, PAJAMAS, OUTFITS, BAGS, makeFriend, ARM, PANTS, SHIRT, onHead, stick, stretchLeg, pantsRig, shirtRig, putOn, takeOff, showcase } from './friends.js';
 import { BASIN, SPOUT, GERMS, makeRoom, makeTools, makeGerm, makeStain, makeDrop } from './room.js';
 
 const BT = window.BabyToys;
@@ -382,13 +382,13 @@ async function face() {
   view = VIEWS.face; say('おかおを あわあわ'); pose = REST;
   busy = { list: [], surf: [friend.skull], sound: 'brush', clean: () => { squint = 0.8; } };
   await wait(0.6);
-  const at = shuffle([[-TURN, -0.12], [0.6, -0.2], [0.05, 0.56], [-0.3, -TURN], [0.36, -0.58], [0.62, 0.36], [-0.58, 0.42]]).slice(0, 5);
+  const at = shuffle([[-0.62, -0.12], [0.6, -0.2], [0.05, 0.56], [-0.3, -0.62], [0.36, -0.58], [0.62, 0.36], [-0.58, 0.42]]).slice(0, 5);
   at.forEach(([x, y], i) => addSpot(makeStain(['#c8564c', '#7a5238', '#d99a3e'][i % 3]), friend.head, onHead(x, y), rand(0.16, 0.21), { sound: 'pop', dist: 1.0, reach: 0.26 }));
   hold(tools.sponge, 0.55, 0.85, 1.25);
   await until(() => busy.list.every((s) => s.hp <= 0));
   clearSpots(); hold(null); smiling = 1; BT.sfx('chime');
   say('おみずで ばしゃばしゃ'); await tapOr(2); squint = 3;
-  flow(true); pose = { x: -2.3, in: 0.12, s: 1.35, rub: 0.14 };
+  flow(true); pose = { x: -2.05, in: 0.12, s: 1.35, rub: 0.14 };
   for (let k = 0; k < 4; k++) {
     for (let i = 0; i < 22; i++) drops.add({ x: rand(-0.45, 0.45), y: rand(0.9, 1.2), z: rand(1.0, 1.25), vx: rand(-0.7, 0.7), vy: rand(2.4, 4.2), vz: rand(-0.4, 0.5), g: 7, life: 1.1, s: rand(0.025, 0.06), floor: 0.5 });
     BT.noise(0, 0.4, 0.18, 900); BT.vibrate(30); if (k) rinseFoam(); await wait(0.5);
@@ -397,7 +397,7 @@ async function face() {
   // タオルで しずくを ふく
   say('タオルで ふきふき');
   busy = { list: [], sound: 'swish' };
-  for (const [x, y] of [[-0.55, 0.3], [0.5, 0.42], [-0.1, 0.62], [0.66, -0.2], [-TURN, -0.28], [0.12, -0.74]]) addSpot(makeDrop(), friend.head, onHead(x, y), 0.085, { max: 0.6, sound: 'tap', dist: 1.02, reach: 0.36 });
+  for (const [x, y] of [[-0.55, 0.3], [0.5, 0.42], [-0.1, 0.62], [0.66, -0.2], [-0.62, -0.28], [0.12, -0.74]]) addSpot(makeDrop(), friend.head, onHead(x, y), 0.085, { max: 0.6, sound: 'tap', dist: 1.02, reach: 0.36 });
   hold(tools.towel, 0.5, 0.85, 1.3);
   await until(() => busy.list.every((s) => s.hp <= 0));
   clearSpots(); hold(null); friend.head.getWorldPosition(P); P.z += 0.8; sparkle(P, 18, TWINKLE, 1.8);

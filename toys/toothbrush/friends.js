@@ -94,7 +94,8 @@ function headMaterial(fur, light) {
 }
 
 // ---------- どうぶつ ----------
-export const SHOULDER = [0.4, 1.02, 0.02], ARM = 0.55; // ARM：かたから 手のひらまで
+const SHOULDER = [0.4, 1.02, 0.02];
+export const ARM = 0.55; // ARM：かたから 手のひらまで
 const HIP = [0.22, 0.42], HEAD_Y = 1.93, HEAD_K = 0.8;
 const FOOT = -0.32;
 export function stretchLeg(leg, k, point) { leg.shin.scale.y = k > 1 ? 1 + (k - 1) * 0.35 : k; leg.foot.position.y = FOOT * k; leg.foot.rotation.x = point; }
