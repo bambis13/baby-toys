@@ -772,19 +772,21 @@ async function bye() {
   view = VIEWS.bye; putOn(friend, 'bag', pick(BAGS)); hop(0.15); BT.sfx('pop'); await wait(0.6);
   tween(0.8, (p) => { room.hinge.rotation.y = -p * 1.9; }); BT.sfx('swish'); await wait(0.5);
   say('いってきます！', true); BT.sfx('fanfare'); BT.vibrate([80, 60, 80, 60, 200]); confetti(110);
-  const open = mouthTo(0.36, 0.2, 0.3); smiling = 3; tween(0.3, (p) => { wave = p; });
-  for (let i = 0; i < 4; i++) { hop(0.14); await wait(0.62); }
+  const open = mouthTo(0.36, 0.2, 0.3); smiling = 4.5; tween(0.3, (p) => { wave = p; });
+  for (let i = 0; i < 6; i++) { hop(0.14); await wait(0.62); }
   await open; tween(0.3, (p) => { wave = 1 - p; }); await wait(0.2);
   // うしろを むいて、そとの みちを とことこ
   await tween(0.5, (p) => { turn = Math.PI * p; });
   let foot = 0;
-  await tween(2.2, (p, t) => {
-    const b = Math.floor(t * 7); if (b > foot) { foot = b; hop(0.1 * size); BT.tone(520 + (b % 2) * 90, 0, 0.09, 0.12, 'triangle'); BT.vibrate(12); }
+  await tween(3.8, (p, t) => {
+    const b = Math.floor(t * 12); if (b > foot) { foot = b; hop(0.1 * size); BT.tone(520 + (b % 2) * 90, 0, 0.09, 0.12, 'triangle'); BT.vibrate(12); }
     size = lerp(1, 0.24, p); friend.root.position.set(0, 0, lerp(0, -1.1, Math.min(1, p * 1.5))); walkY = lerp(0, 0.98, Math.max(0, p - 0.3) / 0.7);
   }, (t) => t);
   // ふりかえって もういちど ばいばい
-  await tween(0.3, (p) => { turn = Math.PI * (1 - p); }); wave = 1; smiling = 2; BT.sfx('chime'); await wait(1.5); wave = 0;
-  await tween(0.35, (p) => { size = 0.24 * (1 - p) + 0.001; });
+  await tween(0.3, (p) => { turn = Math.PI * (1 - p); }); wave = 1; smiling = 4; BT.sfx('chime');
+  for (let i = 0; i < 5; i++) { hop(0.05); await wait(0.66); }
+  wave = 0; await wait(0.2);
+  await tween(0.35, (p) => { size = 0.24 * (1 - p) + 0.001; }); await wait(0.5);
   tween(0.5, (p) => { room.hinge.rotation.y = -1.9 * (1 - p); }); await wait(0.6); BT.sfx('tap'); say(''); await wait(0.5);
 }
 let walkY = 0;
