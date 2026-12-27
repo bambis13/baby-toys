@@ -38,17 +38,40 @@
     o.connect(g).connect(a.destination);
     o.start(t); o.stop(t + dur + 0.05);
   }
-  const soundOn = () => S.sound && S.ringtone;
   function playRingtone() {
-    if (!soundOn()) return;
+    if (!S.sound || !S.ringtone) return;
     // マリンバ風のかわいい着信音
     const notes = [784, 659, 784, 1047, 988, 784];
     notes.forEach((f, i) => tone(f, i * 0.16, 0.3, 0.25 * S.volume, 'triangle'));
   }
-  function playRingback() {
-    if (!soundOn()) return;
-    tone(400, 0, 1.0, 0.08 * S.volume, 'sine');
-    tone(420, 0, 1.0, 0.08 * S.volume, 'sine');
+  // よびだし音「プルルルル」（400Hz を1秒に16回ふるわせる、日本の電話の音）。耳に当てて遊ぶので小さめに鳴らす
+  let ringback = [];
+  function playRingback(start) {
+    if (!S.sound) return;
+    const a = audio(); if (!a) return;
+    const t = a.currentTime + start, end = t + 1.0, vol = 0.16 * S.volume;
+    const o = a.createOscillator(), wobble = a.createOscillator();
+    const depth = a.createGain(), trem = a.createGain(), g = a.createGain();
+    o.frequency.value = 400; wobble.frequency.value = 16;
+    trem.gain.value = 0.5; depth.gain.value = 0.5;
+    wobble.connect(depth).connect(trem.gain);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.03);
+    g.gain.setValueAtTime(vol, end - 0.05);
+    g.gain.linearRampToValueAtTime(0, end);
+    o.connect(trem).connect(g).connect(a.destination);
+    [o, wobble].forEach((n) => { n.start(t); n.stop(end + 0.05); });
+    ringback.push(o, wobble, g);
+  }
+  function stopRingback() {
+    ringback.forEach((n) => { try { n.stop ? n.stop() : n.disconnect(); } catch (e) { /* まだ鳴っていない・もう止まっている */ } });
+    ringback = [];
+  }
+  // 相手がでたときの「カチャ」
+  function playPickup() {
+    if (!S.sound) return;
+    tone(1300, 0, 0.04, 0.12 * S.volume, 'square');
+    tone(700, 0.05, 0.06, 0.1 * S.volume, 'square');
   }
 
   // ---------- こえ ----------
@@ -128,7 +151,9 @@
   }
 
   async function startCall(caller) {
+    if (current === 'call') return;
     stopRinging();
+    stopDialing();
     setCaller(caller);
     show('call');
     BT.vibrate(40);
@@ -230,17 +255,23 @@
     if (navigator.vibrate) navigator.vibrate(0);
   }
 
-  // 発信
+  // 発信：「プルルルル」を2回聞いてから、相手がでる
   let dialTimers = [];
   function dial(caller) {
+    if (current !== 'home') return; // あちこち同時に触っても、かけるのは1回だけ
     setCaller(caller);
     show('dialing');
-    playRingback();
-    dialTimers.push(setTimeout(playRingback, 1500));
-    dialTimers.push(setTimeout(() => startCall(caller), 2800));
+    playRingback(0.15);
+    playRingback(1.75);
+    dialTimers.push(setTimeout(playPickup, 3000));
+    dialTimers.push(setTimeout(() => startCall(caller), 3150));
+  }
+  function stopDialing() {
+    dialTimers.forEach(clearTimeout); dialTimers = [];
+    stopRingback();
   }
   function cancelDial() {
-    dialTimers.forEach(clearTimeout); dialTimers = [];
+    stopDialing();
     show('home');
   }
 

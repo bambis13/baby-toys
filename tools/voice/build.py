@@ -10,6 +10,7 @@
 
 パックの形：[見出しの長さ uint32 LE][見出し JSON {セリフ: [位置, 長さ]}][mp3 をつないだもの]
 """
+import difflib
 import io
 import json
 import os
@@ -45,15 +46,35 @@ NIGHT = (0.72, -0.02, 1.25, 0.14)  # ねんねの場面は、ゆっくり低く�
 NIGHT_RE = re.compile('おやすみ|ねんね|すやすや|夜になった|またあした|こんばんは')
 PITCH_RANGE = (5.25, 6.50)  # つむぎの声が自然に聞こえる高さ（log Hz。約190〜665Hz）
 VOWELS = {'a': 'ア', 'i': 'イ', 'u': 'ウ', 'e': 'エ', 'o': 'オ', 'N': 'ン'}
-# 間のとりかた。でんわごっこは耳だけで聞くので、文節・読点・文の間をゆっくりめにする
-#              文節の間  読点の間  文と文の間（秒）
-GAPS = {'normal': (0.00, 0.26, 0.22), 'slow': (0.10, 0.40, 0.55)}
-SLOW_PACKS = {'phone'}
+# 間のとりかた（秒）：読点の間、文と文の間
+GAPS = (0.26, 0.22)
+
+# でんわごっこは、おとなが子どもに電話で話しかけるお手本の録音から測った調子で話す（talk_act）。
+# お手本は：文のなかは ふつうの速さで さらっと話す。声は高すぎず、抑揚はひかえめ。
+#   「。」「？」は、さいごの音を低めから長くのばしながら大きく上げる（「〜ね↗」「〜の？↗」）
+#   「！」は、下げずに高いまま。のばす音（「ばいばーい」「そうなんだー」「たのしそう」）は、うたうように長く保つ
+#   読点の間は約0.4秒、文と文の間は約0.7秒
+TALK_PACKS = {'phone'}
+TALK = {
+    #      高さ   さいごの音：はじまりの上限  おわり（文の高さから）  おわり（はじまりから。どちらか高いほう）  おわりの上限（Hz）
+    '。': (0.00, 0.00, 0.20, 0.28, 520),
+    '？': (0.02, -0.30, 0.50, 0.40, 610),
+    '！': (0.04, None, None, None, None),
+}
+TALK_SPEED = 0.9
+TALK_LEAD = -0.18  # 読点の前のことば（「いま、」「くまさん、」）は、低くおさえる
+TALK_INTONATION = 1.3
+TALK_GAPS = (0.34, 0.46, 0.45)  # 読点の間（これより短くしない、長くしない）、文と文の間（秒。声の前後の余白が足されて、聞こえる間は約0.7秒）
+TALK_RISE = (0.24, ((0, 0), (.33, 0), (.55, .3), (.75, .65), (.95, 1)))  # 上げる音の長さ（秒）と上げかた。はじめは低いまま
+TALK_HOLD = 0.45  # 「！」の文で、のばす音を保つ長さ（秒）
+TALK_LONG = 0.22  # そのほかの「ー」の長さ（秒）
 # acted.py のセリフ用
 LEAD = 0.04      # 声が出るまでの間（秒）
 MIN_HZ = 280     # のばす音をこれより低く作ると声がかすれるので、この高さで作ってから下げる
 FRAME = 0.005    # 高さを付けなおす細かさ（秒）
 LONG = 0.30      # 母音をこれより長くのばすと声がかすれるので、短めに作ってからのばす（秒）
+FADE = 0.06      # のばした音の おわりで、声が弱まっていく長さ（秒。acted.py で firm のセリフ）
+TAIL = 0.10      # 間や おわりの手前の音を、長めに作る分（秒。firm のセリフ）
 
 
 def make_synth(home):
@@ -73,7 +94,7 @@ def clamp(pitch):
     return min(PITCH_RANGE[1], max(PITCH_RANGE[0], pitch))
 
 
-def shape(query, text, mark, gaps=GAPS['normal']):
+def shape(query, text, mark):
     """子どもに話しかける調子に整える。"""
     speed, pitch, inton, rise = NIGHT if NIGHT_RE.search(text) else TONE[mark]
     query.speed_scale = speed
@@ -102,14 +123,100 @@ def shape(query, text, mark, gaps=GAPS['normal']):
         if p.pause_mora:
             pause = p.pause_mora  # voicevox_core 0.17 では dict で返る
             if isinstance(pause, dict):
-                pause['vowel_length'] = max(gaps[1], pause['vowel_length'])
+                pause['vowel_length'] = max(GAPS[0], pause['vowel_length'])
             else:
-                pause.vowel_length = max(gaps[1], pause.vowel_length)
-        elif gaps[0] and i < len(query.accent_phrases) - 1:
-            p.pause_mora = Mora(text='、', vowel='pau', vowel_length=gaps[0], pitch=0.0)
+                pause.vowel_length = max(GAPS[0], pause.vowel_length)
     query.pre_phoneme_length = 0.04
     query.post_phoneme_length = 0.08
     return query
+
+
+def talk_act(query, text, mark, longs=()):
+    """お手本の録音の特徴に合わせて、電話で子どもに話しかける調子の言い方（acted.py と同じ形）をつくる。
+
+    longs は「ー」の音の番号。
+    """
+    lift, start_max, end_min, rise, top_max = TALK[mark]
+    night = bool(NIGHT_RE.search(text))  # ねんねの話は、ゆっくり低く、上げ下げも小さく
+    speed = TALK_SPEED * (0.9 if night else 1)
+    lift -= 0.05 * night
+    # 1音は [子音, 母音, 子音の秒, 母音の秒, [(母音のなかの位置 0〜1, 高さ log Hz), …]]
+    moras, items, leads, ends = [], [], [], []
+    for p in query.accent_phrases:
+        phrase = [[m.consonant, m.vowel, (m.consonant_length or 0) / speed, m.vowel_length / speed,
+                   [(.5, m.pitch)] if m.pitch > 0 else []] for m in p.moras]
+        moras += phrase
+        items += phrase
+        if p.pause_mora:
+            leads += phrase
+            ends.append(phrase)
+            pause = p.pause_mora  # voicevox_core 0.17 では dict で返る
+            length = pause['vowel_length'] if isinstance(pause, dict) else pause.vowel_length
+            items.append([None, 'pau', 0, min(TALK_GAPS[1], max(TALK_GAPS[0], length)), []])
+    tail = moras[-len(query.accent_phrases[-1].moras):]
+    voiced = [m for m in moras if m[4]]
+    mean = sum(m[4][0][1] for m in voiced) / len(voiced)
+    center = mean + lift
+    for m in voiced:
+        lead = TALK_LEAD if any(m is x for x in leads) else 0
+        pitch = clamp(mean + (m[4][0][1] - mean) * TALK_INTONATION + lift + lead)
+        m[4] = [(.5, pitch)]
+        if any(m is p[-1] for p in ends):  # 読点の前は、少し下げておわる
+            m[4] = [(.3, pitch), (.9, pitch - 0.06)]
+    high = lambda m: m[4][0][1]
+    longs = [moras[i] for i in longs if 0 < i < len(moras) and moras[i][4] and moras[i - 1][4]]
+    for m in longs:  # 「ー」は前の音と同じ高さに寄せて、うたうようにのばす
+        m[3] = max(m[3], TALK_LONG)
+        m[4] = [(.5, (high(m) + high(moras[moras.index(m) - 1])) / 2)]
+    last = tail[-1]
+    if last[4] and mark == '！':
+        # 下げずに、高いまま。のばす音（さいごの「ー」か、「そう」「ばあ」のように前の音からつづく さいごの音）は、長く保つ
+        hold = clamp(max(high(last), center + 0.06))
+        peak = max(range(len(tail)), key=lambda i: high(tail[i]) if tail[i][4] else 0)
+        for m in tail[peak:]:
+            if m[4]:
+                m[4] = [(.5, max(high(m), hold - 0.04))]
+        held = [m for m in tail if any(m is x for x in longs)]
+        before = moras[-2] if len(moras) > 1 else None
+        if not held and before and not last[0] and last[1] == before[1] and last[1] != 'N':
+            held = [last]
+        if held:
+            held[-1][3] = TALK_HOLD * (0.8 if night else 1)
+            held[-1][4] = [(.1, high(held[-1])), (.9, high(held[-1]))]
+        if last[1] != 'N':  # さいごは、ほんの少し上げておわる（「わんわん！」のような「ん」は そのまま下ろす）
+            last[3] = max(last[3], 0.14)
+            last[4] = [(pos, clamp(max(pitch, hold))) for pos, pitch in last[4][:-1] or [(.3, hold)]] + [(.9, clamp(hold + 0.08))]
+    elif last[4]:
+        # 低めからはじめて、のばしながら大きく上げる
+        start = min(high(last), center + start_max)
+        if night:
+            end_min, rise = end_min / 2, rise / 2
+        top = min(max(center + end_min, start + rise), np.log(top_max))
+        last[3] = TALK_RISE[0] * (1.15 if night else 1)
+        last[4] = [(pos, clamp(start + (top - start) * part)) for pos, part in TALK_RISE[1]]
+    # 同じ母音がつづくところ（「だ」「ー」）は、ひとつの長い音にまとめる
+    sounds, pitch, at = [], [], 0.0
+    for consonant, vowel, before, length, points in items:
+        pitch += [(at + before + length * pos, float(np.exp(p))) for pos, p in points]
+        at += before + length
+        if points and not consonant and sounds and sounds[-1][1] == vowel and sounds[-1][4]:
+            sounds[-1][3] += length
+        else:
+            sounds.append([consonant, vowel, before, length, bool(points)])
+    return {'sounds': [tuple(x[:4]) for x in sounds], 'pitch': pitch, 'firm': True}
+
+
+def long_vowels(synth, body, query):
+    """「ー」「〜」でのばしている音が、何番めの音かを調べる（のばさない文と くらべる）。"""
+    if 'ー' not in body:
+        return ()
+    with_long = [m.text for p in query.accent_phrases for m in p.moras]
+    plain = [m.text for p in synth.create_audio_query(body.replace('ー', ''), STYLE).accent_phrases for m in p.moras]
+    out = []
+    for op, a, b, _, _ in difflib.SequenceMatcher(None, with_long, plain, autojunk=False).get_opcodes():
+        if op == 'delete':
+            out += range(a, b)
+    return out
 
 
 def repitch(pcm, voiced, attacks, pitch_at):
@@ -184,19 +291,33 @@ def perform(synth, act):
 
 
 def act_out(synth, act):
-    """お手本の長さ・高さをなぞって話す。声はできるだけ VOICEVOX のまま使う（どうぶつタッチ）。
+    """お手本の長さ・高さをなぞって話す。声はできるだけ VOICEVOX のまま使う（どうぶつタッチ、でんわごっこ）。
 
     長くのばす音はそのまま作ると途中で声がかすれるので、短めに作ってから、声色を保ったまま のばす。
     """
     times, hz = zip(*act['pitch'])
     pitch_at = lambda t: float(np.interp(t, times, np.log(hz)))
+    sounds = list(act['sounds'])
+    if act.get('firm'):
+        # 間や おわりの手前の音は、作った声が早めに弱まる。上げたり高く保ったりする語尾が聞こえにくくなるので、
+        # 少し長く作って、弱まるところを間のほうへ送る（下げておわる音は そのまま。のばす音は、あとで おわりまで声を保つ）
+        at = 0.0
+        for j, (consonant, vowel, before, length) in enumerate(sounds):
+            rest = sounds[j + 1] if j + 1 < len(sounds) else None
+            at += before + length
+            if (vowel in VOWELS and length <= LONG and (not rest or rest[1] == 'pau')
+                    and pitch_at(at) > pitch_at(at - length) - 0.03):
+                sounds[j] = (consonant, vowel, before, length + TAIL)
+                if rest:
+                    sounds[j + 1] = rest[:3] + (max(0.05, rest[3] - TAIL),)
     moras, spans, real, short = [], [], [0.0], [0.0]  # real と short は、のばしたあと・前の時刻の対応
-    for consonant, vowel, before, length in act['sounds']:
+    for consonant, vowel, before, length in sounds:
         made = LONG + (length - LONG) * 0.3 if vowel in VOWELS and length > LONG else length
         real += [real[-1] + before, real[-1] + before + length]
         short += [short[-1] + before, short[-1] + before + made]
-        if vowel not in VOWELS:  # 間（pau）と「っ」（cl）
-            moras.append(Mora(text='、' if vowel == 'pau' else 'ッ', vowel=vowel, vowel_length=length, pitch=0.0))
+        if vowel not in VOWELS:  # 間（pau）、「っ」（cl）、声を出さない母音（I・U。「たのしかった」の「し」など）
+            moras.append(Mora(text={'pau': '、', 'cl': 'ッ'}.get(vowel, 'ウ'), vowel=vowel, vowel_length=length, pitch=0.0,
+                              consonant=consonant, consonant_length=before if consonant else None))
             continue
         spans.append((real[-2], real[-1]))
         steps = max(1, round(made / 0.04))
@@ -212,13 +333,33 @@ def act_out(synth, act):
     with wave.open(io.BytesIO(synth.synthesis(query, STYLE))) as w:
         pcm = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
     if real[-1] > short[-1]:
-        # なまえと なきごえの間で切って、なきごえだけを のばす
-        rest = next(i for i, s in enumerate(act['sounds']) if s[1] == 'pau')
-        cut = real[rest * 2 + 2] - 0.15
-        head = int((cut + LEAD) * RATE)
-        cry = stretch(pcm[head:], [r - cut for r in real], [s - cut for s in short],
-                      [(a - cut, b - cut) for a, b in spans if a > cut], lambda t: pitch_at(t + cut))
-        pcm = np.concatenate([pcm[:head], cry])
+        points = list(zip(real, short))
+        if act.get('firm'):
+            # 間や おわりの手前でのばす音は、作った声が早めに弱まる。弱まるところは のばさずに短くまとめ、
+            # しっかり出ているところだけを のばして、お手本のように おわりまで声を保つ
+            for j, (_, vowel, _, length) in enumerate(sounds):
+                if vowel in VOWELS and length > LONG and (j + 1 == len(sounds) or sounds[j + 1][1] == 'pau'):
+                    part = pcm[int((short[j * 2 + 1] + LEAD) * RATE):int((short[j * 2 + 2] + LEAD) * RATE)]
+                    loud = np.sqrt((part[:len(part) // 120 * 120].reshape(-1, 120) ** 2).mean(1))
+                    firm = (np.flatnonzero(loud >= loud.max() / 2)[-1] + 1) * 120 / RATE
+                    if short[j * 2 + 2] - short[j * 2 + 1] - firm > FADE:
+                        points.append((real[j * 2 + 2] - FADE, short[j * 2 + 1] + firm))
+            points.sort()
+        # 間で区切って、のばす音のある区切りだけを のばす（ほかは VOICEVOX の声のまま）。区切るのは、間のおわりの少し前
+        ends = [i * 2 + 2 for i, x in enumerate(sounds) if x[1] == 'pau' and x[3] >= 0.2]
+        marks = [(-LEAD, -LEAD)] + [(real[i] - 0.15, short[i] - 0.15) for i in ends] + [(None, None)]
+        parts = []
+        for (r0, s0), (r1, s1) in zip(marks, marks[1:]):
+            last = r1 is None
+            piece = pcm[int((s0 + LEAD) * RATE):None if last else int((s1 + LEAD) * RATE)]
+            if (real[-1] - r0 if last else r1 - r0) > (short[-1] - s0 if last else s1 - s0) + 1e-6:
+                here = [(r - r0, s - s0) for r, s in points if last or r < r1] + ([] if last else [(r1 - r0, s1 - s0)])
+                piece = stretch(piece, *zip(*here), [(a - r0, b - r0) for a, b in spans if a > r0 and (last or a < r1)],
+                                lambda t, r0=r0: pitch_at(t + r0))
+                if not last:
+                    piece = piece[:int((r1 - r0) * RATE)]
+            parts.append(piece)
+        pcm = np.concatenate(parts)
     return level(pcm)
 
 
@@ -255,16 +396,18 @@ def stretch(pcm, real, short, vowels, pitch_at):
     return (out * 10 ** (np.interp(np.arange(len(out)) / hop, np.arange(len(gain)), gain) / 20)).astype(np.float32)
 
 
-def speak(synth, text, gaps=GAPS['normal']):
+def speak(synth, text, talk=False):
     out = []
     for body, mark in re.findall(r'([^。！？]+)([。！？]?)', text):
         mark = mark or '。'
         query = synth.create_audio_query(body, STYLE)
-        wav = synth.synthesis(shape(query, body, mark, gaps), STYLE)
-        with wave.open(io.BytesIO(wav)) as w:
-            pcm = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
+        if talk:
+            pcm = act_out(synth, talk_act(query, body, mark, long_vowels(synth, body, query)))
+        else:
+            with wave.open(io.BytesIO(synth.synthesis(shape(query, body, mark), STYLE))) as w:
+                pcm = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
         if out:
-            out.append(np.zeros(int(RATE * gaps[2]), np.float32))
+            out.append(np.zeros(int(RATE * (TALK_GAPS[2] if talk else GAPS[1])), np.float32))
         out.append(pcm)
     return level(np.concatenate(out))
 
@@ -290,18 +433,17 @@ def start(home):
 
 
 def render(job):
-    text, gap, act = job
+    text, talk, act = job
     if act:
         return mp3((perform if 'volume' in ACTED[act] else act_out)(SYNTH, ACTED[act]))
-    return mp3(speak(SYNTH, text, GAPS[gap]))
+    return mp3(speak(SYNTH, text, talk))
 
 
 def main():
     packs = json.loads((HERE / 'lines.json').read_text())
     names = sys.argv[2:] or list(packs)
-    gap = lambda name: 'slow' if name in SLOW_PACKS else 'normal'
     # お手本のあるセリフは、そのパックだけのもの。ほかは同じ読みなら使いまわす
-    job = lambda name, line: (reading(line), gap(name), (name, line) if (name, line) in ACTED else ())
+    job = lambda name, line: (reading(line), name in TALK_PACKS, (name, line) if (name, line) in ACTED else ())
     jobs = sorted({job(name, line) for name in names for line in packs[name]})
     with Pool(os.cpu_count(), start, (Path(sys.argv[1]),)) as pool:
         made = dict(zip(jobs, pool.map(render, jobs, chunksize=4)))
