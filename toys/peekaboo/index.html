@@ -53,11 +53,11 @@
 
   /* 手（.other = はんたいの手・耳から のぞく） */
   .h-te .arm { transform: rotate(8deg) scale(1.12); }
-  .h-te.peek:not(.other) .arm.left, .h-te.peek.other .arm.right { transform: rotate(-40deg); }
+  .h-te.peek:not(.other) .arm.left, .h-te.peek.other .arm.right { transform: rotate(-9deg) scale(1.12); }
   .h-te.open .arm { transform: rotate(-38deg); }
   /* しげみ：うしろに しゃがむ */
   .h-shigemi .chara { transform: translateY(-2px) scale(.6); }
-  .h-shigemi.peek .chara { transform: translateY(-20px) scale(.86); }
+  .h-shigemi.peek .chara { transform: translateY(-30px) scale(.6); }
   .h-shigemi.open .chara { transform: translateY(-104px); }
   /* 耳が長いので、はみださない高さまで */
   .h-shigemi.open .f-usagi { transform: translateY(-62px); }
@@ -71,28 +71,28 @@
   .h-tobira:not(.open):not(.peek) .door { transition: transform .26s ease-in .15s, visibility 0s .15s; }
   .h-tobira:not(.open):not(.peek) .door-in { transition: visibility 0s .15s; }
   .h-tobira .chara { transform: translateY(-12px) scale(.78); }
-  .h-tobira.peek .door { transform: scaleX(.6) skewY(-5deg); }
-  .h-tobira.peek .chara { transform: translateX(44px) scale(.86) rotate(5deg); }
+  .h-tobira.peek .door { transform: scaleX(.9) skewY(-2deg); }
+  .h-tobira.peek .chara { transform: translate(54px, -12px) scale(.78) rotate(4deg); }
   .h-tobira.open .door { transform: scaleX(.14) skewY(-6deg); visibility: hidden; transition: transform .28s cubic-bezier(.2,.8,.3,1), visibility 0s .28s; }
   .h-tobira.open .chara { transform: translateY(14px); }
   /* しっぽ：ねもとを中心に ふる */
   .tail { transform-origin: 262px 400px; }
-  .h-shippo.peek .tail { transform: rotate(15deg); }
+  .h-shippo.peek .tail { transform: rotate(8deg); }
   .h-shippo.open .tail { transform: rotate(58deg) scale(.7); }
   .h-shippo.open .chara { transform: translateX(-20px) scale(.9); }
   /* みみ：うさぎは おりたたむ、ぞうは とじる。目だけ かくして、はな と くち は見せる */
   .h-mimi .f-usagi .ear { transform-origin: 152px 112px; transform: rotate(-174deg) scale(1.02, .8); }
-  .h-mimi.peek:not(.other) .f-usagi .ear.left, .h-mimi.peek.other .f-usagi .ear.right { transform: rotate(-70deg); }
+  .h-mimi.peek:not(.other) .f-usagi .ear.left, .h-mimi.peek.other .f-usagi .ear.right { transform: rotate(-150deg) scale(1.02, .85); }
   .h-mimi.open .f-usagi .ear { transform: rotate(-6deg); }
   .f-zou .ear { transform-origin: 116px 180px; }
   .h-mimi .f-zou .ear { transform: scaleX(-.72); }
-  .h-mimi.peek:not(.other) .f-zou .ear.left, .h-mimi.peek.other .f-zou .ear.right { transform: scaleX(.6); }
+  .h-mimi.peek:not(.other) .f-zou .ear.left, .h-mimi.peek.other .f-zou .ear.right { transform: scaleX(-.45); }
   .h-mimi.open .f-zou .ear { transform: none; }
   /* はこ */
   .lid { transform-origin: 342px 250px; }
   .h-hako .chara { transform: scale(.5); }
-  .h-hako.peek .chara { transform: translateY(-62px) scale(.72); }
-  .h-hako.peek .lid { transform: translateY(-112px) rotate(-7deg); }
+  .h-hako.peek .chara { transform: translateY(-34px) scale(.5); }
+  .h-hako.peek .lid { transform: translateY(-70px) rotate(-5deg); }
   .h-hako.open .chara { transform: translateY(-118px); }
   .h-hako.open .f-usagi { transform: translateY(-70px); }
   .h-hako.open .lid { transform: translate(150px, -330px) rotate(70deg); }
@@ -100,35 +100,36 @@
   .spin, .kasa { transform-origin: 0 0; }
   .spin { transition: transform .6s ease-out; }
   .h-kasa .chara { transform: scale(.8); }
-  .h-kasa.peek .kasa { transform: translate(76px, 96px); }
-  .h-kasa.peek .chara { transform: translateX(-20px) scale(.9) rotate(-5deg); }
-  .h-kasa.peek .f-zou { transform: translateX(-2px) scale(.9) rotate(-5deg); }
-  .h-kasa.peek .spin { transform: rotate(40deg); }
+  .h-kasa.peek .kasa { transform: translate(0, 14px); }
+  .h-kasa.peek .chara { transform: translateY(-72px) scale(.8); }
+  .h-kasa.peek .f-zou { transform: translateY(-72px) scale(.8); }
+  .h-kasa.peek .spin { transform: rotate(12deg); }
   .h-kasa.open .kasa { transform: translate(290px, 130px); }
   .h-kasa.open .chara { transform: translateX(-4px); }
   .h-kasa.open .f-zou { transform: none; }
   .h-kasa.open .spin { transform: rotate(170deg); }
   /* カーテン */
   .h-curtain .chara { transform: scale(.9); }
-  .h-curtain.peek .drape { transform: translateX(-52px); }
+  .h-curtain.peek .drape { transform: translateX(-26px); }
+  .h-curtain.peek .chara { transform: translateX(-62px) scale(.9); }
   .h-curtain.open .chara { transform: scale(.86); }
   .h-curtain.open .drape { transform: translateX(-176px); }
   .h-curtain.open .f-usagi { transform: scale(.82); }
   /* 木 */
   .h-ki .chara { transform: translateX(-140px) scale(.6); }
-  .h-ki.peek .chara { transform: translateX(-50px) scale(.8) rotate(10deg); }
+  .h-ki.peek .chara { transform: translateX(-118px) scale(.6) rotate(12deg); }
   .h-ki.open .chara { transform: translateX(30px) scale(.8) rotate(4deg); }
   .h-ki.open .arm { transform: rotate(-34deg); }
   /* たまご：からの ぼうし */
   .cap { transform-origin: 200px 262px; }
   .h-tamago .chara { transform: translateY(-14px) scale(.72); }
-  .h-tamago.peek .chara { transform: translateY(-62px) scale(.8); }
-  .h-tamago.peek .cap { transform: translateY(-150px) rotate(-8deg); }
+  .h-tamago.peek .chara { transform: translateY(16px) scale(.72); }
+  .h-tamago.peek .cap { transform: translateY(-40px) rotate(-6deg); }
   .h-tamago.open .chara { transform: translateY(-62px); }
   .h-tamago.open .cap { transform: translateY(-216px) rotate(9deg) scale(.62); }
   /* こうら */
   .h-koura .chara { transform: scale(.55); }
-  .h-koura.peek .chara { transform: translateY(-40px) scale(.8); }
+  .h-koura.peek .chara { transform: translateY(-22px) scale(.55); }
   .h-koura.open .chara { transform: translateY(-78px); }
 
   /* かくれているあいだ、ときどき ごそごそする */
@@ -214,8 +215,8 @@ const LINES = {
     { say: 'ちらちらっ！', ms: 700, times: 2 },
   ],
   mada: [{ say: 'まだだよ〜', ms: 1070 }, { say: 'まだまだ〜', ms: 1010 }, { say: 'せーの！', ms: 830 }, { say: 'べろべろ〜', ms: 820 }],
-  baa: [{ say: 'ばあ！' }, { say: 'ばあっ！' }, { say: 'ばあ〜！' }, { say: 'ばあ〜〜！' }],
-  jumbo: [{ say: 'ばああ〜！' }, { say: 'ばああああ〜！' }],
+  baa: [{ say: 'ばあ！', ms: 940 }, { say: 'ばあっ！', ms: 770 }, { say: 'ばあ〜！', ms: 1270 }, { say: 'ばあ〜〜！', ms: 1610 }],
+  jumbo: [{ say: 'ばああ〜！', ms: 1610 }, { say: 'ばああああ〜！', ms: 2090 }],
 };
 // 声と声の間。1つぶんは約0.8秒で、毎回すこし変える
 //   いないいな〜い（間）いないいな〜い（間）（間）ばあ！
@@ -314,7 +315,33 @@ function pick(name, list) {
   const from = others.length ? others : list;
   return (lastPick[name] = from[Math.floor(Math.random() * from.length)]);
 }
-function speak(line) { if (BT) BT.say(line.say, { pitch: 1.4 }); }
+// 音は ぜったいに とちゅうで切らない。1つ鳴ったら、おわってから SOUND_GAP_MS あけないと 次は鳴らさない。
+// 音なしのときも、セリフの文字は ms のあいだ出しておく（言いおわるまで ばあしない のは同じ）
+const SOUND_GAP_MS = 1000; // ほかのおもちゃと そろえて 1秒
+let busyUntil = 0;    // ここまでは 次の音を出さない（話しおわり＋間）
+let talking = 0;      // いま 話している声の番号（0 = 話していない）
+let talkNo = 0;
+function speak(line, ms) {
+  const no = ++talkNo, len = ms || line.ms;
+  talking = no;
+  busyUntil = Date.now() + len + SOUND_GAP_MS;
+  const done = () => {
+    if (talking !== no) return;
+    talking = 0;
+    busyUntil = Math.max(busyUntil, Date.now() + SOUND_GAP_MS);
+  };
+  // 声が おわったら done。おわりの知らせが来ないときのために、長めの時間で あきらめる
+  setTimeout(done, len * 2 + 3000);
+  if (BT && BT.soundOn()) BT.say(line.say, { pitch: 1.4, onend: done });
+  else setTimeout(done, len);
+}
+const quiet = () => !talking && Date.now() >= busyUntil;
+// 効果音も 同じ きまりで（鳴らせないときは 鳴らさない）
+function effect(name, ms) {
+  if (!quiet()) return;
+  busyUntil = Date.now() + ms + SOUND_GAP_MS;
+  if (BT) BT.sfx(name);
+}
 
 function peek(on) {
   scene.classList.remove('rustle');
@@ -323,52 +350,63 @@ function peek(on) {
   if (on) vibrate(30);
 }
 
-// いないいない〜（ためる）。はじめに ぜんぶの予定を組んで、あとは時計どおりに進める
+// いないいない〜（ためる）。声は1つずつ、言いおわって 間をあけてから 次へ（時計で 先に組むと、声が のびたとき 切れてしまう）
+let run = 0;
 function tame() {
   state = 'tame';
   since = Date.now();
   touched = false;
   clearTimers();
   vibrate(20);
-  let t = 0;
-  const ma = () => { t += MA_MS * rand(0.9, 1.2); };
-  const line = (l) => { later(t, () => { setWord(l.say); speak(l); }); t += l.ms; ma(); };
-  const peeks = pick('peeks', [0, 1, 2, 3]);
-
-  // 「ちらっ」が多いときは、長くなりすぎないように「いないいない」を短く。ときどき「ちらっ」だけで始める
-  if (peeks < 2 || Math.random() < 0.65) {
-    pick('inai', peeks < 2 ? LINES.inai : LINES.inai.filter(l => l.length < 3)).forEach(line);
-  } else {
-    later(0, () => setWord('…'));
-    ma();
-  }
-  if (peeks < 2 && Math.random() < 0.4) line(pick('doko', LINES.doko));
-
-  for (let n = peeks; n > 0;) {
-    const l = pick('chira', LINES.chira.filter(c => (c.times || 1) <= n));
-    later(t, () => { peek(true); setWord(l.say); speak(l); });
-    if (l.times === 2) {
-      later(t + 400, () => peek(false));
-      later(t + 640, () => peek(true));
+  const my = ++run;
+  // clearTimers() で 待ちが消えると、この流れは そこで おわる
+  const wait = (ms) => new Promise(r => later(ms, r));
+  const hush = async () => { while (!quiet()) await wait(60); };
+  const ma = () => wait(Math.max(busyUntil - Date.now(), MA_MS * rand(1.25, 1.6)));
+  const say = async (l, show) => {
+    await hush();
+    if (show) show(); else setWord(l.say);
+    speak(l);
+    while (talking) await wait(60); // 言いおわるまで
+  };
+  (async () => {
+    const peeks = pick('peeks', [0, 1, 2, 3]);
+    // 「ちらっ」が多いときは、長くなりすぎないように「いないいない」を短く。ときどき「ちらっ」だけで始める
+    if (peeks < 2 || Math.random() < 0.65) {
+      for (const l of pick('inai', peeks < 2 ? LINES.inai : LINES.inai.filter(l => l.length < 3))) { await say(l); await ma(); }
+    } else {
+      setWord('…');
+      await ma();
     }
-    t += Math.max(l.times === 2 ? 1400 : 850, l.ms);
-    later(t, () => { peek(false); setWord('…'); });
-    ma();
-    n -= l.times || 1;
-  }
-  if (peeks < 3 && Math.random() < 0.3) line(pick('mada', LINES.mada));
+    if (peeks < 2 && Math.random() < 0.4) { await say(pick('doko', LINES.doko)); await ma(); }
 
-  // ばあの直前：声を出さずに、いちばん長くためる（1つぶんは、もう上の ma() で あいている）
-  for (let i = 1; i < (peeks ? MA_BEFORE_BA_CHIRA : MA_BEFORE_BA); i++) {
-    later(t, () => setWord('…'.repeat(i)));
-    ma();
-  }
-  later(t - 500, () => scene.classList.add('soon'));
-  later(t, () => {
+    for (let n = peeks; n > 0;) {
+      const l = pick('chira', LINES.chira.filter(c => (c.times || 1) <= n));
+      const start = Date.now();
+      await say(l, () => {
+        peek(true); setWord(l.say);
+        if (l.times === 2) { later(400, () => peek(false)); later(640, () => peek(true)); }
+      });
+      // のぞいている時間は さいていでも これだけ
+      await wait(Math.max(0, (l.times === 2 ? 1400 : 850) - (Date.now() - start)));
+      peek(false); setWord('…');
+      await ma();
+      n -= l.times || 1;
+    }
+    if (peeks < 3 && Math.random() < 0.3) { await say(pick('mada', LINES.mada)); await ma(); }
+
+    // ばあの直前：声を出さずに、いちばん長くためる（1つぶんは、もう上の ma() で あいている）
+    for (let i = 1; i < (peeks ? MA_BEFORE_BA_CHIRA : MA_BEFORE_BA); i++) {
+      setWord('…'.repeat(i));
+      if (i === (peeks ? MA_BEFORE_BA_CHIRA : MA_BEFORE_BA) - 1) later(MA_MS * 0.5, () => scene.classList.add('soon'));
+      await ma();
+    }
+    await hush();
+    if (my !== run || state !== 'tame') return;
     if (touched || touches > 0) { baa(); return; }
     state = 'ready';
     scene.classList.remove('soon');
-  });
+  })();
 }
 
 // どの「ばあ」にするか（ごくたまに ジャンボ）
@@ -377,6 +415,7 @@ function baa() {
   const l = pick(jumbo ? 'jumbo' : 'baa', jumbo ? LINES.jumbo : LINES.baa);
   speak(l);
   reveal(l, jumbo);
+  busyUntil = Math.max(busyUntil, Date.now() + (jumbo ? 1250 : 140) + SOUND_GAP_MS);
 }
 function reveal(l, jumbo) {
   const { x, y } = last;
@@ -414,7 +453,7 @@ function hide() {
     scene.classList.add('in');
     old.classList.add('out');
     setTimeout(() => old.remove(), 500);
-    later(450, tame);
+    later(Math.max(450, busyUntil - Date.now()), tame);
   });
 }
 
@@ -430,10 +469,11 @@ function onTap(e) {
   last = { x: e.clientX, y: e.clientY };
   touched = true;
   if (state === 'wait') { tame(); touched = true; return; } // 1回さわれば ばあまで進む
-  if (state === 'ready') { baa(); return; }
+  if (state === 'ready' && quiet()) { baa(); return; }
   const now = Date.now();
   // さいていの時間がすぎていれば、さわると つぎへ
-  if (state === 'tame' && now - since >= TAP_NEXT_MS.tame) { baa(); return; }
+  // いないいない〜・ちらっ を言いおわって、間があくまでは、どんなに さわっても ばあしない
+  if (state === 'tame' && now - since >= TAP_NEXT_MS.tame && quiet()) { baa(); return; }
   if (state === 'open' && now - since >= TAP_NEXT_MS[scene.classList.contains('jumbo') ? 'jumbo' : 'open']) { hide(); return; }
   if (now < quietUntil) return;
   quietUntil = now + 350;
@@ -446,7 +486,7 @@ function onTap(e) {
     // 出ているあいだ：ゆれる・とぶ・ぷにっとする
     if (!scene.classList.contains('jumbo')) replay(['m-0', 'm-1', 'm-2'], 'm-' + (motion++ % 3));
     vibrate(30);
-    if (BT) BT.sfx('boing');
+    effect('boing', 380);
     sparkle(last.x, last.y, 5);
   }
 }

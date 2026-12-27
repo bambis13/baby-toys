@@ -175,18 +175,33 @@ module.exports = [
       must(t.p.url() === base, u + ' から もどれない: ' + t.p.url());
     })(o);
   }],
-  ['いないいないばあ：さいていの時間がすぎたら さわると つぎへ、それより前は 進まない', using('toys/peekaboo/', async (t, { sleep }) => {
+  ['いないいないばあ：さいていの時間がすぎて、声を言いおわったら さわると つぎへ、それより前は 進まない', using('toys/peekaboo/', async (t, { sleep }) => {
     const st = () => t.p.evaluate(() => state);
     await tap(t, 200, 400); await sleep(800);
     await tap(t, 200, 400); await sleep(100);
     must(await st() === 'tame', 'ためている途中で ばあした: ' + await st());
-    await sleep(1400); await tap(t, 200, 400); await sleep(100);
+    await sleep(1400);
+    for (let i = 0; i < 100 && !(await t.p.evaluate(() => quiet() && state === 'tame')); i++) await sleep(50);
+    await tap(t, 200, 400); await sleep(100);
     must(await st() === 'open', 'さわっても ばあしない: ' + await st());
     await t.p.evaluate(() => scene.classList.remove('jumbo'));
     await sleep(3000); await tap(t, 200, 400); await sleep(100);
     must(await st() === 'open', 'ばあ が すぐ かくれた: ' + await st());
     await sleep(1000); await tap(t, 200, 400); await sleep(100);
     must(await st() === 'closing', 'さわっても かくれない: ' + await st());
+  })],
+  ['いないいないばあ：ずっと さわっていても、声は とちゅうで切れず、言いおわるまで ばあしない', using('toys/peekaboo/', async (t, { sleep }) => {
+    await t.p.evaluate(() => {
+      window.__bad = [];
+      const real = speak;
+      speak = (l, ms) => { if (!quiet()) __bad.push('声が重なった: ' + l.say); real(l, ms); };
+      const realBaa = baa;
+      baa = () => { if (talking) __bad.push('話している途中で ばあ'); realBaa(); };
+    });
+    const end = Date.now() + 14000;
+    while (Date.now() < end) { await tap(t, 120 + Math.random() * 150, 300 + Math.random() * 300); await sleep(90); }
+    const bad = await t.p.evaluate(() => __bad);
+    must(!bad.length, bad.join('\n'));
   })],
   ['オフラインでも、どの画面も ひらく', async ({ browser, serve, sleep }) => {
     const server = await serve(), base = `http://127.0.0.1:${server.address().port}/`;
