@@ -425,11 +425,125 @@ const furrows = (y, c = '#b98c5e') => `<path class="bgo" d="M-20 ${y} C100 ${y -
 const backdrop = (pages, fn) => pages.map(p => { const b = typeof fn === 'function' ? fn(p) : fn; return b ? Object.assign(p, { svg: b + p.svg }) : p; });
 const isRoom = p => p.svg.includes('data-room');
 
+// ---- ちぎり絵（torn）の本のための、紙をちぎって貼った形 ----
+// どの形も 直線の辺を細かく割って ぎざぎざにし、下に ひとまわり大きい白い紙（ちぎり口）を敷く。
+// 顔は 点の目と 小さな口だけ。ほっぺ・つや・ふちどり線は付けない。足は y = 88 に付く（K.animal・K.person と同じ）。
+const C = (() => {
+  const PAPER = '#f7f1e1', SUMI = '#26211f', SKIN = '#f2d3ab', RED = '#b33a2a';
+  let sd = 1;
+  const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647 - .5; };
+  const rough = (pts, amp, step) => {
+    const out = [];
+    for (let i = 0; i < pts.length; i++) {
+      const [x1, y1] = pts[i], [x2, y2] = pts[(i + 1) % pts.length];
+      const len = Math.hypot(x2 - x1, y2 - y1) || 1, n = Math.max(1, Math.round(len / step));
+      const nx = -(y2 - y1) / len, ny = (x2 - x1) / len;
+      for (let k = 0; k < n; k++) { const t = k / n, j = rnd() * 2 * amp * (k ? 1 : .5); out.push([x1 + (x2 - x1) * t + nx * j, y1 + (y2 - y1) * t + ny * j]); }
+    }
+    return 'M' + out.map(p => n1(p[0]) + ' ' + n1(p[1])).join('L') + 'Z';
+  };
+  // 紙 1 まい。o.rim = false で白いちぎり口なし（小さな部品や、同じ紙の上の もよう）
+  const piece = (pts, c, o = {}) => {
+    sd = o.seed || (Math.abs(Math.round(pts[0][0] * 7 + pts[0][1] * 13 + pts[1][0] * 3 + pts.length * 31)) % 9973 + 7);
+    const amp = o.amp || 2.2, step = o.step || 9;
+    const rim = o.rim === false ? '' : `<path d="${rough(pts, amp * 1.25, step)}" fill="${PAPER}" stroke="${PAPER}" stroke-width="${o.rimw || 4.5}" stroke-linejoin="round"/>`;
+    return `${rim}<path d="${rough(pts, amp, step)}" fill="${c}"/>`;
+  };
+  const ellPts = (cx, cy, rx, ry, n) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2 - Math.PI / 2; return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]; });
+  const ell = (cx, cy, rx, ry, c, o = {}) => piece(ellPts(cx, cy, rx, ry, o.n || Math.max(7, Math.round((rx + ry) / 4.5))), c, Object.assign({ step: 12 }, o));
+  const rect = (x, y, w, h, c, o = {}) => piece([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], c, o);
+  const bit = { rim: false, amp: .7, step: 5 }; // 小さな部品
+  const dot = (x, y, r = 3.8, c = SUMI) => piece(ellPts(x, y, r, r, 7), c, { rim: false, amp: .5, step: 4 });
+  const line = (d, c, w = 4) => `<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const face = (o = {}, y = -40, dx = 12) => {
+    const lx = (o.look || 0) * 5, e = o.eyes || 'open', m = o.mouth || 'smile', my = y + 15;
+    const eye = x => e === 'happy' || e === 'closed' ? rect(x - 6 + lx, y - 1.6, 12, 3.4, SUMI, bit) : dot(x + lx, y, e === 'wide' ? 5.4 : 3.8);
+    const mouth = m === 'none' ? '' : m === 'open' ? ell(lx, my + 1, 6.5, 6, RED, bit) : m === 'o' ? ell(lx, my + 1, 4.5, 5, RED, bit)
+      : piece([[-8 + lx, my - 3], [8 + lx, my - 3], [4 + lx, my + 3], [-4 + lx, my + 3]], RED, bit);
+    return eye(-dx) + eye(dx) + mouth;
+  };
+  // うで：まっすぐ下を 0 度として 外がわへ ひらく角度
+  const DEG = { down: 14, out: 84, up: 152, wave: 126, clap: 40 };
+  const arm = (side, kind, c, hand, sx = 24, sy = -2, L = 42, w = 10) => {
+    if (kind === 'none' || DEG[kind] === undefined) return '';
+    const a = DEG[kind] * Math.PI / 180, dx = Math.sin(a) * side, dy = Math.cos(a), px = -dy, py = dx, x = sx * side;
+    const pts = [[x - px * w, sy - py * w], [x + px * w, sy + py * w], [x + dx * L + px * w * 1.25, sy + dy * L + py * w * 1.25], [x + dx * L - px * w * 1.25, sy + dy * L - py * w * 1.25]];
+    return `<g class="arm ${side < 0 ? 'armL' : 'armR'}">${piece(pts, c)}${ell(x + dx * (L + 4), sy + dy * (L + 4), 8, 8, hand, { rimw: 2.5, amp: 1 })}</g>`;
+  };
+  const arms = (o, c, hand, ...geo) => { const ar = Array.isArray(o.arms) ? o.arms : [o.arms || 'down', o.arms || 'down']; return arm(-1, ar[0], c, hand, ...geo) + arm(1, ar[1], c, hand, ...geo); };
+  const KIMONO = { grandpa: ['#34506e', '#e0a82e'], grandma: ['#7d4f72', '#e0a82e'], momo: ['#d2452f', '#34506e'], baby: ['#f1a39a', null] };
+  const cap = [[-34, -40], [-31, -60], [-16, -73], [0, -76], [16, -73], [31, -60], [34, -40], [20, -53], [0, -57], [-20, -53]];
+  function person(kind, o = {}) {
+    const [c0, obi0] = KIMONO[kind] || KIMONO.grandpa, c = o.c || c0, obi = o.obi === undefined ? obi0 : o.obi, lx = (o.look || 0) * 5;
+    const body = kind === 'baby' ? [[-22, -12], [22, -12], [32, 78], [-32, 78]] : [[-25, -12], [25, -12], [40, 78], [-40, 78]];
+    let hair = '';
+    if (kind === 'grandpa') hair = ell(-33, -38, 7, 11, '#b9b4ac', bit) + ell(33, -38, 7, 11, '#b9b4ac', bit) + ell(lx, -20, 14, 8, '#e9e4d8', bit);
+    if (kind === 'grandma') hair = ell(0, -80, 13, 10, '#9a958d', { rimw: 3 }) + piece(cap, '#9a958d', { rim: false, amp: 1.2 });
+    if (kind === 'momo') hair = rect(-5, -94, 10, 20, SUMI, bit) + ell(0, -96, 9, 8, SUMI, bit) + piece(cap, SUMI, { rim: false, amp: 1.2 }) + rect(-35, -61, 70, 9, PAPER, { rim: false, amp: 1 }) + piece([[32, -60], [52, -70], [55, -60], [36, -52]], PAPER, { rim: false, amp: 1 });
+    if (kind === 'baby') hair = piece([[-4, -72], [5, -82], [10, -72], [3, -67]], SUMI, bit);
+    return `${arms(o, c, SKIN)}${ell(-16, 84, 13, 6, SUMI, { rimw: 2.5, amp: 1 })}${ell(16, 84, 13, 6, SUMI, { rimw: 2.5, amp: 1 })}${piece(body, c)}`
+      + (kind === 'baby' ? '' : piece([[-10, -13], [10, -13], [0, 8]], PAPER, bit)) + (obi ? rect(-33, 30, 66, 13, obi, { rim: false, amp: 1.2 }) : '') + (o.extra || '')
+      + `${ell(0, -40, 33, 31, SKIN)}${hair}${face(o)}`;
+  }
+  function oni(o = {}) {
+    const R = '#d2452f', Y = '#e0a82e';
+    return `${arms(o, R, R, 30, -4, 44, 12)}${ell(-18, 84, 15, 7, R, { rimw: 2.5 })}${ell(18, 84, 15, 7, R, { rimw: 2.5 })}${piece([[-31, -14], [31, -14], [36, 52], [-36, 52]], R)}`
+      + `${rect(-38, 44, 76, 32, Y, { rimw: 3 })}${[[-26, 46], [-4, 46], [18, 46]].map(([x, y]) => piece([[x, y], [x + 12, y], [x + 6, y + 22]], SUMI, bit)).join('')}`
+      + `${piece([[-26, -66], [-16, -96], [-6, -68]], Y, { rimw: 3 })}${piece([[6, -68], [16, -96], [26, -66]], Y, { rimw: 3 })}${ell(0, -42, 38, 34, R)}`
+      + `${piece([[-22, -70], [-12, -62], [-4, -74], [4, -62], [12, -74], [22, -62], [26, -74], [0, -84], [-26, -74]], SUMI, { rim: false, amp: 1.2 })}`
+      + `${ell(-14, -44, 9, 9, PAPER, bit)}${ell(14, -44, 9, 9, PAPER, bit)}${dot(-13, -43, 3.6)}${dot(13, -43, 3.6)}${piece([[-26, -60], [-6, -54], [-7, -49], [-27, -54]], SUMI, bit)}${piece([[26, -60], [6, -54], [7, -49], [27, -54]], SUMI, bit)}`
+      + (o.mouth === 'open' ? `${ell(0, -22, 13, 9, SUMI, bit)}${piece([[-9, -28], [-3, -28], [-6, -19]], PAPER, bit)}${piece([[3, -28], [9, -28], [6, -19]], PAPER, bit)}` : `${rect(-12, -25, 24, 5, SUMI, bit)}${piece([[-10, -25], [-4, -25], [-7, -33]], PAPER, bit)}${piece([[4, -25], [10, -25], [7, -33]], PAPER, bit)}`);
+  }
+  function animal(kind, o = {}) {
+    const lx = (o.look || 0) * 4;
+    if (kind === 'dog') { const W = '#fbf6ea', B = '#9a6b48';
+      return `${piece([[24, 62], [46, 36], [54, 44], [34, 74]], B)}${arms(o, W, W, 20, 14, 38, 9)}${ell(-15, 84, 13, 6, W, { rimw: 2.5 })}${ell(15, 84, 13, 6, W, { rimw: 2.5 })}${ell(0, 46, 29, 40, W)}${rect(-19, 8, 38, 8, '#d2452f', { rim: false, amp: 1 })}`
+        + `${ell(0, -22, 35, 31, W)}${piece([[-30, -46], [-47, -12], [-30, -2], [-20, -34]], B)}${piece([[30, -46], [47, -12], [30, -2], [20, -34]], B)}${ell(13 + lx, -27, 12, 13, '#c99a6a', bit)}`
+        + `${face(Object.assign({}, o, { mouth: 'none' }), -27, 13)}${ell(lx, -12, 7, 5.5, SUMI, bit)}${o.mouth === 'open' ? ell(lx, -1, 6, 7, '#e0655a', bit) : ''}`; }
+    if (kind === 'monkey') { const B = '#8a5a3a', T = '#edc79a';
+      return `${line('M24 68 C58 70 64 30 46 26 C34 24 32 40 42 42', B, 8)}${arms(o, B, T, 22, 6, 42, 9)}${ell(-15, 84, 13, 6, B, { rimw: 2.5 })}${ell(15, 84, 13, 6, B, { rimw: 2.5 })}${ell(0, 44, 28, 40, B)}${ell(0, 50, 16, 24, T, bit)}`
+        + `${ell(-35, -24, 11, 12, B, { rimw: 3 })}${ell(35, -24, 11, 12, B, { rimw: 3 })}${ell(-35, -24, 5.5, 6.5, T, bit)}${ell(35, -24, 5.5, 6.5, T, bit)}${ell(0, -24, 34, 31, B)}`
+        + `${ell(-11, -30, 14, 13, T, bit)}${ell(11, -30, 14, 13, T, bit)}${ell(0, -15, 22, 15, T, bit)}${face(o, -29, 11)}`; }
+    if (kind === 'bear') { const B = '#8a5a3a', T = '#e2c096';
+      return `${arms(o, B, B, 24, 8, 40, 11)}${ell(-16, 84, 14, 7, B, { rimw: 2.5 })}${ell(16, 84, 14, 7, B, { rimw: 2.5 })}${ell(0, 44, 31, 41, B)}${ell(0, 50, 17, 24, T, bit)}`
+        + `${ell(-27, -50, 12, 12, B, { rimw: 3 })}${ell(27, -50, 12, 12, B, { rimw: 3 })}${ell(-27, -50, 6, 6, T, bit)}${ell(27, -50, 6, 6, T, bit)}${ell(0, -24, 36, 32, B)}${ell(lx, -13, 15, 11, T, bit)}${face(Object.assign({}, o, { mouth: 'none' }), -30, 13)}${ell(lx, -17, 6, 4.5, SUMI, bit)}`; }
+    if (kind === 'rabbit') { const W = '#fbf6ea', PK = '#f1a39a';
+      return `${arms(o, W, W, 20, 12, 38, 9)}${ell(-14, 84, 13, 6, W, { rimw: 2.5 })}${ell(14, 84, 13, 6, W, { rimw: 2.5 })}${ell(0, 46, 27, 39, W)}`
+        + `${piece([[-22, -36], [-28, -90], [-16, -98], [-6, -40]], W)}${piece([[22, -36], [28, -90], [16, -98], [6, -40]], W)}${piece([[-19, -46], [-23, -84], [-17, -88], [-11, -48]], PK, bit)}${piece([[19, -46], [23, -84], [17, -88], [11, -48]], PK, bit)}`
+        + `${ell(0, -18, 31, 28, W)}${face(Object.assign({}, o, { mouth: 'none' }), -22, 12)}${ell(lx, -11, 4.5, 3.5, PK, bit)}`; }
+    if (kind === 'elephant') { const E = '#8fa3bd', L = '#b9c6d8';
+      return `${arms(o, E, E, 30, 8, 40, 12)}${ell(-18, 84, 16, 7, E, { rimw: 2.5 })}${ell(18, 84, 16, 7, E, { rimw: 2.5 })}${ell(0, 44, 37, 41, E)}`
+        + `${ell(-42, -24, 23, 29, E)}${ell(42, -24, 23, 29, E)}${ell(-43, -24, 13, 18, L, bit)}${ell(43, -24, 13, 18, L, bit)}${ell(0, -24, 36, 32, E)}${face(Object.assign({}, o, { mouth: 'none' }), -30, 15)}${piece([[-9, -18], [9, -18], [11, 26], [0, 36], [-11, 26]], E, { rimw: 3 })}${rect(-8, 2, 16, 2.6, tint(E, -.2), bit)}${rect(-8, 14, 16, 2.6, tint(E, -.2), bit)}`; }
+    // mouse
+    const G = '#98948c', PK = '#f1a39a';
+    return `${line('M20 70 C44 74 52 56 44 46', G, 4)}${arms(o, G, PK, 18, 16, 34, 8)}${ell(-12, 85, 11, 5, PK, { rimw: 2.5 })}${ell(12, 85, 11, 5, PK, { rimw: 2.5 })}${ell(0, 48, 24, 36, G)}${ell(0, 54, 13, 22, '#e9e4d8', bit)}`
+      + `${ell(-27, -42, 18, 18, G)}${ell(27, -42, 18, 18, G)}${ell(-27, -42, 10, 10, PK, bit)}${ell(27, -42, 10, 10, PK, bit)}${ell(0, -16, 31, 27, G)}`
+      + `${face(Object.assign({}, o, { mouth: 'none' }), -20, 11)}${ell(lx, -8, 5, 4, PK, bit)}${line(`M${-9 + lx} -6 L${-27 + lx} -8 M${9 + lx} -6 L${27 + lx} -8`, SUMI, 1.8)}${o.mouth === 'open' ? ell(lx, 0, 4, 4.5, RED, bit) : ''}`;
+  }
+  // きじ（左むき）
+  const bird = () => `${line('M-6 20 V40 M10 20 V40', '#9a6b48', 4)}${piece([[26, -8], [108, -40], [112, -30], [34, 10]], '#c98b3c')}${piece([[30, 4], [98, -8], [100, 2], [32, 16]], '#9a6b48')}${[[56, -22], [76, -30], [94, -37]].map(([x, y]) => rect(x, y, 5, 14, SUMI, bit)).join('')}`
+    + `${ell(0, 0, 38, 24, '#2f6b4f')}${piece([[-10, -10], [24, -14], [32, 6], [-2, 12]], '#9a6b48', { rimw: 3 })}${ell(-34, -22, 15, 14, '#34506e')}${rect(-34, -10, 14, 4.5, PAPER, bit)}${ell(-39, -24, 8, 7, '#d2452f', bit)}${piece([[-47, -27], [-63, -21], [-47, -16]], '#e0a82e', { rimw: 2.5, amp: 1 })}${dot(-38, -25, 2.6, PAPER)}${dot(-38, -25, 1.5)}`;
+  const peach = () => `${piece([[0, -44], [26, -50], [50, -28], [53, 6], [34, 40], [0, 56], [-34, 40], [-53, 6], [-50, -28], [-26, -50]], '#f1a39a', { step: 12 })}${piece([[-3, -42], [4, -42], [9, 40], [2, 46]], '#e07f78', { rim: false, amp: 1.4 })}${piece([[0, -46], [-30, -66], [-36, -50]], '#5f8a4a', { rimw: 3 })}${piece([[0, -46], [30, -64], [34, -48]], '#7f9a56', { rimw: 3 })}`;
+  const onigiri = (o = {}) => `${piece([[0, -46], [20, -22], [46, 30], [34, 40], [-34, 40], [-46, 30], [-20, -22]], '#fbf6ea', { step: 11 })}${rect(-17, 10, 34, 30, SUMI, { rim: false, amp: 1.2 })}${o.face ? face(Object.assign({ mouth: 'o' }, o), -8, 10) : ''}`;
+  const tree = (c = '#5f8a4a') => `${piece([[-9, 0], [7, 0], [10, 78], [-12, 78]], '#7a5236')}${ell(0, -18, 46, 44, c, { n: 16 })}${[[-16, -30], [14, -8], [-6, 6], [20, -36]].map(([x, y]) => piece([[x, y], [x + 9, y - 3], [x + 6, y + 5]], tint(c, -.2), bit)).join('')}`;
+  const pine = () => `${piece([[-8, 82], [8, 82], [2, 20], [16, -40], [4, -44], [-10, 16]], '#7a5236')}${[[18, -52, 44, 15], [-28, -20, 34, 13], [26, -6, 30, 12], [-6, -76, 30, 12]].map(([x, y, rx, ry]) => ell(x, y, rx, ry, '#3f6b4a', { n: 12 })).join('')}`;
+  const lantern = (x, y) => `${line(`M${x} ${y - 50} V${y - 22}`, SUMI, 3)}<circle cx="${x}" cy="${y}" r="42" fill="#f4d164" opacity=".2"/>${piece([[x - 15, y - 24], [x + 15, y - 24], [x + 20, y - 8], [x + 20, y + 10], [x + 15, y + 24], [x - 15, y + 24], [x - 20, y + 10], [x - 20, y - 8]], '#ee9a4e', { rimw: 3 })}${rect(x - 20, y - 6, 40, 3.5, '#d9722e', bit)}${rect(x - 20, y + 6, 40, 3.5, '#d9722e', bit)}`;
+  const chest = () => `${rect(-58, -16, 116, 60, '#9a6b48')}${piece([[-62, -16], [-54, -44], [54, -44], [62, -16]], '#7a5236')}${rect(-38, -44, 9, 88, '#e0a82e', { rim: false, amp: 1 })}${rect(30, -44, 9, 88, '#e0a82e', { rim: false, amp: 1 })}${[[-22, -52], [0, -58], [22, -52], [-10, -64], [12, -66]].map(([x, y]) => ell(x, y, 11, 7, '#f0c040', { rimw: 2.5, amp: 1 })).join('')}`;
+  const chick = (o = {}) => { const Yc = '#f0c040';
+    return `${piece([[-30, 0], [-44, 14], [-30, 22]], '#e0a82e', { rimw: 2.5 })}${piece([[30, 0], [44, 14], [30, 22]], '#e0a82e', { rimw: 2.5 })}${ell(0, 4, 34, 37, Yc)}${piece([[-3, -32], [2, -44], [8, -32]], Yc, { rimw: 2.5, amp: 1 })}${face(Object.assign({}, o, { mouth: 'none' }), -10, 12)}${piece([[-7, -4], [7, -4], [0, 7]], '#e8752e', bit)}`; };
+  const arc = (cx, cy, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
+  const moon = (o = {}) => `${piece([...arc(0, 0, 54, 60, 300, 14), ...arc(26, 0, 46, 270, 90, 10)], o.c || '#f3e3a0', { step: 14 })}${o.face ? `${rect(-34, -10, 13, 3.4, SUMI, bit)}${piece([[-30, 16], [-16, 18], [-20, 23], [-28, 22]], RED, bit)}` : ''}`;
+  const star = (r = 14, c = '#f3e3a0') => piece(Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .46 : r; return [Math.cos(a) * q, Math.sin(a) * q]; }), c, { rimw: 2, amp: .8, step: 30 });
+  const sun = (c = '#e8752e') => `${Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5, x = Math.cos(a), y = Math.sin(a), px = -y, py = x; return piece([[x * 56 + px * 8, y * 56 + py * 8], [x * 84, y * 84], [x * 56 - px * 8, y * 56 - py * 8]], '#f0a03a', { rimw: 2.5, amp: 1 }); }).join('')}${ell(0, 0, 46, 46, c, { n: 16 })}`;
+  // ねている子：ふとんから 顔だけ。.sl が 顔
+  const futon = (o = {}) => `${rect(-104, 14, 208, 34, '#fbf6ea')}${ell(-70, 6, 30, 14, '#fbf6ea', { rimw: 3 })}<g class="ch sl">${ell(-66, -8, 27, 25, SKIN)}${piece([[-70, -34], [-61, -42], [-57, -32]], SUMI, bit)}${rect(-80, -10, 11, 3.2, SUMI, bit)}${rect(-60, -10, 11, 3.2, SUMI, bit)}${ell(-66, 2, 3.5, 3, RED, bit)}</g>${piece([[-44, -14], [100, -18], [108, 40], [-48, 42]], o.c || '#6f8fc0')}${[[-16, 4], [22, 20], [58, 2], [84, 26], [-28, 28]].map(([x, y]) => ell(x, y, 6, 6, '#fbf6ea', bit)).join('')}`;
+  return { PAPER, SUMI, SKIN, piece, ell, rect, dot, line, face, person, oni, animal, bird, peach, onigiri, tree, pine, lantern, chest, chick, moon, star, sun, futon };
+})();
 // かげえの本（kage）でも色を残す物
 const kabu = (...a) => `<g class="col">${kabu__(...a)}</g>`;
 const sun = (...a) => `<g class="col">${sun__(...a)}</g>`;
 window.K = { at, eyes, mouth, cheeks, arms, animal, person, chick, bird, turtle, frog, fish, ant,
   sun, moon, star, cloud, tree, flower, apple, banana, strawberry, bread, onigiri, peach, kabu, ball, balloon, car, bush, box, lid, hole, mountain,
   shirt, cup, bowl, shoe, toothbrush, drop, heart, drum, bed, blanket, inBed, plate, lamp, door, shower, popcorn, house, sparkle, zzz,
-  ground, hills, water, waves, floor, clouds, tufts, far, tint, mix, edge, ink, tube, miniTree, shade, shadow, eye1, fence, birds, farHouse, farTrees, mtns, pine, windowFrame, picture, rug, furrows, backdrop, isRoom, INK };
+  C, ground, hills, water, waves, floor, clouds, tufts, far, tint, mix, edge, ink, tube, miniTree, shade, shadow, eye1, fence, birds, farHouse, farTrees, mtns, pine, windowFrame, picture, rug, furrows, backdrop, isRoom, INK };
 })();
