@@ -53,7 +53,7 @@ window.PEEK = window.PEEK || {};
     buta: { color: '#ff9db5', belly: '#ffd0de', ears: both(shape('M112 140C92 112 92 84 104 66C132 66 158 80 172 100Z', '#ff7d9c')),
       nose: `<ellipse cx="200" cy="196" rx="30" ry="21" fill="#ff7d9c" ${L}/>` + flat(190, 196, 5, 8, INK) + flat(210, 196, 5, 8, INK), low: 10,
       wear: shape('M132 330C170 342 230 342 268 330C274 384 250 404 200 404C150 404 126 384 132 330Z', '#2f7fd6') + both(limb('M160 334L160 280', '#2f7fd6', 9)) },
-    zou: { color: '#5aa7e0', belly: '#a8d6f5', nose: limb('M200 186C200 222 196 252 222 262C240 268 254 258 254 242', '#5aa7e0', 30) + line('M188 206L212 206', 5) + line('M188 224L212 224', 5), mx: -30, low: 12, smiles: 2, // べろの口は はなに かくれるので使わない
+    zou: { color: '#5aa7e0', belly: '#a8d6f5', nose: limb('M200 186C200 222 196 252 222 262C240 268 254 258 254 242', '#5aa7e0', 30) + line('M188 206L212 206', 5) + line('M188 224L212 224', 5), mx: -30, low: 12, smiles: 2, fit: 0.92, // べろの口は はなに かくれるので使わない
       wear: shape('M176 268L200 280L224 268L224 304L200 290L176 304Z', '#e8372c'),
       bigEar: shape('M116 116C70 78 6 92 -8 150C-20 208 20 268 74 262C102 258 116 236 116 206Z', '#5aa7e0') + `<path d="M100 140C68 112 28 122 18 158C10 202 36 238 70 236C90 234 100 218 100 200Z" fill="#ffb3c7"/>` },
     kaeru: { color: '#58b947', belly: '#e4f59a', ears: both(dot(146, 98, 38, '#58b947')), marks: both(`<circle cx="146" cy="98" r="34" fill="#58b947"/><circle cx="146" cy="96" r="24" fill="#fff" stroke="${INK}" stroke-width="6"/>`), ex: 54, ey: 97, low: -8, wide: 1.35,
@@ -94,12 +94,17 @@ window.PEEK = window.PEEK || {};
   function arm(color) {
     const pts = [[140, 180, 31], [112, 154, 16], [140, 142, 17], [168, 154, 16]];
     const cs = (d, fill) => pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r + d}" fill="${fill}"/>`).join('');
-    const l = (w, s) => `<path d="M140 312L140 200" stroke="${s}" stroke-width="${w}" stroke-linecap="round"/>`;
+    const l = (w, s) => `<path d="M140 300L140 200" stroke="${s}" stroke-width="${w}" stroke-linecap="round"/>`;
     return l(46, INK) + cs(8, INK) + l(30, color) + cs(0, color);
   }
 
   // hide：かくれかたの id（しっぽ・みみは からだの一部で かくれるので、描くものが変わる）
   function draw(id, hide) {
+    const art = body(id, hide), k = FRIENDS[id].fit;
+    // fit：足もと (200,425) を そのままに、すこし小さく描く
+    return k ? `<g transform="translate(${200 * (1 - k)} ${425 * (1 - k)}) scale(${k})">${art}</g>` : art;
+  }
+  function body(id, hide) {
     const f = FRIENDS[id], limbs = f.limbs || f.color;
     const a = arm(limbs), tail = hide === 'shippo' && f.bigTail;
     const flip = (s, cls) => `<g transform="translate(400 0) scale(-1 1)"><g class="${cls}">${s}</g></g>`;
@@ -112,7 +117,7 @@ window.PEEK = window.PEEK || {};
       shape(BODY, f.color) + flat(200, 344, 42, 46, f.belly) + (f.wear || '') +
       `<g class="head">` + (f.behind || '') + (earFront ? '' : ownEars) + (f.ears || '') + shape(HEAD, f.color) + (f.marks || '') +
       (f.muzzle ? flat(200, 222, 56, 40, f.muzzle) : '') + cheeks + (f.mx ? '' : f.nose || '') +
-      face(f, Math.floor(Math.random() * (f.smiles || 3))) + (f.mx ? f.nose : '') + (f.over || '') + (earFront ? ownEars : '') + `</g>` +
+      face(f, Math.floor(Math.random() * (f.smiles || 3))) + (earFront ? ownEars : '') + (f.mx ? f.nose : '') + (f.over || '') + `</g>` +
       pair(a, 'arm') + (tail ? `<g class="tail">${tail}</g>` : '');
   }
 
