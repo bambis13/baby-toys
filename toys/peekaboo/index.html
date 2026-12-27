@@ -62,11 +62,18 @@
   /* 耳が長いので、はみださない高さまで */
   .h-shigemi.open .f-usagi { transform: translateY(-62px); }
   /* とびら：ちょうつがいは左 */
-  .door { transform-origin: 68px 235px; }
+  .door, .door-in { transform-origin: 68px 235px; }
+  /* ひらききったら、まえのとびらを うしろのとびら（door-in）に入れかえる */
+  .door-in { visibility: hidden; transform: scaleX(.14) skewY(-6deg); }
+  .h-tobira.open .door-in { visibility: visible; transition: visibility 0s .28s; }
+  /* しまるとき：さきに手をおろしてから とびらを まえに もどす（しまるとびらから 手が出ないように） */
+  .h-tobira:not(.open):not(.peek) .arm { transition: transform .15s ease-in; }
+  .h-tobira:not(.open):not(.peek) .door { transition: transform .26s ease-in .15s, visibility 0s .15s; }
+  .h-tobira:not(.open):not(.peek) .door-in { transition: visibility 0s .15s; }
   .h-tobira .chara { transform: translateY(-12px) scale(.78); }
   .h-tobira.peek .door { transform: scaleX(.6) skewY(-5deg); }
   .h-tobira.peek .chara { transform: translateX(44px) scale(.86) rotate(5deg); }
-  .h-tobira.open .door { transform: scaleX(.14) skewY(-6deg); }
+  .h-tobira.open .door { transform: scaleX(.14) skewY(-6deg); visibility: hidden; transition: transform .28s cubic-bezier(.2,.8,.3,1), visibility 0s .28s; }
   .h-tobira.open .chara { transform: translateY(14px); }
   /* しっぽ：ねもとを中心に ふる */
   .tail { transform-origin: 262px 400px; }
@@ -104,9 +111,9 @@
   /* カーテン */
   .h-curtain .chara { transform: scale(.9); }
   .h-curtain.peek .drape { transform: translateX(-52px); }
-  .h-curtain.open .chara { transform: none; }
-  .h-curtain.open .drape { transform: translateX(-152px); }
-  .h-curtain.open .f-usagi { transform: scale(.88); }
+  .h-curtain.open .chara { transform: scale(.86); }
+  .h-curtain.open .drape { transform: translateX(-176px); }
+  .h-curtain.open .f-usagi { transform: scale(.82); }
   /* 木 */
   .h-ki .chara { transform: translateX(-140px) scale(.6); }
   .h-ki.peek .chara { transform: translateX(-50px) scale(.8) rotate(10deg); }
