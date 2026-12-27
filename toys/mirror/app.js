@@ -12,7 +12,7 @@
   const OFF_MS = 350, LOST_MS = 450;
   const U = 1.2;                       // 絵の 1 目もりを何 px で用意しておくか
   const PARTS = ['paint', 'nose', 'eyes', 'head'];
-  const BOX = { bear: [-205, -190, 410, 530], paint: [-150, -112, 300, 280], nose: [-60, -50, 145, 230], eyes: [-140, -80, 280, 160], head: [-190, -420, 380, 370] };
+  const BOX = { bear: [-205, -190, 410, 530], paint: [-150, -112, 300, 325], nose: [-60, -50, 145, 230], eyes: [-140, -80, 280, 160], head: [-215, -420, 430, 385] };
   const MIDDLE = { nose: [0, 0], paint: [0, 60], eyes: [0, 0], head: [0, -180] };
 
   const $ = (id) => document.getElementById(id);
