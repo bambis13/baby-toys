@@ -115,6 +115,7 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
 .buttons { display: flex; gap: 10px; justify-content: flex-end; }
 .buttons button { padding: 10px 16px; border-radius: 10px; background: #eeedea; color: #342d26; }
 .buttons button[value=close] { background: #60b472; color: #fbf4e6; }
+.round.waiting { opacity: 0.5; } /* 「きる」を押したあと、セリフを言い終わるのを待っている間 */
 .hang { display: inline-block; transform: rotate(135deg); filter: brightness(0) invert(1); }
 
 /* おへんじを待っているあいだ：耳のマークがふわっと光る */

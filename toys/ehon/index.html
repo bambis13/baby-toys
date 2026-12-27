@@ -375,18 +375,28 @@ SHELVES.forEach(([key, label]) => {
 // ---- こえ ----
 // 絵をタップしたときのセリフは、とちゅうで切らない。話しているあいだのタップは、
 // 同じセリフなら何もしない。ちがうセリフ（しかけが進んだあとの「すっぽーん！」など）は 2 つまで順番を待って、つづけて話す。
-// 止めるのは ページをめくったとき・本をとじたとき・アプリをはなれたとき（quiet）
-let speaking = null, waiting = [], speakTimer = 0;
+// 話し終わってから GAP ミリ秒は 次を話さない（子どもは ずっと画面にさわっているので、つづけざまに しゃべらないように）。
+// ページをめくっても・本をとじても、話しているセリフは さいごまで言う。順番を待っているセリフだけ やめる（dropWaiting）
+// とちゅうで止めるのは アプリをはなれたときだけ（quiet）
+const GAP = 1000;
+let speaking = null, waiting = [], speakTimer = 0, speakNo = 0;
 function speak(text) {
   if (!BT || !text || !BT.soundOn()) return;
   if (speaking) { if (text !== speaking && !waiting.includes(text) && waiting.length < 2) waiting.push(text); return; }
   speaking = text;
-  const done = () => { if (speaking !== text) return; clearTimeout(speakTimer); speaking = null; const next = waiting.shift(); if (next) speak(next); };
+  const mine = ++speakNo;
+  let ended = false;
+  const done = () => {
+    if (ended || mine !== speakNo) return;
+    ended = true; clearTimeout(speakTimer);
+    speakTimer = setTimeout(() => { speaking = null; const next = waiting.shift(); if (next) speak(next); }, GAP);
+  };
   clearTimeout(speakTimer);
-  speakTimer = setTimeout(done, 7000); // 声が出せなかったときも、次のタップで話せるように
+  speakTimer = setTimeout(done, 10000); // 声が出せなかったときも、次のタップで話せるように
   BT.say(text, { onend: done });
 }
-function quiet() { speaking = null; waiting = []; clearTimeout(speakTimer); if (BT) BT.hush(); }
+function dropWaiting() { waiting = []; }
+function quiet() { speakNo++; speaking = null; waiting = []; clearTimeout(speakTimer); if (BT) BT.hush(); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') quiet(); });
 
 // ---- よむ ----
@@ -399,7 +409,7 @@ function open(id, at) {
   stopTurn();
   book = books.find(b => b.id === id);
   if (!book) { close(); return; }
-  quiet();
+  dropWaiting();
   if (BT) BT.useVoice('ehon-' + id);
   bookEl.innerHTML = ''; dots.innerHTML = '';
   specs = [{ text: book.title, svg: book.cover, cover: true, bg: book.coverBg, dark: book.coverDark, tap: s => anim(s.querySelector('.ch'), 'bounce', 900), sfx: 'chime' },
@@ -445,7 +455,7 @@ function close() {
   document.body.classList.remove('reading');
   document.body.style.background = '';
   remember(location.pathname);
-  quiet();
+  dropWaiting();
 }
 function reset(i) {
   // ページをひらき直したら、ぬけた・とんだ などを元にもどす
@@ -468,7 +478,7 @@ function go(dir) {
   const a = pages[cur], b = pages[next];
   buzz(15);
   reset(next);
-  quiet(); // めくったら、話しているセリフは止める（文はおとなが読むので、めくっても読み上げない）
+  dropWaiting(); // 話しているセリフは さいごまで言う（文はおとなが読むので、めくっても読み上げない）
   if (BT) BT.sfx('swish');
   b.classList.remove('hidden', 'out-left');
   if (dir > 0) {

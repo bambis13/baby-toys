@@ -17,6 +17,30 @@ const spyAudio = () => {
   for (const C of [AudioBufferSourceNode, OscillatorNode]) { const real = C.prototype.start; C.prototype.start = function (...a) { window.__started++; return real.apply(this, a); }; }
   const AC = window.AudioContext; window.AudioContext = class extends AC { constructor(...a) { super(...a); window.__ctx++; window.__ac = this; } };
 };
+// 録音の声・鳴き声が「いつ鳴って、いつ終わったか・途中で切られたか」を記録する（くり返しの雑音は のぞく）
+const spyVoice = () => {
+  window.__v = [];
+  const P = AudioBufferSourceNode.prototype, start = P.start, stop = P.stop;
+  P.start = function (...a) {
+    if (!this.loop) { const v = this.__v = { at: performance.now(), end: 0, cut: false }; window.__v.push(v); this.addEventListener('ended', () => { v.end = v.end || performance.now(); }); }
+    return start.apply(this, a);
+  };
+  P.stop = function (t) { const v = this.__v; if (v && t === undefined && !v.end) { v.cut = true; v.end = performance.now(); } return stop.apply(this, t === undefined ? [] : [t]); };
+};
+// 途中で切られた声がなく、前の声が終わってから次まで 0.9秒より あいているか
+const calm = async (p, least) => {
+  const v = await p.evaluate(() => window.__v);
+  must(v.length >= least, '声が少ない: ' + v.length);
+  must(!v.some((x) => x.cut), '声が途中で切れた');
+  v.slice(1).forEach((x, i) => must(v[i].end && x.at - v[i].end > 900, `前の声から ${v[i].end ? Math.round(x.at - v[i].end) : '（まだ途中）'} ミリ秒で次が鳴った`));
+};
+// 親指を触れたまま、もう1本の指で トントンしつづける
+async function thumbAndTaps(t, ms, sleep, x = 200, y = 400) {
+  const thumb = { x: 340, y: 740, id: 5 }, end = Date.now() + ms;
+  await t.touch('touchStart', [thumb]);
+  while (Date.now() < end) { const f = { x, y, id: 1 }; await t.touch('touchStart', [thumb, f]); await sleep(40); await t.touch('touchEnd', [f]); await sleep(110); }
+  await t.touch('touchEnd', []);
+}
 
 module.exports = [
   ['えほん：連打したあとでも ページがめくれる（iPhone の履歴の上限）', using('toys/ehon/#neko', async (t, { sleep }) => {
@@ -35,7 +59,7 @@ module.exports = [
     for (let i = 0; i < 4; i++) { await t.touch('touchStart', [a]); await t.touch('touchStart', [a, b]); await t.touch('touchEnd', [a]); await t.touch('touchEnd', [b]); await sleep(700); }
     must(await pageNo(t.p) === 0, 'めくれた: ' + await pageNo(t.p));
   })],
-  ['えほん：絵をタップしても声は止まらず、めくると止まる', using('toys/ehon/#kabu/4', async (t, { sleep }) => {
+  ['えほん：絵をタップしても、めくっても、声は さいごまで言う', using('toys/ehon/#kabu/4', async (t, { sleep }) => {
     await t.p.evaluate(() => {
       window.__said = []; window.__hush = 0;
       const say = BabyToys.say, hush = BabyToys.hush;
@@ -48,10 +72,28 @@ module.exports = [
     await tap(t, 200, 250); await sleep(300);
     must(await t.p.evaluate(() => window.__said.length === 2), '話し終わったのに次が話せない');
     await swipe(t, -180); await sleep(900);
-    must(await t.p.evaluate(() => window.__hush > 0), 'めくっても声が止まらない');
+    must(await t.p.evaluate(() => window.__hush === 0), 'めくったら声が止まった');
     const n = await t.p.evaluate(() => window.__said.length); await sleep(3000);
     must(await t.p.evaluate((k) => window.__said.length === k, n), 'めくったあとに前のページの声が出た');
   })],
+  ['えほん：連打しながら めくっても閉じても、声が途切れず、次まで間があく', using('toys/ehon/#kabu/4', async (t, { sleep }) => {
+    const taps = async (n) => { for (let i = 0; i < n; i++) { await tap(t, 200, 250); await sleep(120); } };
+    await taps(30); await swipe(t, -180); await sleep(700); await taps(30);
+    await t.p.evaluate(() => { close(); document.querySelectorAll('.bk')[1].click(); }); await sleep(300); await taps(25);
+    await sleep(4000); await calm(t.p, 3);
+  }, { init: spyVoice })],
+  ['どうぶつ：親指を触れたまま連打しても、声と鳴き声が途切れず、次まで間があく', using('toys/animals/', async (t, { sleep }) => {
+    const at = await middle(t.p, '.card'); await thumbAndTaps(t, 25000, sleep, at.x, at.y);
+    await sleep(5000); await calm(t.p, 4);
+  }, { init: spyVoice })],
+  ['でんわ：話している途中で「きる」を押しても、言い終わってから切れる', using('toys/phone/', async (t, { sleep }) => {
+    await t.p.evaluate(() => document.querySelector('.contact').click());
+    await t.p.waitForFunction(() => window.__v.length === 2, null, { timeout: 25000 }); await sleep(100);
+    for (let i = 0; i < 5; i++) { await t.p.evaluate(() => document.getElementById('hangupBtn').click()); await sleep(60); }
+    await t.p.waitForFunction(() => document.getElementById('home').classList.contains('active'), null, { timeout: 8000 });
+    await sleep(1500); await calm(t.p, 2);
+    must(await t.p.evaluate(() => window.__v.length) === 2, '切ったあとに話した');
+  }, { init: `(${spyVoice})(); localStorage.setItem('babytoys.settings.v1', '{"autoCall":false}')` })],
   ['でんわ：マイクの許可を待つ間に切ったら、マイクが残らない', using('toys/phone/', async (t, { sleep }) => {
     await t.p.evaluate(() => { document.querySelector('.contact').click(); }); await sleep(3500);
     await t.p.evaluate(() => document.getElementById('hangupBtn').click()); await sleep(1500);
@@ -122,7 +164,7 @@ module.exports = [
     for (let i = 0; i < 5; i++) { await tap(t, 200, 500); await sleep(700); }
     await sleep(2500);
     must(await shown(), '5回で引っこんだ');
-    await tap(t, 200, 500); await sleep(3600);
+    await tap(t, 200, 500); await sleep(5000); // 鳴き声が終わってから もどる
     must(!(await shown()), '6回でもどらない');
   })],
   ['どのおもちゃも、もどるボタンの長押しで ホームへ もどれる（ほかの指が触れていても）', async (o) => {
