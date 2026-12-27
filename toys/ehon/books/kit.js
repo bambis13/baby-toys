@@ -428,7 +428,7 @@ const isRoom = p => p.svg.includes('data-room');
 // ---- ちぎり絵（torn）の本のための、紙をちぎって貼った形 ----
 // どの形も 直線の辺を細かく割って ぎざぎざにし、下に ひとまわり大きい白い紙（ちぎり口）を敷く。
 // 顔は 点の目と 小さな口だけ。ほっぺ・つや・ふちどり線は付けない。足は y = 88 に付く（K.animal・K.person と同じ）。
-const C = (() => {
+const figures = (mode) => {
   const PAPER = '#f7f1e1', SUMI = '#26211f', SKIN = '#f2d3ab', RED = '#b33a2a';
   let sd = 1;
   const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647 - .5; };
@@ -442,9 +442,21 @@ const C = (() => {
     }
     return 'M' + out.map(p => n1(p[0]) + ' ' + n1(p[1])).join('L') + 'Z';
   };
-  // 紙 1 まい。o.rim = false で白いちぎり口なし（小さな部品や、同じ紙の上の もよう）
+  // なめらかに閉じた線（点を少しゆらして、Catmull-Rom でつなぐ）
+  const smooth = (pts, amp) => {
+    const P = pts.map(([x, y]) => [x + rnd() * 2 * amp, y + rnd() * 2 * amp]), n = P.length;
+    let d = 'M' + n1(P[0][0]) + ' ' + n1(P[0][1]);
+    for (let i = 0; i < n; i++) { const p0 = P[(i - 1 + n) % n], p1 = P[i], p2 = P[(i + 1) % n], p3 = P[(i + 2) % n];
+      d += `C${n1(p1[0] + (p2[0] - p0[0]) / 6)} ${n1(p1[1] + (p2[1] - p0[1]) / 6)} ${n1(p2[0] - (p3[0] - p1[0]) / 6)} ${n1(p2[1] - (p3[1] - p1[1]) / 6)} ${n1(p2[0])} ${n1(p2[1])}`; }
+    return d + 'Z';
+  };
+  // 面 1 まい。torn：ちぎった紙（o.rim = false で白いちぎり口なし）。line：ふちどり線のある面（.o。線の色と太さは本の style がきめる）
   const piece = (pts, c, o = {}) => {
     sd = o.seed || (Math.abs(Math.round(pts[0][0] * 7 + pts[0][1] * 13 + pts[1][0] * 3 + pts.length * 31)) % 9973 + 7);
+    if (mode === 'line') {
+      const d = pts.length >= 6 && !o.sharp ? smooth(pts, .7) : 'M' + pts.map(([x, y]) => n1(x + rnd() * 1.4) + ' ' + n1(y + rnd() * 1.4)).join('L') + 'Z';
+      return o.rim === false ? `<path d="${d}" fill="${c}" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/>` : `<path class="o" d="${d}" fill="${c}"/>`;
+    }
     const amp = o.amp || 2.2, step = o.step || 9;
     const rim = o.rim === false ? '' : `<path d="${rough(pts, amp * 1.25, step)}" fill="${PAPER}" stroke="${PAPER}" stroke-width="${o.rimw || 4.5}" stroke-linejoin="round"/>`;
     return `${rim}<path d="${rough(pts, amp, step)}" fill="${c}"/>`;
@@ -463,15 +475,15 @@ const C = (() => {
     return eye(-dx) + eye(dx) + mouth;
   };
   // うで：まっすぐ下を 0 度として 外がわへ ひらく角度
-  const DEG = { down: 14, out: 84, up: 152, wave: 126, clap: 40 };
+  const DEG = { down: 14, out: 84, up: 152, wave: 126, clap: 40, pull: 80 }; // pull：両うでを左へ（左むきで ひっぱる）
   const arm = (side, kind, c, hand, sx = 24, sy = -2, L = 42, w = 10) => {
     if (kind === 'none' || DEG[kind] === undefined) return '';
-    const a = DEG[kind] * Math.PI / 180, dx = Math.sin(a) * side, dy = Math.cos(a), px = -dy, py = dx, x = sx * side;
+    const a = (kind === 'pull' && side > 0 ? -58 : DEG[kind]) * Math.PI / 180, dx = Math.sin(a) * side, dy = Math.cos(a), px = -dy, py = dx, x = sx * side;
     const pts = [[x - px * w, sy - py * w], [x + px * w, sy + py * w], [x + dx * L + px * w * 1.25, sy + dy * L + py * w * 1.25], [x + dx * L - px * w * 1.25, sy + dy * L - py * w * 1.25]];
     return `<g class="arm ${side < 0 ? 'armL' : 'armR'}">${piece(pts, c)}${ell(x + dx * (L + 4), sy + dy * (L + 4), 8, 8, hand, { rimw: 2.5, amp: 1 })}</g>`;
   };
   const arms = (o, c, hand, ...geo) => { const ar = Array.isArray(o.arms) ? o.arms : [o.arms || 'down', o.arms || 'down']; return arm(-1, ar[0], c, hand, ...geo) + arm(1, ar[1], c, hand, ...geo); };
-  const KIMONO = { grandpa: ['#34506e', '#e0a82e'], grandma: ['#7d4f72', '#e0a82e'], momo: ['#d2452f', '#34506e'], baby: ['#f1a39a', null] };
+  const KIMONO = { grandpa: ['#34506e', '#e0a82e'], grandma: ['#7d4f72', '#e0a82e'], momo: ['#d2452f', '#34506e'], baby: ['#f1a39a', null], girl: ['#e0655a', '#f0c040'] };
   const cap = [[-34, -40], [-31, -60], [-16, -73], [0, -76], [16, -73], [31, -60], [34, -40], [20, -53], [0, -57], [-20, -53]];
   function person(kind, o = {}) {
     const [c0, obi0] = KIMONO[kind] || KIMONO.grandpa, c = o.c || c0, obi = o.obi === undefined ? obi0 : o.obi, lx = (o.look || 0) * 5;
@@ -480,6 +492,7 @@ const C = (() => {
     if (kind === 'grandpa') hair = ell(-33, -38, 7, 11, '#b9b4ac', bit) + ell(33, -38, 7, 11, '#b9b4ac', bit) + ell(lx, -20, 14, 8, '#e9e4d8', bit);
     if (kind === 'grandma') hair = ell(0, -80, 13, 10, '#9a958d', { rimw: 3 }) + piece(cap, '#9a958d', { rim: false, amp: 1.2 });
     if (kind === 'momo') hair = rect(-5, -94, 10, 20, SUMI, bit) + ell(0, -96, 9, 8, SUMI, bit) + piece(cap, SUMI, { rim: false, amp: 1.2 }) + rect(-35, -61, 70, 9, PAPER, { rim: false, amp: 1 }) + piece([[32, -60], [52, -70], [55, -60], [36, -52]], PAPER, { rim: false, amp: 1 });
+    if (kind === 'girl') hair = ell(-34, -54, 10, 10, SUMI, { rimw: 2.5, amp: 1 }) + ell(34, -54, 10, 10, SUMI, { rimw: 2.5, amp: 1 }) + piece(cap, SUMI, { rim: false, amp: 1.2 }) + ell(-34, -46, 4, 4, '#f0c040', bit) + ell(34, -46, 4, 4, '#f0c040', bit);
     if (kind === 'baby') hair = piece([[-4, -72], [5, -82], [10, -72], [3, -67]], SUMI, bit);
     return `${arms(o, c, SKIN)}${ell(-16, 84, 13, 6, SUMI, { rimw: 2.5, amp: 1 })}${ell(16, 84, 13, 6, SUMI, { rimw: 2.5, amp: 1 })}${piece(body, c)}`
       + (kind === 'baby' ? '' : piece([[-10, -13], [10, -13], [0, 8]], PAPER, bit)) + (obi ? rect(-33, 30, 66, 13, obi, { rim: false, amp: 1.2 }) : '') + (o.extra || '')
@@ -514,6 +527,10 @@ const C = (() => {
     if (kind === 'elephant') { const E = '#8fa3bd', L = '#b9c6d8';
       return `${arms(o, E, E, 30, 8, 40, 12)}${ell(-18, 84, 16, 7, E, { rimw: 2.5 })}${ell(18, 84, 16, 7, E, { rimw: 2.5 })}${ell(0, 44, 37, 41, E)}`
         + `${ell(-42, -24, 23, 29, E)}${ell(42, -24, 23, 29, E)}${ell(-43, -24, 13, 18, L, bit)}${ell(43, -24, 13, 18, L, bit)}${ell(0, -24, 36, 32, E)}${face(Object.assign({}, o, { mouth: 'none' }), -30, 15)}${piece([[-9, -18], [9, -18], [11, 26], [0, 36], [-11, 26]], E, { rimw: 3 })}${rect(-8, 2, 16, 2.6, tint(E, -.2), bit)}${rect(-8, 14, 16, 2.6, tint(E, -.2), bit)}`; }
+    if (kind === 'cat') { const O = o.c || '#e8964a', W = '#fbf6ea', D = tint(O, -.22);
+      return `${line('M22 70 C52 74 60 44 50 28', O, 9)}${arms(o, O, W, 20, 12, 38, 9)}${ell(-14, 84, 13, 6, W, { rimw: 2.5 })}${ell(14, 84, 13, 6, W, { rimw: 2.5 })}${ell(0, 46, 27, 39, O)}${ell(0, 52, 15, 23, W, bit)}`
+        + `${piece([[-32, -34], [-27, -64], [-8, -46]], O)}${piece([[32, -34], [27, -64], [8, -46]], O)}${piece([[-27, -40], [-25, -55], [-15, -46]], '#f1a39a', bit)}${piece([[27, -40], [25, -55], [15, -46]], '#f1a39a', bit)}${ell(0, -22, 35, 29, O)}`
+        + `${rect(-2, -50, 4, 11, D, bit)}${rect(-11, -48, 4, 8, D, bit)}${rect(7, -48, 4, 8, D, bit)}${ell(lx, -9, 13, 9, W, bit)}${face(Object.assign({}, o, { mouth: 'none' }), -26, 13)}${piece([[-4 + lx, -14], [4 + lx, -14], [lx, -9]], '#f1a39a', bit)}${line(`M${-10 + lx} -9 L${-30 + lx} -11 M${10 + lx} -9 L${30 + lx} -11`, SUMI, 1.8)}${o.mouth === 'open' ? ell(lx, -3, 4, 4.5, RED, bit) : ''}`; }
     // mouse
     const G = '#98948c', PK = '#f1a39a';
     return `${line('M20 70 C44 74 52 56 44 46', G, 4)}${arms(o, G, PK, 18, 16, 34, 8)}${ell(-12, 85, 11, 5, PK, { rimw: 2.5 })}${ell(12, 85, 11, 5, PK, { rimw: 2.5 })}${ell(0, 48, 24, 36, G)}${ell(0, 54, 13, 22, '#e9e4d8', bit)}`
@@ -538,12 +555,13 @@ const C = (() => {
   // ねている子：ふとんから 顔だけ。.sl が 顔
   const futon = (o = {}) => `${rect(-104, 14, 208, 34, '#fbf6ea')}${ell(-70, 6, 30, 14, '#fbf6ea', { rimw: 3 })}<g class="ch sl">${ell(-66, -8, 27, 25, SKIN)}${piece([[-70, -34], [-61, -42], [-57, -32]], SUMI, bit)}${rect(-80, -10, 11, 3.2, SUMI, bit)}${rect(-60, -10, 11, 3.2, SUMI, bit)}${ell(-66, 2, 3.5, 3, RED, bit)}</g>${piece([[-44, -14], [100, -18], [108, 40], [-48, 42]], o.c || '#6f8fc0')}${[[-16, 4], [22, 20], [58, 2], [84, 26], [-28, 28]].map(([x, y]) => ell(x, y, 6, 6, '#fbf6ea', bit)).join('')}`;
   return { PAPER, SUMI, SKIN, piece, ell, rect, dot, line, face, person, oni, animal, bird, peach, onigiri, tree, pine, lantern, chest, chick, moon, star, sun, futon };
-})();
+};
+const C = figures('torn'), S = figures('line');
 // かげえの本（kage）でも色を残す物
 const kabu = (...a) => `<g class="col">${kabu__(...a)}</g>`;
 const sun = (...a) => `<g class="col">${sun__(...a)}</g>`;
 window.K = { at, eyes, mouth, cheeks, arms, animal, person, chick, bird, turtle, frog, fish, ant,
   sun, moon, star, cloud, tree, flower, apple, banana, strawberry, bread, onigiri, peach, kabu, ball, balloon, car, bush, box, lid, hole, mountain,
   shirt, cup, bowl, shoe, toothbrush, drop, heart, drum, bed, blanket, inBed, plate, lamp, door, shower, popcorn, house, sparkle, zzz,
-  C, ground, hills, water, waves, floor, clouds, tufts, far, tint, mix, edge, ink, tube, miniTree, shade, shadow, eye1, fence, birds, farHouse, farTrees, mtns, pine, windowFrame, picture, rug, furrows, backdrop, isRoom, INK };
+  C, S, ground, hills, water, waves, floor, clouds, tufts, far, tint, mix, edge, ink, tube, miniTree, shade, shadow, eye1, fence, birds, farHouse, farTrees, mtns, pine, windowFrame, picture, rug, furrows, backdrop, isRoom, INK };
 })();
