@@ -183,8 +183,9 @@ module.exports = [
     await tap(t, 200, 400); await sleep(800);
     await tap(t, 200, 400); await sleep(100);
     must(await st() === 'tame', 'ためている途中で ばあした: ' + await st());
-    await sleep(1400);
-    for (let i = 0; i < 100 && !(await t.p.evaluate(() => quiet() && state === 'tame')); i++) await sleep(50);
+    await sleep(1600); await tap(t, 200, 400); await sleep(100);
+    must(await t.p.evaluate(() => talkNo === 0 && state === 'tame'), 'いないいない〜 の前の 間に 話した・ばあした');
+    for (let i = 0; i < 200 && !(await t.p.evaluate(() => quiet() && state === 'tame' && Date.now() - since >= TAP_NEXT_MS.tame)); i++) await sleep(50);
     await tap(t, 200, 400); await sleep(100);
     must(await st() === 'open', 'さわっても ばあしない: ' + await st());
     await t.p.evaluate(() => scene.classList.remove('jumbo'));

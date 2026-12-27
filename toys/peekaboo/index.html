@@ -222,6 +222,8 @@ const LINES = {
 //   いないいな〜い（間）いないいな〜い（間）（間）ばあ！
 //   ちらっ（間）ちらちらっ（間）（間）（間）ばあ〜〜！
 const MA_MS = 800;
+const START_MA_MS = 3000;          // かくれてから「いないいない〜」を言いはじめるまで
+const TEASE_MORE_MS = [400, 650];  // セリフとセリフの間（じらし中）だけ、これだけ のばす。ばあの直前の間は そのまま
 const MA_BEFORE_BA = 2, MA_BEFORE_BA_CHIRA = 3; // ばあの直前がいちばん長い（ちらっ のあとは もっとためる）
 // さわって つぎへ進めるまでの さいていの時間。ためるは「いないいな〜い」を1回聞けるくらい、ばあは顔をゆっくり見られるくらい
 const TAP_NEXT_MS = { tame: 2000, open: 4000, jumbo: 5000 };
@@ -354,7 +356,7 @@ function peek(on) {
 let run = 0;
 function tame() {
   state = 'tame';
-  since = Date.now();
+  since = Date.now() + START_MA_MS; // さいていの時間は「いないいない〜」が始まってから数える
   touched = false;
   clearTimers();
   vibrate(20);
@@ -363,13 +365,18 @@ function tame() {
   const wait = (ms) => new Promise(r => later(ms, r));
   const hush = async () => { while (!quiet()) await wait(60); };
   const ma = () => wait(Math.max(busyUntil - Date.now(), MA_MS * rand(1.25, 1.6)));
+  let said = false;
   const say = async (l, show) => {
+    if (said) await wait(rand(...TEASE_MORE_MS)); // 前のセリフとの あいだを すこし長く
+    said = true;
     await hush();
     if (show) show(); else setWord(l.say);
     speak(l);
     while (talking) await wait(60); // 言いおわるまで
   };
   (async () => {
+    setWord('');
+    await wait(START_MA_MS);
     const peeks = pick('peeks', [0, 1, 2, 3]);
     // 「ちらっ」が多いときは、長くなりすぎないように「いないいない」を短く。ときどき「ちらっ」だけで始める
     if (peeks < 2 || Math.random() < 0.65) {
