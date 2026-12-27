@@ -31,6 +31,7 @@ window.MirrorPhotos = (function () {
   const list = () => run('readonly', (l) => l.getAll());           // 古い順
   const count = () => run('readonly', (l) => l.count());
   const get = (id) => run('readonly', (l, f) => f.get(id));
+  const restore = (item, full) => run('readwrite', (l, f) => { l.put(item); f.put(full, item.id); });   // 消したものを もどす
   const remove = (id) => run('readwrite', (l, f) => { l.delete(id); f.delete(id); });
   async function mark(id, saved) {
     const p = await run('readonly', (l) => l.get(id));
@@ -50,5 +51,5 @@ window.MirrorPhotos = (function () {
     }
     return id;
   }
-  return { add, list, count, get, remove, mark };
+  return { add, list, count, get, remove, restore, mark };
 })();

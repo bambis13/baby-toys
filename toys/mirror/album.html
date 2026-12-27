@@ -9,7 +9,7 @@
 <link rel="manifest" href="../../manifest.webmanifest">
 <link rel="stylesheet" href="../../shared/theme.css">
 <style>
-  /* おとな用の画面（長押しでしか ひらかない）。ほぞんは ふつうのタップ、けすのは長押し */
+  /* おとな用の画面（長押しでしか ひらかない）。なかの ほぞん・けす は ふつうのタップ */
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; overflow: hidden; font-family: var(--font); color: var(--ink); -webkit-user-select: none; user-select: none; }
   #back { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: calc(env(safe-area-inset-left) + 10px); width: 44px; height: 44px; font-size: 22px; line-height: 44px; text-align: center; text-decoration: none; z-index: 5; }
@@ -29,11 +29,10 @@
   /* うまく保存できない iPhone でも、絵の長押し →「写真に保存」ができるようにしておく */
   #photo { flex: 1; min-height: 0; width: 100%; object-fit: contain; -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; }
   #view p { color: var(--birch); }
+  #undo { display: flex; align-items: center; gap: 12px; justify-content: center; font-size: 15px; font-weight: 800; }
   .row { display: flex; gap: 10px; } .row > * { flex: 1; }
   .sub { color: var(--ink); background: var(--birch); }
-  #del { position: relative; overflow: hidden; touch-action: none; color: #fff; background: #a5473a; }
-  #del::before { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.35); transform-origin: left; transform: scaleX(var(--bt-p, 0)); }
-  #del span { position: relative; }
+  #del { background: #a5473a; }
 </style>
 </head>
 <body class="wood">
@@ -43,6 +42,7 @@
   <p id="empty" hidden>まだ しゃしんが ありません</p>
   <div id="grid"></div>
   <p id="about"></p>
+  <div id="undo" hidden>けしました <button class="big" id="undoBtn" type="button">もとに もどす</button></div>
   <button class="big" id="all" type="button" hidden></button>
 </main>
 <div id="view" hidden>
@@ -50,7 +50,7 @@
   <p id="how"></p>
   <button class="big" id="save" type="button">この しゃしんを ほぞん</button>
   <div class="row">
-    <button class="big" id="del" type="button"><span>けす（ながおし）</span></button>
+    <button class="big" id="del" type="button">🗑 けす</button>
     <button class="big sub" id="close" type="button">とじる</button>
   </div>
 </div>
@@ -64,7 +64,7 @@
   // iPhone・iPad はファイルを直接 写真アプリへ入れられないので、共有の画面（「画像を保存」）を出す。ほかは そのままダウンロード
   const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
   const BATCH = 10;
-  $('about').textContent = 'この端末の おもちゃばこの中だけに あります。残したいものは ほぞんしてください（100まいを こえると、連写した似たものから 消えます）。';
+  $('about').textContent = 'しゃしんを さわると、ほぞん・けす が できます。この端末の おもちゃばこの中だけに あります。残したいものは ほぞんしてください（100まいを こえると、連写した似たものから 消えます）。';
   $('how').textContent = IOS ? 'つぎの画面で「画像を保存」を えらぶと 写真アプリに入ります。出ないときは、上のしゃしんを 長押し →「写真に保存」。' : '端末の「ダウンロード」に入ります。';
 
   const name = (id) => {
@@ -129,7 +129,24 @@
   function close() { $('view').hidden = true; now = null; }
   $('save').addEventListener('click', () => { if (now) give([now.file], [now.id]); });
   $('close').addEventListener('click', close);
-  BT.holdButton($('del'), async () => { if (!now) return; const id = now.id; close(); await P.remove(id); BT.vibrate(30); draw(); });
+  // けす：まちがえても しばらくは もどせる
+  let gone = null, undoT = 0;
+  $('del').addEventListener('click', async () => {
+    if (!now) return;
+    const id = now.id;
+    gone = { item: photos.find((p) => p.id === id), full: now.file };
+    close();
+    await P.remove(id); BT.vibrate(30);
+    $('undo').hidden = false;
+    clearTimeout(undoT); undoT = setTimeout(() => { $('undo').hidden = true; gone = null; }, 10000);
+    draw();
+  });
+  $('undoBtn').addEventListener('click', async () => {
+    if (!gone) return;
+    const g = gone; gone = null;
+    $('undo').hidden = true;
+    await P.restore(g.item, g.full); draw();
+  });
 
   draw().catch(() => { $('empty').hidden = false; });
 })();

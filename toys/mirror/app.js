@@ -333,15 +333,16 @@
 
   // ---------- しゃしん（カメラボタン）----------
   // 押すと、鏡に見えているとおり（変装つき・左右反転）の絵を この端末の中にしまう。ダイアログは出ないので 子どもだけで とれる。
-  // 見る・写真アプリへ出すのは album.html（小さい絵の長押し、またはホームから）
+  // 見る・消す・写真アプリへ出すのは album.html（右下の小さい絵の長押し、またはホームから）
   const shutter = $('shutter'), last = $('last'), flash = $('flash'), card = $('card');
-  const canShoot = BT.load().mirrorCamera !== false && 'indexedDB' in window;
   let shotAt = -1e9, lastUrl = '';
-  function showLast(blob) {
+  function showLast(item) {
     if (lastUrl) URL.revokeObjectURL(lastUrl);
-    lastUrl = URL.createObjectURL(blob);
+    lastUrl = '';
+    last.hidden = !item;
+    if (!item) return;
+    lastUrl = URL.createObjectURL(item.thumb);
     last.style.backgroundImage = `url(${lastUrl})`;
-    last.hidden = false;
   }
   function loadArt(kind, body, scale) {
     const [x, y, w, h] = BOX[kind], img = new Image();
@@ -391,7 +392,7 @@
   // とれた しゃしんを ぽんと見せて、右下に しまう
   function pop(shot) {
     const url = URL.createObjectURL(shot.full), img = card.firstElementChild;
-    const put = () => { card.style.visibility = 'hidden'; URL.revokeObjectURL(url); img.removeAttribute('src'); showLast(shot.thumb); flick(last, 'hop'); };
+    const put = () => { card.style.visibility = 'hidden'; URL.revokeObjectURL(url); img.removeAttribute('src'); showLast(shot); flick(last, 'hop'); };
     if (!card.animate) { put(); return; }
     img.onload = () => {
       BT.sfx('chime');
@@ -411,12 +412,31 @@
     n.hidden = false;
     setTimeout(() => { n.hidden = true; }, 5000);
   }
-  if (canShoot) {
-    mirror.classList.add('shoot');
-    shutter.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); BT.keepAwake(true); shoot(); });
-    BT.holdButton(last, () => location.replace('album.html'), { onTap: () => { flick(last, 'hop'); BT.sfx('pop'); } });
-    window.MirrorPhotos.list().then((l) => { if (l.length) showLast(l[l.length - 1].thumb); }).catch(() => {});
+  // 右上のスイッチ：カメラボタンの あり／なし。長押しでだけ かわる
+  const camSw = $('camSw'), camTip = $('camTip'), lastTip = $('lastTip');
+  function tip(el, text) { el.textContent = text; el.hidden = false; clearTimeout(el.t); el.t = setTimeout(() => { el.hidden = true; }, 1600); }
+  function showSwitch() {
+    const on = BT.load().mirrorCamera !== false;
+    camSw.setAttribute('aria-pressed', on);
+    mirror.classList.toggle('shoot', on);
+    return on;
   }
+  if ('indexedDB' in window) {
+    showSwitch();
+    window.MirrorPhotos.list().then((l) => showLast(l[l.length - 1])).catch(() => {});
+    BT.holdButton(camSw, () => {
+      const s = BT.load();
+      s.mirrorCamera = s.mirrorCamera === false;
+      BT.save(s);
+      tip(camTip, showSwitch() ? 'カメラボタン あり' : 'カメラボタン なし');
+      BT.vibrate(30); BT.sfx('pop');
+    }, { onTap: () => tip(camTip, 'ながおしで カメラボタンの あり／なし') });
+    shutter.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); BT.keepAwake(true); shoot(); });
+    BT.holdButton(last, () => location.replace('album.html'), { onTap: () => {
+      flick(last, 'hop');
+      tip(lastTip, '長押し');
+    } });
+  } else camSw.hidden = true;
 
   // ---------- まいフレーム ----------
   let prev = performance.now(), lookAt = 0, cost = 10, lastFrame = -1;

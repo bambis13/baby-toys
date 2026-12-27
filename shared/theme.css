@@ -45,7 +45,7 @@
 }
 
 /* おもちゃから戻るボタン：小さな木のつまみ（長押しで戻る） */
-a[href="../../"], #home.knob {
+a[href="../../"], a.bt-hold, #home.knob {
   background-color: var(--birch-light) !important;
   background-image: var(--grain), radial-gradient(circle at 35% 30%, rgba(255,255,255,.7), transparent 60%) !important;
   color: var(--walnut) !important;
