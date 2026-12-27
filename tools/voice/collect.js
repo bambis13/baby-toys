@@ -42,9 +42,8 @@ server.listen(0, async () => {
 
   await page.goto(base + 'toys/ehon/');
   const books = await page.evaluate(() => EHON.books.map((b) => {
-    const t = [b.title, 'おしまい'];
+    const t = []; // 本の文はおとなが読むので録音しない。絵をタップしたときのセリフだけ
     b.pages.forEach((p) => {
-      t.push(p.text);
       if (typeof p.say === 'function') for (let n = 1; n <= 40; n++) t.push(p.say(n));
       else t.push(p.say);
     });

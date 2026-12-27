@@ -16,8 +16,14 @@ function eyes(y, dx, kind = 'open', r = 6) {
   if (kind === 'closed') return `<path class="fl" d="M${-dx - 8} ${y} q8 7 16 0 M${dx - 8} ${y} q8 7 16 0"/>`;
   if (kind === 'happy') return `<path class="fl" d="M${-dx - 8} ${y + 3} q8 -9 16 0 M${dx - 8} ${y + 3} q8 -9 16 0"/>`;
   if (kind === 'wide') return `<circle class="f" cx="${-dx}" cy="${y}" r="${r + 2}"/><circle class="f" cx="${dx}" cy="${y}" r="${r + 2}"/><circle cx="${-dx + 2}" cy="${y - 3}" r="2.5" fill="#fff"/><circle cx="${dx + 2}" cy="${y - 3}" r="2.5" fill="#fff"/>`;
-  return `<circle class="f" cx="${-dx}" cy="${y}" r="${r}"/><circle class="f" cx="${dx}" cy="${y}" r="${r}"/>`;
+  const h = (r * .38).toFixed(1);
+  return `<ellipse class="f" cx="${-dx}" cy="${y}" rx="${r}" ry="${r * 1.12}"/><ellipse class="f" cx="${dx}" cy="${y}" rx="${r}" ry="${r * 1.12}"/><circle class="hl" cx="${-dx + r * .35}" cy="${y - r * .4}" r="${h}"/><circle class="hl" cx="${dx + r * .35}" cy="${y - r * .4}" r="${h}"/>`;
 }
+const eye1 = (x, y, kind, r) => `<g transform="translate(${x} 0)">${eyes(y, 0, kind, r)}</g>`;
+// 陰影：同じ形にグラデーションを重ねて、左上から光が当たったような丸みを出す
+const shade = (svg) => svg.replace(/class="o( [^"]*)?"/, 'class="shd"').replace(/fill="[^"]*"/, 'fill="url(#sh)"');
+// 足もとの影
+const shadow = (y = 94, rx = 48) => `<ellipse class="gsh" cx="0" cy="${y}" rx="${rx}" ry="${(rx * .18).toFixed(1)}"/>`;
 function mouth(y, kind = 'smile', w = 10) {
   if (kind === 'open') return `<path class="o" d="M${-w} ${y} Q0 ${y + w * 1.8} ${w} ${y} Z" fill="#c9595a"/>`;
   if (kind === 'o') return `<ellipse class="o" cx="0" cy="${y + 4}" rx="${w * .5}" ry="${w * .65}" fill="#c9595a"/>`;
@@ -37,10 +43,11 @@ const ARM = {
   hug: 'M0 0 Q14 24 30 22',
   pull: 'M0 0 Q20 2 42 -4',
 };
-function arms(kind, c, sx = 34, sy = 6, w = 15) {
+function arms(kind, c, sx = 34, sy = 6, w = 15, hand) {
   if (!kind || kind === 'none') return '';
   const [l, r] = Array.isArray(kind) ? kind : [kind, kind];
-  const one = (k, side) => `<g transform="translate(${side * sx} ${sy}) scale(${-side} 1)"><g class="arm arm${side > 0 ? 'R' : 'L'}"><path class="o" d="${ARM[k]}" fill="none" stroke-width="${w}" style="stroke-width:calc(${w}px + var(--lw)*2)"/><path d="${ARM[k]}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/></g></g>`;
+  const end = k => ARM[k].trim().split(/[ ,QML]+/).filter(Boolean).slice(-2).map(Number);
+  const one = (k, side) => { const [ex, ey] = end(k); return `<g transform="translate(${side * sx} ${sy}) scale(${-side} 1)"><g class="arm arm${side > 0 ? 'R' : 'L'}"><path class="o" d="${ARM[k]}" fill="none" stroke-width="${w}" style="stroke-width:calc(${w}px + var(--lw)*2)"/><path d="${ARM[k]}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/><circle class="o" cx="${ex}" cy="${ey}" r="${(w * .62).toFixed(1)}" fill="${hand || c}"/></g></g>`; };
   return one(l, -1) + one(r, 1);
 }
 
@@ -93,7 +100,9 @@ function animal(kind, o = {}) {
     lion: `<path class="fl" style="stroke-width:6;stroke:${c}" d="M36 70 Q74 70 72 36"/><circle cx="72" cy="34" r="8" fill="${c2}"/>`,
   })[kind] || '';
   const feet = `<ellipse class="o" cx="-20" cy="86" rx="16" ry="10" fill="${kind === 'sheep' ? c2 : c}"/><ellipse class="o" cx="20" cy="86" rx="16" ry="10" fill="${kind === 'sheep' ? c2 : c}"/>`;
-  return `${tail}${back}${feet}${body}${arms(o.arms === undefined ? 'down' : o.arms, kind === 'sheep' ? c2 : c)}${ears}<circle class="o" cx="0" cy="${hy}" r="${headR}" fill="${headFill}"/>${front}${face}${o.extra || ''}`;
+  const headSvg = `<circle class="o" cx="0" cy="${hy}" r="${headR}" fill="${headFill}"/>`;
+  const bodyShade = kind === 'sheep' ? '' : shade(`<ellipse class="o" cx="0" cy="40" rx="${small ? 34 : 42}" ry="${small ? 40 : 48}" fill="x"/>`);
+  return `${o.shadow === false ? '' : shadow()}${tail}${back}${feet}${body}${bodyShade}${arms(o.arms === undefined ? 'down' : o.arms, kind === 'sheep' ? c2 : c)}${ears}${headSvg}${shade(headSvg)}${front}${face}${o.extra || ''}`;
 }
 
 // ---------- ひと ----------
@@ -119,7 +128,9 @@ function person(kind, o = {}) {
   if (kind === 'oni') extra = `<path d="M-8 ${hy + 24} l3 6 l3 -6 M2 ${hy + 24} l3 6 l3 -6" fill="#fff"/>`;
   const head = `${hairB}<circle class="o" cx="0" cy="${hy}" r="${kind === 'baby' ? 44 : 42}" fill="${skin}"/>`;
   const face = eyes(hy - 2, 15, E, 5.5) + cheeks(hy + 14, 26, 8) + mouth(hy + 18, M, 9) + (kind === 'grandpa' ? `<path class="fl" style="stroke-width:3" d="M-24 ${hy - 16} h14 M10 ${hy - 16} h14"/>` : '');
-  return `${feet}${bodyD}${arms(o.arms === undefined ? 'down' : o.arms, skin, 30, 8, 13)}${head}${face}${hairF}${extra}${o.extra || ''}`;
+  const headShade = shade(`<circle class="o" cx="0" cy="${hy}" r="${kind === 'baby' ? 44 : 42}" fill="x"/>`);
+  const bodyShade = shade(kind === 'baby' ? `<ellipse class="o" cx="0" cy="40" rx="38" ry="44" fill="x"/>` : `<path class="o" d="M-30 0 Q-44 50 -46 84 H46 Q44 50 30 0 Z" fill="x"/>`);
+  return `${o.shadow === false ? '' : shadow(94, 44)}${feet}${bodyD}${bodyShade}${arms(o.arms === undefined ? 'down' : o.arms, cloth, 30, 8, 13, skin)}${head}${headShade}${face}${hairF}${extra}${o.extra || ''}`;
 }
 
 // ---------- ほかの いきもの ----------
@@ -129,11 +140,11 @@ function chick(o = {}) {
 }
 function bird(o = {}) { // きじ
   const c = o.c || '#5d8a6a', h = o.h || '#c9443a';
-  return `<path class="o" d="M30 20 L96 -6 L90 8 L34 34Z" fill="${o.tail || '#8a6a4b'}"/><ellipse class="o" cx="0" cy="24" rx="48" ry="36" fill="${c}"/><path class="o wingR" d="M-10 10 Q30 0 40 30 Q10 40 -10 10Z" fill="${o.w || '#a68a5a'}"/><circle class="o" cx="-34" cy="-18" r="26" fill="${o.n || '#3f6aa0'}"/><ellipse cx="-36" cy="-22" rx="12" ry="10" fill="${h}"/>${eyes(-22, 0, o.eyes, 5).replace(/cx="0"/, 'cx="-34"')}<path class="o" d="M-58 -18 L-74 -12 L-58 -8Z" fill="#e3b04a"/><path class="fl" d="M-10 58 v14 M10 58 v14"/>`;
+  return `<path class="o" d="M30 20 L96 -6 L90 8 L34 34Z" fill="${o.tail || '#8a6a4b'}"/><ellipse class="o" cx="0" cy="24" rx="48" ry="36" fill="${c}"/><path class="o wingR" d="M-10 10 Q30 0 40 30 Q10 40 -10 10Z" fill="${o.w || '#a68a5a'}"/><circle class="o" cx="-34" cy="-18" r="26" fill="${o.n || '#3f6aa0'}"/><ellipse cx="-36" cy="-22" rx="12" ry="10" fill="${h}"/>${eye1(-34, -22, o.eyes, 5)}<path class="o" d="M-58 -18 L-74 -12 L-58 -8Z" fill="#e3b04a"/><path class="fl" d="M-10 58 v14 M10 58 v14"/>`;
 }
 function turtle(o = {}) {
   const c = o.c || '#7aa86e', s = o.s || '#c9a35a';
-  return `<ellipse class="o" cx="-62" cy="10" rx="22" ry="20" fill="${c}"/>${eyes(4, 0, o.eyes, 5).replace(/cx="0"/, 'cx="-66"')}<path class="fl" d="M-74 20 q6 5 12 0"/><ellipse class="o" cx="-34" cy="44" rx="14" ry="10" fill="${c}"/><ellipse class="o" cx="34" cy="44" rx="14" ry="10" fill="${c}"/><path class="o" d="M54 30 L72 34 L54 40Z" fill="${c}"/><path class="o" d="M-56 36 Q-56 -30 0 -30 Q56 -30 56 36 Z" fill="${s}"/><path class="fl" style="opacity:.55" d="M-24 -26 L-14 6 L14 6 L24 -26 M-14 6 L-30 34 M14 6 L30 34 M-14 6 H14"/>`;
+  return `<ellipse class="o" cx="-62" cy="10" rx="22" ry="20" fill="${c}"/>${eye1(-66, 4, o.eyes, 5)}<path class="fl" d="M-74 20 q6 5 12 0"/><ellipse class="o" cx="-34" cy="44" rx="14" ry="10" fill="${c}"/><ellipse class="o" cx="34" cy="44" rx="14" ry="10" fill="${c}"/><path class="o" d="M54 30 L72 34 L54 40Z" fill="${c}"/><path class="o" d="M-56 36 Q-56 -30 0 -30 Q56 -30 56 36 Z" fill="${s}"/><path class="fl" style="opacity:.55" d="M-24 -26 L-14 6 L14 6 L24 -26 M-14 6 L-30 34 M14 6 L30 34 M-14 6 H14"/>`;
 }
 function frog(o = {}) {
   const c = o.c || '#86b56a';
@@ -189,13 +200,54 @@ const sparkle = (n = 6, r = 120, c = '#f0d36a') => Array.from({ length: n }, (_,
 const zzz = (x, y, c = 'var(--ink)') => `<g fill="${c}" font-size="34" font-weight="800" font-family="sans-serif"><text x="${x}" y="${y}" class="zz">z</text><text x="${x + 20}" y="${y - 20}" class="zz" style="animation-delay:.8s">z</text><text x="${x + 40}" y="${y - 40}" class="zz" style="animation-delay:1.6s">Z</text></g>`;
 
 // ---------- はいけい ----------
-const ground = (c = '#c2d7aa', y = 320, h = 90) => `<path class="bgo" d="M-20 ${y} Q100 ${y - 14} 200 ${y} Q300 ${y + 12} 420 ${y - 4} V${y + h} H-20Z" fill="${c}"/>`;
-const hills = (c1 = '#d5e3c2', c2 = '#c2d7aa', y = 260) => `<path d="M-20 ${y} Q80 ${y - 70} 180 ${y - 10} Q280 ${y - 80} 420 ${y - 20} V420 H-20Z" fill="${c1}"/><path d="M-20 ${y + 40} Q120 ${y - 10} 240 ${y + 30} Q330 ${y + 10} 420 ${y + 30} V420 H-20Z" fill="${c2}"/>`;
-const water = (c = '#9cc7da', y = 280) => `<path class="bgo" d="M-20 ${y} Q40 ${y - 10} 100 ${y} T220 ${y} T340 ${y} T460 ${y} V420 H-20Z" fill="${c}"/><path d="M40 ${y + 40} q20 -8 40 0 M200 ${y + 70} q20 -8 40 0 M300 ${y + 30} q20 -8 40 0" stroke="#fff" stroke-width="5" fill="none" opacity=".6" stroke-linecap="round"/>`;
-const floor = (c = '#e6d3b5', y = 300) => `<rect x="-20" y="${y}" width="440" height="${420 - y}" fill="${c}"/><path d="M-20 ${y} H420" stroke="rgba(0,0,0,.12)" stroke-width="4"/>`;
+// 色を明るく／暗くする（#rrggbb のみ）
+const tint = (hex, t) => { if (!/^#[0-9a-f]{6}$/i.test(hex)) return hex; const n = parseInt(hex.slice(1), 16); const f = (v) => Math.round(t > 0 ? v + (255 - v) * t : v * (1 + t)); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(f).map(v => v.toString(16).padStart(2, '0')).join(''); };
+// くさの束と小さな花（地面の手前に散らす）。seed で配置をかえる
+function tufts(y, c, n = 7, seed = 1) {
+  let out = '';
+  for (let i = 0; i < n; i++) {
+    const x = ((i * 61 + seed * 37) % 380) + 10, yy = y + 18 + ((i * 29 + seed * 13) % 60);
+    out += `<path d="M${x - 8} ${yy} q3 -14 6 -2 q2 -16 5 0 q4 -12 6 2" stroke="${tint(c, -.28)}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+    if (i % 3 === 1) out += `<circle cx="${x + 14}" cy="${yy - 4}" r="4" fill="#fbf4e6"/><circle cx="${x + 14}" cy="${yy - 4}" r="1.8" fill="#e8b84a"/>`;
+  }
+  return out;
+}
+// とおくの山なみ（空気遠近で うすく）
+const far = (y, c) => `<path d="M-20 ${y} Q40 ${y - 46} 110 ${y - 20} Q180 ${y - 64} 260 ${y - 24} Q330 ${y - 52} 420 ${y - 18} V${y + 30} H-20Z" fill="${tint(c, .45)}" opacity=".85"/><path d="M-20 ${y + 8} Q90 ${y - 22} 190 ${y + 4} Q300 ${y - 26} 420 ${y + 2} V${y + 40} H-20Z" fill="${tint(c, .25)}"/>`;
+const ground = (c = '#c2d7aa', y = 320, h = 90) => `${far(y - 6, c)}<path class="bgo" d="M-20 ${y} Q100 ${y - 14} 200 ${y} Q300 ${y + 12} 420 ${y - 4} V${y + h} H-20Z" fill="${c}"/><path d="M-20 ${y + 30} Q140 ${y + 18} 260 ${y + 34} Q340 ${y + 42} 420 ${y + 30} V${y + h} H-20Z" fill="${tint(c, -.07)}"/>${tufts(y, c, 7, Math.round(y))}`;
+const hills = (c1 = '#d5e3c2', c2 = '#c2d7aa', y = 260) => `${far(y - 40, c1)}<path d="M-20 ${y} Q80 ${y - 70} 180 ${y - 10} Q280 ${y - 80} 420 ${y - 20} V420 H-20Z" fill="${c1}"/><path d="M-20 ${y + 40} Q120 ${y - 10} 240 ${y + 30} Q330 ${y + 10} 420 ${y + 30} V420 H-20Z" fill="${c2}"/>${tufts(y + 40, c2, 6, 3)}`;
+const water = (c = '#9cc7da', y = 280) => `<path class="bgo" d="M-20 ${y} Q40 ${y - 10} 100 ${y} T220 ${y} T340 ${y} T460 ${y} V420 H-20Z" fill="${c}"/><path d="M-20 ${y + 50} Q100 ${y + 40} 200 ${y + 52} T420 ${y + 48} V420 H-20Z" fill="${tint(c, -.1)}"/><g stroke="#fff" stroke-width="4" fill="none" opacity=".65" stroke-linecap="round"><path d="M40 ${y + 26} q16 -7 32 0 q16 7 32 0"/><path d="M190 ${y + 74} q16 -7 32 0"/><path d="M290 ${y + 34} q16 -7 32 0 q16 7 32 0"/><path d="M110 ${y + 96} q16 -7 32 0"/></g>`;
+// へや：かべの腰板と、床板の木目
+const floor = (c = '#e6d3b5', y = 300) => `<rect x="-20" y="${y - 70}" width="440" height="70" fill="${tint(c, .35)}" opacity=".6"/><path d="M-20 ${y - 70} H420" stroke="${tint(c, -.15)}" stroke-width="3" opacity=".6"/><rect data-room="1" x="-20" y="${y}" width="440" height="${420 - y}" fill="${c}"/><g stroke="${tint(c, -.12)}" stroke-width="2.5">${[1, 2, 3].map(i => `<path d="M-20 ${y + i * 30} H420"/>`).join('')}${[60, 190, 320, 120, 260].map((x, i) => `<path d="M${x} ${y + Math.floor(i / 3) * 30 + (i < 3 ? 0 : 30)} v30"/>`).join('')}</g><path d="M-20 ${y} H420" stroke="rgba(0,0,0,.14)" stroke-width="5"/>`;
+// 空の雲（うすく、ふんわり）
+const clouds = (n = 2, seed = 0) => Array.from({ length: n }, (_, i) => { const x = (i * 170 + seed * 90) % 360 + 30, y = 40 + ((i + seed) % 2) * 40; return `<g transform="translate(${x} ${y}) scale(${.42 + (i % 2) * .12})" opacity=".85"><path d="M-60 20 Q-80 20 -76 0 Q-80 -24 -50 -22 Q-44 -50 -10 -42 Q10 -64 40 -40 Q76 -44 72 -10 Q90 10 62 20 Z" fill="#fff"/></g>`; }).join('');
+
+
+// ---------- 背景の小物 ----------
+const fence = (y = 300, c = '#c9a77a', x0 = -10, x1 = 410) => { let s = `<path d="M${x0} ${y - 22} H${x1} M${x0} ${y - 8} H${x1}" stroke="${tint(c, -.2)}" stroke-width="5"/>`; for (let x = x0 + 10; x < x1; x += 34) s += `<path d="M${x - 6} ${y} V${y - 34} l6 -7 l6 7 V${y}Z" fill="${c}" stroke="${tint(c, -.3)}" stroke-width="2"/>`; return s; };
+const birds = (x = 280, y = 70, c = '#5a4a44') => `<g stroke="${c}" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".7"><path d="M${x} ${y} q7 -7 14 0 q7 -7 14 0"/><path d="M${x + 34} ${y + 16} q5 -5 10 0 q5 -5 10 0"/></g>`;
+// 遠くの いえ（小さく）
+const farHouse = (x, y, s = .5, roof = '#b8665a') => `<g transform="translate(${x} ${y}) scale(${s})" opacity=".9"><path d="M-46 0 L0 -40 L46 0Z" fill="${roof}"/><rect x="-36" y="0" width="72" height="46" fill="#f4ead6"/><rect x="-10" y="18" width="20" height="28" fill="#8a6a4b"/><rect x="18" y="10" width="12" height="12" fill="#cfe2ec"/></g>`;
+// 遠くの 木（まるい木を いくつか）
+const farTrees = (y, c = '#8fb27e', n = 5, seed = 2) => Array.from({ length: n }, (_, i) => { const x = ((i * 83 + seed * 41) % 400); const r = 14 + (i * 7 + seed) % 10; return `<rect x="${x - 2}" y="${y - 4}" width="4" height="12" fill="#8a6a4b" opacity=".6"/><circle cx="${x}" cy="${y - r}" r="${r}" fill="${tint(c, .18)}" opacity=".9"/>`; }).join('');
+// 和風の山なみ（墨の濃淡で 3段）
+const mtns = (y = 230, c = '#8ea3a8') => `<path d="M-20 ${y} L50 ${y - 70} L100 ${y - 40} L170 ${y - 110} L240 ${y - 50} L290 ${y - 80} L360 ${y - 30} L420 ${y - 60} V${y + 40} H-20Z" fill="${tint(c, .45)}"/><path d="M-20 ${y + 20} L70 ${y - 30} L150 ${y + 5} L230 ${y - 40} L320 ${y + 10} L420 ${y - 20} V${y + 60} H-20Z" fill="${tint(c, .2)}"/><path d="M160 ${y - 110} L170 ${y - 110} L178 ${y - 98} L156 ${y - 96}Z" fill="#fbf8f0" opacity=".9"/>`;
+// まつの木
+const pine = (o = {}) => `<path class="o" d="M-6 80 Q-2 20 -12 -20 Q0 -10 6 -40 Q4 20 8 80Z" fill="${o.t || '#7a5a44'}"/>${[[-30, -40, 46], [24, -16, 40], [-14, 6, 36], [10, -66, 34]].map(([x, y, w]) => `<ellipse class="o" cx="${x}" cy="${y}" rx="${w}" ry="${w * .36}" fill="${o.c || '#5f7f5a'}"/>`).join('')}`;
+// まど（そとの空とカーテン）
+const windowFrame = (o = {}) => `<rect class="o" x="-60" y="-50" width="120" height="100" rx="6" fill="${o.sky || '#cfe6f2'}"/>${o.night ? `<circle cx="22" cy="-16" r="14" fill="#f3e6a0"/>` : `<g transform="translate(18 -14) scale(.3)" opacity=".9"><path d="M-60 20 Q-80 20 -76 0 Q-80 -24 -50 -22 Q-44 -50 -10 -42 Q10 -64 40 -40 Q76 -44 72 -10 Q90 10 62 20 Z" fill="#fff"/></g>`}<path class="o" d="M0 -50 V50 M-60 0 H60" fill="none"/><path class="o" d="M-70 -56 Q-48 0 -66 56 H-46 Q-34 0 -40 -56Z M70 -56 Q48 0 66 56 H46 Q34 0 40 -56Z" fill="${o.curtain || '#e0a89a'}"/><rect class="o" x="-76" y="-62" width="152" height="10" rx="5" fill="#a87a55"/>`;
+// えがくがく（かべの絵）
+const picture = (o = {}) => `<rect class="o" x="-30" y="-24" width="60" height="48" rx="3" fill="#a87a55"/><rect x="-22" y="-16" width="44" height="32" fill="${o.c || '#f2e6c8'}"/><path d="M-22 16 L-6 -2 L6 8 L14 0 L22 16Z" fill="#8fb27e"/><circle cx="10" cy="-8" r="4" fill="#f0c95a"/>`;
+const rug = (o = {}) => `<ellipse class="o" cx="0" cy="0" rx="${o.rx || 130}" ry="${o.ry || 22}" fill="${o.c || '#d9a39a'}"/><ellipse cx="0" cy="0" rx="${(o.rx || 130) * .75}" ry="${(o.ry || 22) * .6}" fill="none" stroke="#fbf4e6" stroke-width="3" stroke-dasharray="8 6" opacity=".8"/>`;
+// はたけの うね
+const furrows = (y, c = '#b98c5e') => `<path d="M-20 ${y} Q200 ${y - 16} 420 ${y} V420 H-20Z" fill="${c}"/>${[0, 1, 2, 3].map(i => `<path d="M-20 ${y + 18 + i * 24} Q200 ${y + 4 + i * 26} 420 ${y + 18 + i * 24}" stroke="${tint(c, -.18)}" stroke-width="5" fill="none" opacity=".55"/>`).join('')}`;
+
+// ページの絵の うしろに 背景を足す。fn(page) が返す svg を いちばん奥に置く（'' なら足さない）
+const backdrop = (pages, fn) => pages.map(p => { const b = typeof fn === 'function' ? fn(p) : fn; return b ? Object.assign(p, { svg: b + p.svg }) : p; });
+const isRoom = p => p.svg.includes('data-room');
 
 window.K = { at, eyes, mouth, cheeks, arms, animal, person, chick, bird, turtle, frog, fish, ant,
   sun, moon, star, cloud, tree, flower, apple, banana, strawberry, bread, onigiri, peach, kabu, ball, balloon, car, bush, box, lid, hole, mountain,
   shirt, cup, bowl, shoe, toothbrush, drop, heart, drum, bed, blanket, lamp, door, shower, popcorn, house, sparkle, zzz,
-  ground, hills, water, floor, INK };
+  ground, hills, water, floor, clouds, tufts, far, tint, shade, shadow, eye1, fence, birds, farHouse, farTrees, mtns, pine, windowFrame, picture, rug, furrows, backdrop, isRoom, INK };
 })();
