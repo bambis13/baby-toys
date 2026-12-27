@@ -294,7 +294,7 @@ function ant(o = {}) {
 }
 
 // ---------- もの ----------
-const sun = (o = {}) => { const c = o.c || '#f2c14e', r = o.r || '#e9a23b';
+const sun__ = (o = {}) => { const c = o.c || '#f2c14e', r = o.r || '#e9a23b';
   return `<g class="rays">${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6, r1 = 54, r2 = i % 2 ? 68 : 76; return `<line class="ray" x1="${n1(Math.cos(a) * r1)}" y1="${n1(Math.sin(a) * r1)}" x2="${n1(Math.cos(a) * r2)}" y2="${n1(Math.sin(a) * r2)}" stroke="${r}" stroke-width="8" stroke-linecap="round"/>`; }).join('')}</g><circle class="o" r="42" fill="${c}"/><circle r="30" fill="${tint(c, .22)}" opacity=".6"/>${o.face ? eyes(-4, 13, o.eyes || 'happy', 5) + mouth(9, 'smile', 9) + cheeks(10, 25, 7) : ''}`; };
 const moon = (o = {}) => `<path class="o" d="M8 -52 a54 54 0 1 0 44 82 a43 43 0 1 1 -44 -82Z" fill="${o.c || '#f3e3a0'}"/>${o.face ? '<path class="fl" d="M-14 -2 q6 6 12 0"/><path class="fl" d="M-10 20 q8 6 14 0"/><circle class="ck" cx="-24" cy="12" r="6"/>' : ''}`;
 const star = (o = {}) => { const r1 = o.r || 30, r2 = r1 * .5; return `<path class="o" d="${Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? r2 : r1; return (i ? 'L' : 'M') + n1(Math.cos(a) * r) + ' ' + n1(Math.sin(a) * r); }).join(' ')}Z" fill="${o.c || '#f4d164'}" stroke-linejoin="round"/>${o.face ? eyes(r1 * .02, r1 * .2, 'happy', r1 * .07) + cheeks(r1 * .2, r1 * .34, r1 * .08) : ''}`; };
@@ -316,7 +316,7 @@ const bread = (o = {}) => { const c = o.c || '#d79c52';
 const onigiri = (o = {}) => `<path class="o" d="M0 -52 C16 -52 30 -22 46 12 C58 38 44 44 30 44 H-30 C-44 44 -58 38 -46 12 C-30 -22 -16 -52 0 -52Z" fill="#fffaf0"/><g fill="#e9e2d2">${[[-12, -18], [10, -26], [22, -2], [-24, 2], [2, -4]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="2.6" ry="1.8"/>`).join('')}</g><path class="o" d="M-24 14 H24 V44 H-24Z" fill="#3a4a3e"/>${o.face ? eyes(-12, 13, o.eyes || 'open', 4) + mouth(-3, 'smile', 6) + cheeks(-2, 24, 5) : ''}`;
 function peach(o = {}) { const c = o.c || '#f5a99b';
   return `<path class="o" d="M0 -42 C-28 -70 -50 -54 -52 -44 C-34 -30 -14 -34 0 -42Z" fill="#7fae6a"/><path class="o" d="M2 -42 C26 -66 46 -52 48 -42 C32 -30 14 -34 2 -42Z" fill="#6f9d5c"/><path class="o" d="M0 -40 C-42 -62 -74 -12 -56 26 C-42 56 -12 64 0 56 C12 64 42 56 56 26 C74 -12 42 -62 0 -40Z" fill="${c}"/><path d="M0 -40 C-16 -8 -12 30 0 56" stroke="${tint(c, -.16)}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M-36 -14 C-44 4 -40 24 -30 36" stroke="#fffaf0" stroke-width="8" fill="none" opacity=".45" stroke-linecap="round"/><ellipse cx="30" cy="20" rx="16" ry="20" fill="${tint(c, -.1)}" opacity=".45"/>`; }
-const kabu = (o = {}) => { const c = o.c || '#fbf6ea', g = '#6f9d5c';
+const kabu__ = (o = {}) => { const c = o.c || '#fbf6ea', g = '#6f9d5c';
   return `<g class="leaves">${[[-34, '#7fae6a'], [-12, g], [10, '#7fae6a'], [32, g]].map(([a, col]) => `<g transform="rotate(${a * .8} 0 -40)"><path class="o" d="M0 -40 C-22 -80 -18 -118 0 -140 C18 -118 22 -80 0 -40Z" fill="${col}"/><path d="M0 -50 V-124" stroke="${tint(col, .3)}" stroke-width="3" stroke-linecap="round"/></g>`).join('')}</g>`
     + `<path class="o" d="M0 -48 C-52 -50 -70 -2 -52 32 C-38 56 -14 62 -5 84 Q0 94 5 84 C14 62 38 56 52 32 C70 -2 52 -50 0 -48Z" fill="${c}"/><path d="M-30 -40 Q0 -30 30 -40" stroke="#e9d9e6" stroke-width="8" fill="none" stroke-linecap="round" opacity=".8"/><path d="M-38 -16 C-46 6 -40 26 -28 36" stroke="#fff" stroke-width="8" fill="none" opacity=".7" stroke-linecap="round"/><path d="M30 6 h12 M24 22 h10" stroke="#e6dccb" stroke-width="3" stroke-linecap="round"/>${o.face ? eyes(-2, 16, o.eyes || 'happy', 5) + mouth(14, 'smile', 8) + cheeks(12, 30, 7) : ''}`; };
 const ball = (o = {}) => { const c = o.c || '#d9523f', c2 = o.c2 || '#fbf6ea';
@@ -366,11 +366,12 @@ const zzz = (x, y, c = 'var(--ink)') => `<g fill="${c}" font-size="30" font-weig
 
 // ---------- はいけい ----------
 // 小さな木（まる・しずく・さんかくの 3 しゅるい）
-const miniTree = (x, y, h, c, kind = 0) => { const t = '#8f6a4c';
+const miniTree__ = (x, y, h, c, kind = 0) => { const t = '#8f6a4c';
   const top = kind === 1 ? `<path d="M${x} ${y - h} C${x + h * .34} ${y - h * .6} ${x + h * .3} ${y - h * .26} ${x} ${y - h * .22} C${x - h * .3} ${y - h * .26} ${x - h * .34} ${y - h * .6} ${x} ${y - h}Z" fill="${c}"/>`
     : kind === 2 ? `<path d="M${x} ${y - h} L${x + h * .3} ${y - h * .2} H${x - h * .3}Z" fill="${c}" stroke="${c}" stroke-width="4" stroke-linejoin="round"/>`
       : `<circle cx="${x}" cy="${y - h * .62}" r="${n1(h * .36)}" fill="${c}"/>`;
   return `<path d="M${x} ${y} V${y - h * .5}" stroke="${t}" stroke-width="${n1(Math.max(2.5, h * .09))}" stroke-linecap="round" opacity=".8"/>${top}`; };
+const miniTree = (...a) => `<g class="scn">${miniTree__(...a)}</g>`;
 // くさの束と小さな花（地面の手前に散らす）。seed で配置をかえる
 function tufts(y, c, n = 7, seed = 1) {
   let out = '';
@@ -380,27 +381,32 @@ function tufts(y, c, n = 7, seed = 1) {
     if (i % 3 === 1) out += `<path d="M${x} ${yy} v-13" stroke="${d}" stroke-width="2.5" stroke-linecap="round"/><g fill="${['#fffaf0', '#f6d06a', '#f3aca3'][i % 3 === 1 ? (i + seed) % 3 : 0]}">${[0, 90, 180, 270].map(a => `<circle cx="${n1(x + Math.cos(a * Math.PI / 180) * 3.6)}" cy="${n1(yy - 15 + Math.sin(a * Math.PI / 180) * 3.6)}" r="3"/>`).join('')}</g><circle cx="${x}" cy="${yy - 15}" r="2" fill="#e9a23b"/>`;
     else out += `<path d="M${x - 6} ${yy} q1 -10 -3 -15 M${x} ${yy} v-18 M${x + 6} ${yy} q-1 -10 3 -15" stroke="${d}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
   }
-  return out;
+  return `<g class="scn">${out}</g>`;
 }
 // とおくの丘（うすい色を 2 段）
-const far = (y, c) => `<path d="M-20 ${y} C40 ${y - 50} 110 ${y - 44} 170 ${y - 12} C230 ${y - 62} 320 ${y - 56} 420 ${y - 8} V${y + 40} H-20Z" fill="${tint(c, .42)}"/><path d="M-20 ${y + 10} C80 ${y - 26} 160 ${y - 14} 220 ${y + 6} C300 ${y - 24} 360 ${y - 16} 420 ${y + 4} V${y + 44} H-20Z" fill="${tint(c, .2)}"/>`;
-const ground = (c = '#c2d7aa', y = 320, h = 90) => `${far(y - 6, c)}<g opacity=".85">${miniTree(40, y - 4, 38, tint(c, -.12), 1)}${miniTree(356, y - 8, 46, tint(c, -.17), 0)}${miniTree(322, y - 4, 30, tint(c, -.08), 2)}</g><path class="bgo" d="M-20 ${y} C80 ${y - 14} 160 ${y - 10} 220 ${y} C300 ${y + 10} 360 ${y + 4} 420 ${y - 6} V${y + h + 20} H-20Z" fill="${c}"/><path d="M-20 ${y + 34} C100 ${y + 20} 220 ${y + 26} 280 ${y + 38} C340 ${y + 46} 380 ${y + 40} 420 ${y + 32} V${y + h + 20} H-20Z" fill="${tint(c, -.07)}"/>${tufts(y, c, 7, Math.round(y))}`;
-const hills = (c1 = '#d5e3c2', c2 = '#c2d7aa', y = 260) => `${far(y - 40, c1)}<path d="M-20 ${y} C60 ${y - 70} 140 ${y - 50} 190 ${y - 12} C260 ${y - 84} 350 ${y - 70} 420 ${y - 20} V420 H-20Z" fill="${c1}"/><g opacity=".8">${miniTree(60, y - 40, 34, tint(c2, -.14), 1)}${miniTree(300, y - 52, 40, tint(c2, -.18), 0)}${miniTree(334, y - 44, 28, tint(c2, -.1), 2)}</g><path d="M-20 ${y + 40} C100 ${y - 10} 200 ${y + 6} 250 ${y + 28} C320 ${y + 6} 380 ${y + 14} 420 ${y + 30} V420 H-20Z" fill="${c2}"/>${tufts(y + 40, c2, 6, 3)}`;
+const far__ = (y, c) => `<path d="M-20 ${y} C40 ${y - 50} 110 ${y - 44} 170 ${y - 12} C230 ${y - 62} 320 ${y - 56} 420 ${y - 8} V${y + 40} H-20Z" fill="${tint(c, .42)}"/><path d="M-20 ${y + 10} C80 ${y - 26} 160 ${y - 14} 220 ${y + 6} C300 ${y - 24} 360 ${y - 16} 420 ${y + 4} V${y + 44} H-20Z" fill="${tint(c, .2)}"/>`;
+const far = (...a) => `<g class="scn">${far__(...a)}</g>`;
+const ground = (c = '#c2d7aa', y = 320, h = 90) => `${far(y - 6, c)}<g opacity=".85">${miniTree(40, y - 4, 38, tint(c, -.12), 1)}${miniTree(356, y - 8, 46, tint(c, -.17), 0)}${miniTree(322, y - 4, 30, tint(c, -.08), 2)}</g><path class="bgo" d="M-20 ${y} C80 ${y - 14} 160 ${y - 10} 220 ${y} C300 ${y + 10} 360 ${y + 4} 420 ${y - 6} V${y + h + 20} H-20Z" fill="${c}"/><path class="bg2" d="M-20 ${y + 34} C100 ${y + 20} 220 ${y + 26} 280 ${y + 38} C340 ${y + 46} 380 ${y + 40} 420 ${y + 32} V${y + h + 20} H-20Z" fill="${tint(c, -.07)}"/>${tufts(y, c, 7, Math.round(y))}`;
+const hills = (c1 = '#d5e3c2', c2 = '#c2d7aa', y = 260) => `${far(y - 40, c1)}<path class="bgo" d="M-20 ${y} C60 ${y - 70} 140 ${y - 50} 190 ${y - 12} C260 ${y - 84} 350 ${y - 70} 420 ${y - 20} V420 H-20Z" fill="${c1}"/><g opacity=".8">${miniTree(60, y - 40, 34, tint(c2, -.14), 1)}${miniTree(300, y - 52, 40, tint(c2, -.18), 0)}${miniTree(334, y - 44, 28, tint(c2, -.1), 2)}</g><path class="bgo" d="M-20 ${y + 40} C100 ${y - 10} 200 ${y + 6} 250 ${y + 28} C320 ${y + 6} 380 ${y + 14} 420 ${y + 30} V420 H-20Z" fill="${c2}"/>${tufts(y + 40, c2, 6, 3)}`;
 const water = (c = '#9cc7da', y = 280) => `<path class="bgo" d="M-20 ${y} H420 V420 H-20Z" fill="${c}"/><path d="M-20 ${y + 54} C80 ${y + 44} 160 ${y + 60} 240 ${y + 52} C320 ${y + 44} 380 ${y + 56} 420 ${y + 50} V420 H-20Z" fill="${tint(c, -.1)}"/><g stroke="#fffaf0" stroke-width="4" fill="none" opacity=".75" stroke-linecap="round"><path d="M30 ${y + 22} q14 -8 28 0 q14 8 28 0"/><path d="M180 ${y + 78} q14 -8 28 0 q14 8 28 0"/><path d="M290 ${y + 30} q14 -8 28 0"/><path d="M96 ${y + 100} q14 -8 28 0"/><path d="M330 ${y + 96} q14 -8 28 0 q14 8 28 0"/></g>`;
 // へや：かべ紙と、はばき、床板
-const floor = (c = '#e6d3b5', y = 300) => `<g data-room="1"><rect x="-20" y="${y - 16}" width="440" height="16" fill="${tint(c, -.06)}"/><rect x="-20" y="${y}" width="440" height="${420 - y}" fill="${c}"/><g stroke="${tint(c, -.14)}" stroke-width="2.5">${[1, 2, 3].map(i => `<path d="M-20 ${y + i * 30} H420"/>`).join('')}${[60, 190, 320, 120, 260].map((x, i) => `<path d="M${x} ${y + (i < 3 ? 0 : 30)} v30"/>`).join('')}</g><path d="M-20 ${y} H420" stroke="${tint(c, -.24)}" stroke-width="4"/></g>`;
+const floor = (c = '#e6d3b5', y = 300) => `<g data-room="1"><rect x="-20" y="${y - 16}" width="440" height="16" fill="${tint(c, -.06)}"/><rect class="bgo" x="-20" y="${y}" width="440" height="${420 - y}" fill="${c}"/><g stroke="${tint(c, -.14)}" stroke-width="2.5">${[1, 2, 3].map(i => `<path d="M-20 ${y + i * 30} H420"/>`).join('')}${[60, 190, 320, 120, 260].map((x, i) => `<path d="M${x} ${y + (i < 3 ? 0 : 30)} v30"/>`).join('')}</g><path d="M-20 ${y} H420" stroke="${tint(c, -.24)}" stroke-width="4"/></g>`;
 // 水面の手前がわ（ういている物の下を かくす）
 const waves = (y, c = '#9cc7da') => `<path d="M-20 ${y} ${Array.from({ length: 11 }, () => 'q10 -9 20 0 t20 0').join(' ')} V420 H-20Z" fill="${c}"/><path d="M-20 ${y} ${Array.from({ length: 11 }, () => 'q10 -9 20 0 t20 0').join(' ')}" stroke="#fffaf0" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".7"/>`;
 // 空の雲（平らな白）
-const clouds = (n = 2, seed = 0) => Array.from({ length: n }, (_, i) => { const x = (i * 170 + seed * 90) % 340 + 40, y = 44 + ((i + seed) % 2) * 44; return `<g transform="translate(${x} ${y}) scale(${.5 + (i % 2) * .16})" opacity=".92"><path d="${cloudD}" fill="#fffaf0"/></g>`; }).join('');
+const clouds__ = (n = 2, seed = 0) => Array.from({ length: n }, (_, i) => { const x = (i * 170 + seed * 90) % 340 + 40, y = 44 + ((i + seed) % 2) * 44; return `<g transform="translate(${x} ${y}) scale(${.5 + (i % 2) * .16})" opacity=".92"><path d="${cloudD}" fill="#fffaf0"/></g>`; }).join('');
+const clouds = (...a) => `<g class="scn">${clouds__(...a)}</g>`;
 
 // ---------- 背景の小物 ----------
 const fence = (y = 300, c = '#c9a77a', x0 = -10, x1 = 410) => { let s = `<path d="M${x0} ${y - 24} H${x1} M${x0} ${y - 9} H${x1}" stroke="${tint(c, -.18)}" stroke-width="5"/>`; for (let x = x0 + 10; x < x1; x += 34) s += `<path d="M${x - 6} ${y} V${y - 34} l6 -7 l6 7 V${y}Z" fill="${c}" stroke="${tint(c, -.28)}" stroke-width="2" stroke-linejoin="round"/>`; return s; };
-const birds = (x = 280, y = 70, c = '#5a4a44') => `<g stroke="${c}" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".7"><path d="M${x} ${y} q7 -7 14 0 q7 -7 14 0"/><path d="M${x + 34} ${y + 16} q5 -5 10 0 q5 -5 10 0"/></g>`;
+const birds__ = (x = 280, y = 70, c = '#5a4a44') => `<g stroke="${c}" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".7"><path d="M${x} ${y} q7 -7 14 0 q7 -7 14 0"/><path d="M${x + 34} ${y + 16} q5 -5 10 0 q5 -5 10 0"/></g>`;
+const birds = (...a) => `<g class="scn">${birds__(...a)}</g>`;
 // 遠くの いえ（小さく）
-const farHouse = (x, y, s = .5, roof = '#c9584a') => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="14" y="-40" width="12" height="22" fill="#b98a5c"/><path d="M-48 2 L0 -40 L48 2Z" fill="${roof}" stroke="${roof}" stroke-width="6" stroke-linejoin="round"/><rect x="-36" y="0" width="72" height="46" fill="#fbf1dc"/><rect x="-10" y="18" width="20" height="28" rx="3" fill="#8f6a4c"/><rect x="16" y="10" width="13" height="13" rx="2" fill="#bfdde8"/><rect x="-30" y="10" width="13" height="13" rx="2" fill="#bfdde8"/></g>`;
+const farHouse__ = (x, y, s = .5, roof = '#c9584a') => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="14" y="-40" width="12" height="22" fill="#b98a5c"/><path d="M-48 2 L0 -40 L48 2Z" fill="${roof}" stroke="${roof}" stroke-width="6" stroke-linejoin="round"/><rect x="-36" y="0" width="72" height="46" fill="#fbf1dc"/><rect x="-10" y="18" width="20" height="28" rx="3" fill="#8f6a4c"/><rect x="16" y="10" width="13" height="13" rx="2" fill="#bfdde8"/><rect x="-30" y="10" width="13" height="13" rx="2" fill="#bfdde8"/></g>`;
+const farHouse = (...a) => `<g class="scn">${farHouse__(...a)}</g>`;
 // 遠くの 木（かたちを まぜて ならべる）
-const farTrees = (y, c = '#8fb27e', n = 5, seed = 2) => Array.from({ length: n }, (_, i) => { const x = ((i * 83 + seed * 41) % 390) + 5, h = 34 + (i * 7 + seed * 3) % 22; return miniTree(x, y, h, tint(c, ((i + seed) % 3) * .1 - .06), (i + seed) % 3); }).join('');
+const farTrees__ = (y, c = '#8fb27e', n = 5, seed = 2) => Array.from({ length: n }, (_, i) => { const x = ((i * 83 + seed * 41) % 390) + 5, h = 34 + (i * 7 + seed * 3) % 22; return miniTree(x, y, h, tint(c, ((i + seed) % 3) * .1 - .06), (i + seed) % 3); }).join('');
+const farTrees = (...a) => `<g class="scn">${farTrees__(...a)}</g>`;
 // 和風の山なみ（うすい色を 3 段）
 const mtns = (y = 230, c = '#8ea3a8') => `<path d="M-20 ${y} L50 ${y - 70} L100 ${y - 40} L170 ${y - 110} L240 ${y - 50} L290 ${y - 80} L360 ${y - 30} L420 ${y - 60} V${y + 40} H-20Z" fill="${tint(c, .5)}" stroke="${tint(c, .5)}" stroke-width="8" stroke-linejoin="round"/><path d="M148 ${y - 80} L170 ${y - 112} L192 ${y - 86} L182 ${y - 92} L172 ${y - 82} L162 ${y - 92}Z" fill="#fffaf0" stroke="#fffaf0" stroke-width="5" stroke-linejoin="round"/><path d="M-20 ${y + 20} L70 ${y - 30} L150 ${y + 5} L230 ${y - 40} L320 ${y + 10} L420 ${y - 20} V${y + 60} H-20Z" fill="${tint(c, .22)}" stroke="${tint(c, .22)}" stroke-width="8" stroke-linejoin="round"/>`;
 // まつの木
@@ -413,12 +419,15 @@ const windowFrame = (o = {}) => { const cur = o.curtain || '#e9a99a';
 const picture = (o = {}) => `<rect class="o" x="-32" y="-26" width="64" height="52" rx="3" fill="#a9774f"/><rect x="-24" y="-18" width="48" height="36" fill="${o.c || '#f6ead0'}"/><path d="M-24 18 L-8 -2 L4 10 L12 2 L24 18Z" fill="#7fae6a"/><circle cx="12" cy="-8" r="5" fill="#f2c14e"/>`;
 const rug = (o = {}) => `<ellipse class="o" cx="0" cy="0" rx="${o.rx || 130}" ry="${o.ry || 22}" fill="${o.c || '#e29a8c'}"/><ellipse cx="0" cy="0" rx="${(o.rx || 130) * .78}" ry="${(o.ry || 22) * .62}" fill="none" stroke="#fbf4e6" stroke-width="3" stroke-dasharray="8 6" opacity=".85"/>`;
 // はたけの うね
-const furrows = (y, c = '#b98c5e') => `<path d="M-20 ${y} C100 ${y - 14} 300 ${y - 14} 420 ${y} V420 H-20Z" fill="${c}"/>${[0, 1, 2, 3].map(i => `<path d="M-20 ${y + 20 + i * 24} C100 ${y + 8 + i * 25} 300 ${y + 8 + i * 25} 420 ${y + 20 + i * 24}" stroke="${tint(c, -.16)}" stroke-width="5" fill="none" opacity=".6" stroke-linecap="round"/>`).join('')}<g fill="${tint(c, .22)}">${[[40, 14], [130, 40], [250, 20], [330, 52], [190, 66], [70, 70], [370, 22]].map(([x, d]) => `<ellipse cx="${x}" cy="${y + d}" rx="5" ry="2.5"/>`).join('')}</g>`;
+const furrows = (y, c = '#b98c5e') => `<path class="bgo" d="M-20 ${y} C100 ${y - 14} 300 ${y - 14} 420 ${y} V420 H-20Z" fill="${c}"/>${[0, 1, 2, 3].map(i => `<path d="M-20 ${y + 20 + i * 24} C100 ${y + 8 + i * 25} 300 ${y + 8 + i * 25} 420 ${y + 20 + i * 24}" stroke="${tint(c, -.16)}" stroke-width="5" fill="none" opacity=".6" stroke-linecap="round"/>`).join('')}<g fill="${tint(c, .22)}">${[[40, 14], [130, 40], [250, 20], [330, 52], [190, 66], [70, 70], [370, 22]].map(([x, d]) => `<ellipse cx="${x}" cy="${y + d}" rx="5" ry="2.5"/>`).join('')}</g>`;
 
 // ページの絵の うしろに 背景を足す。fn(page) が返す svg を いちばん奥に置く（'' なら足さない）
 const backdrop = (pages, fn) => pages.map(p => { const b = typeof fn === 'function' ? fn(p) : fn; return b ? Object.assign(p, { svg: b + p.svg }) : p; });
 const isRoom = p => p.svg.includes('data-room');
 
+// かげえの本（kage）でも色を残す物
+const kabu = (...a) => `<g class="col">${kabu__(...a)}</g>`;
+const sun = (...a) => `<g class="col">${sun__(...a)}</g>`;
 window.K = { at, eyes, mouth, cheeks, arms, animal, person, chick, bird, turtle, frog, fish, ant,
   sun, moon, star, cloud, tree, flower, apple, banana, strawberry, bread, onigiri, peach, kabu, ball, balloon, car, bush, box, lid, hole, mountain,
   shirt, cup, bowl, shoe, toothbrush, drop, heart, drum, bed, blanket, inBed, plate, lamp, door, shower, popcorn, house, sparkle, zzz,

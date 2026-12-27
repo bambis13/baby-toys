@@ -55,6 +55,13 @@
   .art { width: min(94vw, 54vh); height: min(94vw, 54vh); cursor: pointer; border-radius: 14px; flex: none;
     overflow: hidden; box-shadow: 0 2px 0 rgba(74,58,44,.08), 0 8px 18px rgba(74,58,44,.16); }
   .art { position: relative; }
+  .page .art { border-radius: 0; box-shadow: none; }
+  .page .art::after { display: none; }
+  /* 地面や床は 画面の左右いっぱいまで（上下は絵の四角で切る） */
+  .page .art, .page .art svg { overflow: visible; }
+  .page .art svg { clip-path: inset(0 -8% 0 -8%); }
+  /* pop：絵の下に しましまの帯 */
+  .page[data-style=pop] .art::after { display: block; opacity: 1; inset: auto -4vw -3.4vh -4vw; height: 2.2vh; background: repeating-linear-gradient(90deg, #fff 0 16px, #ff4b3a 16px 32px); }
   /* 紙のざらつきを 絵ぜんたいに 1 枚だけ重ねる（動かないので軽い） */
   .art::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .5;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .18 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
@@ -93,8 +100,7 @@
   @keyframes hint { 0%,100%{opacity:0; transform:translateX(0)} 50%{opacity:.7; transform:translateX(-14px)} }
 
   /* ---------- 画風 ----------
-     絵の形は books/kit.js で共通。平らな色の面を重ねた、版画・切り絵ふうの絵。
-     本ごとの style で線だけを変える（ぼかしや ゆがみのフィルタは重いので使わない）。
+     絵の形は books/kit.js で共通。本ごとの style で、線・色・背景・紙の感じを描き分ける。
      .o = ふちどりのある面（ふちの色は K.ink が面の色から作って stroke 属性に入れる）、.ol = 太い線のふち、.tb = 太い線、
      .fl = 顔などの線、.f = 目などの塗り、.mo = あけた口、.ck = ほっぺ、.ch = ひとまとまりの絵 */
   [data-style] { --ink: #43342c; --lw: 2.6px; --flw: 3.4px; }
@@ -107,16 +113,50 @@
   [data-style] .ck { fill: #ee8f86; opacity: .5; }
   [data-style] .bgo { stroke: none; }
   [data-style] .gsh { fill: rgba(60,40,20,.13); }
-  /* soft（きほん）：面と同じ色みの、こいめの ふちどり */
-  /* ink：こげ茶の細い線（むかしばなし） */
-  [data-style=ink] { --ink: #3a2c25; --lw: 3px; --flw: 3.6px; }
-  [data-style=ink] .o, [data-style=ink] .ol { stroke: var(--ink); }
-  /* bold：太いこげ茶の線と、はっきりした色（あかちゃん絵本の定番） */
-  [data-style=bold] { --ink: #2c2420; --lw: 5px; --flw: 5px; }
-  [data-style=bold] .o, [data-style=bold] .ol { stroke: var(--ink); }
-  [data-style=bold] .ck { opacity: .75; }
-  /* flat：線なし（いろ・かたちの本） */
-  [data-style=flat] { --lw: 0px; --flw: 4.5px; }
+  /* 本ごとの画風。どれも：背景は 1 色のベタ、遠くの景色（.scn）は描かない、つやの線（.wh）なし、
+     手で切った・描いたような ゆらぎ（#wob / #torn）を ひとまとまりの絵（.ch）ごとに掛ける（動かすときは合成だけなので軽い）。
+     cut   線なしの色の面、あざやかなベタ背景（おと・いろ）
+     pop   黒い背景に はっきりした色と もよう（かず・かたち）
+     thick 太い だいだい茶の線と ベタ塗り（たべもの・くらし・ねこ）
+     thin  白い紙に 細い茶色の線と あわい色（まねっこ・だれかな・おおきいちいさい）
+     kage  白い紙に 黒い かげえ、だいじな物だけ色つき（.col）（かぶ・うさぎとかめ）
+     torn  ちぎり絵。線なし、白い ちぎり口（おやすみ・おむすび・ももたろう）
+     naive 太い こん色の線と つよい色（こぶた） */
+  [data-style] .scn, [data-style] .wh, [data-style] .gsh { display: none; }
+  [data-style] .ch { filter: url(#wob); }
+  [data-style=cut] { --lw: 0px; --flw: 4.5px; --ink: #2b2420; }
+  [data-style=cut] .art svg, [data-style=cut].cv svg { filter: saturate(1.5) contrast(1.05); }
+  [data-style=cut] .ck { display: none; }
+  [data-style=pop] { --lw: 0px; --flw: 5px; --ink: #1d1b1b; }
+  [data-style=pop] .art svg, [data-style=pop].cv svg { filter: saturate(1.7) contrast(1.08); }
+  [data-style=pop] .ck { display: none; }
+  [data-style=thick] { --ink: #5a2f1c; --lw: 5px; --flw: 4.5px; }
+  [data-style=thick] .o, [data-style=thick] .ol { stroke: #c9622c; }
+  [data-style=thick] .art svg, [data-style=thick].cv svg { filter: saturate(1.25); }
+  [data-style=thick] .ck { fill: #f08a5a; opacity: .9; }
+  [data-style=thin] { --ink: #6b4a3a; --lw: 2.2px; --flw: 2.6px; }
+  [data-style=thin] .o, [data-style=thin] .ol { stroke: var(--ink); }
+  [data-style=thin] .art svg, [data-style=thin].cv svg { filter: saturate(.82); }
+  [data-style=thin] .ck { opacity: .4; }
+  [data-style=thin] .bgo { fill: #fdfbf5; stroke: var(--ink); stroke-width: 2.2px; }
+  [data-style=thin] .bg2, [data-style=kage] .bg2 { display: none; }
+    [data-style=kage] { --ink: #fdfcf8; --lw: 2px; --flw: 3.4px; }
+  [data-style=kage] svg [fill]:not([fill=none]):not(.col, .col *, .f, .bgo) { fill: #25211f; }
+  [data-style=kage] svg [stroke]:not([stroke=none]):not(.col, .col *, .o) { stroke: #25211f; }
+  [data-style=kage] .o:not(.col, .col *) { stroke: #fdfcf8; }
+  [data-style=kage] .ck, [data-style=kage] .mo:not(.col *) { display: none; }
+  [data-style=kage] .col .o { stroke: #25211f; stroke-width: 3.5px; }
+  [data-style=kage] .col .f { fill: #25211f; } [data-style=kage] .col .fl { stroke: #25211f; }
+  [data-style=kage] .bgo { fill: #fdfbf5; stroke: #25211f; stroke-width: 4px; }
+  [data-style=torn] { --lw: 2.6px; --flw: 3.4px; --ink: #2f2622; }
+  [data-style=torn] .o { stroke: #f6efdf; }
+  [data-style=torn] .ch { filter: url(#torn); }
+  [data-style=torn] .art svg, [data-style=torn].cv svg { filter: saturate(1.15) contrast(1.05); }
+  [data-style=torn] .ck { opacity: .35; }
+  [data-style=naive] { --ink: #26264a; --lw: 4.5px; --flw: 4.5px; }
+  [data-style=naive] .o, [data-style=naive] .ol { stroke: var(--ink); }
+  [data-style=naive] .art svg, [data-style=naive].cv svg { filter: saturate(1.6); }
+  [data-style=naive] .ck { fill: #f0627a; opacity: .8; }
   /* 紙の地（ページの背景に重ねる） */
   .paper { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .18 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
   .fibers { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .09' numOctaves='3' seed='2'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .36 0 0 0 0 .22 0 0 0 .8 -.4'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .18 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
@@ -245,6 +285,10 @@ function anim(el, cls, ms = 1000) {
 function setText(svg, t) { const pg = svg.closest('.page'); const sp = pg._spec; t = (sp && sp.after) || t; pg.querySelector('.text').innerHTML = t.replace(/\n/g, '<br>'); }
 function stay(el, cls) { if (!el) return; el.classList.remove(cls); void el.getBBox?.(); el.classList.add(cls); }
 </script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4.5" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <filter id="torn" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="3" seed="8" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="12" xChannelSelector="R" yChannelSelector="G"/></filter>
+</defs></svg>
 <script src="books/kit.js"></script>
 <script src="books/neko.js"></script>
 <script src="books/mukashi.js"></script>
@@ -273,13 +317,25 @@ const SKY = {
   room: 'radial-gradient(circle, #eddcb8 2.5px, transparent 3px) 11px 11px / 44px 44px, radial-gradient(circle, #eddcb8 2.5px, transparent 3px) 33px 33px / 44px 44px, #f7ecd4',
   washi: 'linear-gradient(#e9dab6, #f3e8cf 60%)',
 };
+// 画風ごとのページの地の色（絵と文を同じ 1 色の紙にのせる）
+const CYC = { thick: ['#f7a640', '#fdf1d8', '#f3c94f'], naive: ['#f7b6c6', '#f6d24e', '#9fd3e6', '#b9dc8a'] };
+const pageColor = (b, p, i) => {
+  const st = b.style;
+  if (st === 'pop') return '#1c1a1a';
+  if (b.night) return '#1b1d33';
+  if (p.dark) return st === 'torn' ? (p.bg || '#1c1d2b') : '#3f4a80';
+  if (st === 'thin' || st === 'kage') return '#fdfbf5';
+  if (st === 'torn') return '#eadfc6';
+  if (CYC[st]) return CYC[st][i % CYC[st].length];
+  return p.bg || b.bg || '#f7eedb';
+};
 const SHELVES = [['mukashi', 'むかしばなし'], ['hajimete', 'はじめての えほん'], ['manabu', 'まなぶ えほん']];
 const books = EHON.books;
 const shelfEl = document.getElementById('shelf');
 const bookEl = document.getElementById('book');
 const dots = document.getElementById('dots');
 
-const coverSvg = b => `<svg viewBox="0 0 400 400" aria-hidden="true"><rect width="400" height="400" fill="${b.coverBg || b.bg || '#f7eedb'}"/>${b.cover}</svg>`;
+const coverSvg = b => `<svg viewBox="0 0 400 400" aria-hidden="true"><rect width="400" height="400" fill="${pageColor(b, { dark: b.coverDark || b.night, bg: b.coverBg }, 0)}"/>${b.cover}</svg>`;
 
 // ---- ほんだな ----
 SHELVES.forEach(([key, label]) => {
@@ -292,7 +348,7 @@ SHELVES.forEach(([key, label]) => {
     const btn = document.createElement('button');
     btn.className = 'bk';
     btn.style.setProperty('--paint', b.color);
-    btn.innerHTML = `<div class="cv ${b.paper || ''}" data-style="${b.style || ''}">${coverSvg(b)}</div><div class="tt">${b.title}</div>`;
+    btn.innerHTML = `<div class="cv" data-style="${b.style || ''}">${coverSvg(b)}</div><div class="tt">${b.title}</div>`;
     btn.addEventListener('click', () => open(b.id, 0));
     row.lastChild.appendChild(btn);
   });
@@ -311,16 +367,18 @@ function open(id, at) {
   specs.forEach(p => { p._n = 0; });
   pages = specs.map((p, i) => {
     const el = document.createElement('section');
-    el.className = 'page hidden' + (p.dark ? ' dark' : '') + (p.cover ? ' cover' : '') + (p.end ? ' end' : '') + ' ' + (book.paper || '');
+    if (book.style === 'pop' || book.night) p.dark = true;
+    el.className = 'page hidden' + (p.dark ? ' dark' : '') + (p.cover ? ' cover' : '') + (p.end ? ' end' : '') ;
     el.dataset.style = book.style || '';
-    el.style.backgroundColor = p.bg || book.bg || '#f7eedb';
+    const flat = pageColor(book, p, i);
+    el.style.backgroundColor = flat;
     el._spec = p;
     const txt = p.text.replace(/\n/g, '<br>');
     p._txt = txt;
     const sky = p.sky || (book.sky === 'none' ? 'none' : p.dark ? 'night' : p.svg.includes('data-room') ? 'room' : book.sky || 'day');
     const bgc = p.bg || book.bg || '#f7eedb';
     const skyCss = sky === 'page' ? (p.dark ? K.tint(bgc, .1) : K.tint(bgc, .45)) : (SKY[sky] || sky);
-    el.innerHTML = `<div class="art${sky === 'none' ? ' bare' : ''}" style="background:${skyCss}"><svg viewBox="0 0 400 400" aria-hidden="true">${p.svg}</svg></div><div class="text">${txt}</div>`
+    el.innerHTML = `<div class="art${sky === 'none' ? ' bare' : ''}" style="background:${flat}"><svg viewBox="0 0 400 400" aria-hidden="true">${p.svg}</svg></div><div class="text">${txt}</div>`
       + (p.end ? `<div class="endbtns"><button class="again" style="--paint:${book.color}">もういちど</button><button class="other" style="--paint:var(--paint-blue)">ほかの えほん</button></div>` : '');
     el.querySelector('.art').addEventListener('click', ev => {
       ev.stopPropagation();
