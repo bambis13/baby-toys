@@ -67,7 +67,12 @@ export function makeRoom(scene) {
   // ズボンを はくときに すわる ふみだい
   const stool = new THREE.Group(); stool.visible = false; scene.add(stool);
   box(stool, 0.98, 0.1, 0.72, WOOD, 0, 0.22, -0.08, undefined, 0.045); for (const s of [-1, 1]) box(stool, 0.12, 0.2, 0.58, '#5a9a96', s * 0.34, 0.1, -0.08, undefined, 0.03); bake(stool);
-  return { wall, floor, sink, tap, stream, pool, mirror, door, hinge, stool };
+  // くつを はくときに すわる いす
+  const chair = new THREE.Group(); chair.visible = false; scene.add(chair);
+  box(chair, 0.96, 0.09, 0.66, WOOD, 0, 0.345, -0.14, undefined, 0.04); box(chair, 0.96, 0.3, 0.08, '#5a9a96', 0, 0.98, -0.62, undefined, 0.04);
+  for (const s of [-1, 1]) { box(chair, 0.09, 1.1, 0.09, WOOD, s * 0.42, 0.55, -0.6, undefined, 0.03); box(chair, 0.09, 0.32, 0.09, WOOD, s * 0.42, 0.16, 0.1, undefined, 0.03); }
+  bake(chair);
+  return { wall, floor, sink, tap, stream, pool, mirror, door, hinge, stool, chair };
 }
 
 // ---------- どうぐ（ゆびに ついてくる）----------
