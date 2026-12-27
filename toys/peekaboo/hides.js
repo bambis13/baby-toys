@@ -20,6 +20,8 @@
   };
   const umbrella = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => wedge(182, i, ['#e8372c', '#ffcf2e', '#2f7fd6', '#ffffff'][i % 4])).join('') + dot(0, 0, 13, '#ffffff');
 
+  const DOOR = rect(68, 44, 264, 382, 6, '#e8372c') + rect(100, 78, 200, 128, 10, '#ff8a6b') + rect(100, 240, 200, 150, 10, '#ff8a6b') + dot(304, 224, 13, '#ffcf2e');
+
   const HIDES = {
     // 手で かくす
     te: { friends: but('kame', 'zou', 'kaeru'), sky: '#ffe26b', back: ground(392, '#ff9a4d') + cloud(66, 6, 0.8) + cloud(338, 40, 0.62) },
@@ -30,8 +32,9 @@
         dot(60, 390, 11, '#e8372c') + dot(204, 340, 11, '#e8372c') + dot(312, 350, 11, '#e8372c') + dot(176, 416, 11, '#e8372c') },
     // とびら
     tobira: { friends: but('kame', 'usagi', 'lion', 'zou'), sky: '#ffd0a6',
-      back: ground(424, '#c98a55') + rect(48, 24, 304, 406, 14, '#ffffff') + rect(68, 44, 264, 382, 6, '#3b4a8c') + dot(300, 86, 7, '#ffcf2e') + dot(108, 110, 5, '#ffcf2e') + dot(280, 220, 5, '#ffcf2e'),
-      front: `<g class="door">${rect(68, 44, 264, 382, 6, '#e8372c')}${rect(100, 78, 200, 128, 10, '#ff8a6b')}${rect(100, 240, 200, 150, 10, '#ff8a6b')}${dot(304, 224, 13, '#ffcf2e')}</g>` },
+      back: ground(424, '#c98a55') + rect(48, 24, 304, 406, 14, '#ffffff') + rect(68, 44, 264, 382, 6, '#3b4a8c') + dot(300, 86, 7, '#ffcf2e') + dot(108, 110, 5, '#ffcf2e') + dot(280, 220, 5, '#ffcf2e') + `<g class="door-in">${DOOR}</g>`,
+      // ひらききった とびらは おともだちの うしろ（door-in）に入れかえる。まえのままだと、あげた手が とびらを つきぬけて見える
+      front: `<g class="door">${DOOR}</g>` },
     // しっぽ
     shippo: { friends: ['kitsune', 'risu', 'neko'], sky: '#c9ecb0', back: cloud(330, 14, 0.7) + field('#5fb84a') + flower(40, 420, '#ffffff') + flower(368, 446, '#ff9db5') },
     // みみ

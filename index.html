@@ -80,9 +80,9 @@
     .name { position: relative; overflow: hidden; touch-action: none; max-width: min(88vw, 360px); font: inherit; font-size: 20px; font-weight: 800; line-height: 1.3;
       color: var(--ink); background: var(--cream); border: 2px solid var(--birch-dark); border-radius: 999px; padding: 4px 16px;
       display: flex; justify-content: center; white-space: nowrap; box-shadow: 0 3px 0 var(--birch-dark); }
-    .name::before, .save::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+    .name::before { content: ""; position: absolute; inset: 0; pointer-events: none;
       background: rgba(122,163,108,.35); transform-origin: left; transform: scaleX(var(--bt-p, 0)); }
-    .name > *, .save > * { position: relative; }
+    .name > * { position: relative; }
     #nameText { overflow: hidden; text-overflow: ellipsis; min-width: 0; } #nameLead { flex: none; }
     .name.empty { font-size: 13px; font-weight: 700; color: var(--walnut); background: none; border: 2px dashed var(--birch-dark); box-shadow: none; padding: 6px 16px; }
     .name.hop { animation: hop .45s ease-out; }
@@ -95,12 +95,11 @@
     .name-dlg label { font-size: 18px; font-weight: 800; }
     .name-dlg input { width: 100%; font: inherit; font-size: 22px; font-weight: 700; color: var(--ink); background: #fff; padding: 10px 14px;
       border: 2px solid var(--birch-dark); border-radius: 14px; user-select: text; -webkit-user-select: text; }
+    .name-dlg input::placeholder { color: var(--walnut); opacity: .55; }
     .name-dlg p { margin: 0; font-size: 12px; line-height: 1.6; color: var(--walnut); }
     .name-dlg .btns { display: flex; gap: 10px; }
     .name-dlg button { flex: 1; font: inherit; font-size: 16px; font-weight: 800; color: var(--ink); border: 0; border-radius: 14px; padding: 13px 8px; background: var(--birch); }
-    .name-dlg .save { flex: 1.6; position: relative; overflow: hidden; touch-action: none; color: #fff; background: #557f50; }
-    .name-dlg .save::before { background: rgba(58,42,28,.35); }
-    .save.wiggle { animation: wiggle .35s; }
+    .name-dlg .save { flex: 1.6; color: #fff; background: #557f50; }
     @media (max-width: 360px) { .toys { grid-template-columns: repeat(2, 1fr); column-gap: 10px; } main { padding-left: 12px; padding-right: 12px; } }
     /* タイルが4段になったので、ふつうのスマホの高さでも 少し詰めて1画面に収める */
     @media (max-height: 900px) {
@@ -169,11 +168,11 @@
   <dialog class="name-dlg" id="nameDlg" aria-labelledby="nameLabel">
     <form id="nameForm">
       <label for="nameInput" id="nameLabel">おこさまの なまえ</label>
-      <input id="nameInput" type="text" maxlength="10" placeholder="れい：はなちゃん" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+      <input id="nameInput" type="text" maxlength="10" placeholder="〇〇ちゃん" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
       <p>ホームに「おなまえ：〇〇」と出ます。えほんと でんわの文字にも使います。<br>この端末の中だけに保存します。空にすると消えます。</p>
       <div class="btns">
         <button type="button" id="nameCancel">やめる</button>
-        <button type="button" class="save" id="nameSave"><span>ながおしで ほぞん</span></button>
+        <button type="button" class="save" id="nameSave">ほぞん</button>
       </div>
     </form>
   </dialog>
@@ -205,8 +204,8 @@
       nameDlg.showModal();
       BabyToys.vibrate(30);
     }, { onTap: () => { replay(nameBtn, 'hop'); BabyToys.sfx('pop'); nudgeHint(); } });
-    // 入力中に子どもにさわられても名前が変わらないよう、保存も長押し。改行キーはキーボードを閉じるだけ
-    BabyToys.holdButton($('nameSave'), () => {
+    // 入力画面は長押しでしか開かないので、保存は ふつうのタップ。改行キーはキーボードを閉じるだけ
+    $('nameSave').addEventListener('click', () => {
       const s = BabyToys.load();
       s.childName = nameInput.value.trim();
       BabyToys.save(s);
@@ -215,7 +214,7 @@
       replay(nameBtn, 'hop');
       BabyToys.vibrate(30);
       BabyToys.sfx('chime');
-    }, { onTap: () => replay($('nameSave'), 'wiggle') });
+    });
     $('nameCancel').addEventListener('click', () => nameDlg.close());
     $('nameForm').addEventListener('submit', (e) => { e.preventDefault(); nameInput.blur(); });
     // iPhone はキーボードを閉じたあと 画面がずれたまま残ることがある

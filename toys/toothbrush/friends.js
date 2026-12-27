@@ -204,7 +204,7 @@ const SKIRT = [[0.5, 0.62], [0.56, 0.5], [0.66, 0.34], [0.74, 0.24], [0.72, 0.23
 // kind：tape テープ1本／tape2 テープ2本／lace ひも／sandal サンダル。
 // close(j, c) で j 本目の とめ具を 0（あいている）〜1（とまっている）に する。grab(j, i) は そのとき 手 i が つまむ ところ。
 export const SHOES = ['tape', 'tape2', 'lace', 'sandal'];
-// くつの上を またぐ ベルト。closed の形を 折れ線の角度で持っておき、あいているほど まっすぐ 立てる
+// くつの上を またぐ ベルト。closed の形を 折れ線の角度で持っておき、あいているほど 外がわへ ひらく（先だけ くるんと 上を向く）
 function strap(g, color, z, w, s, rx, ry, cy, from = -0.1, to = Math.PI + 0.05) {
   const N = 18, H = 0.02, mid = [], ang = [], len = [], at = Array.from({ length: N + 1 }, () => new THREE.Vector2());
   for (let j = 0; j <= N; j++) { const t = from + (to - from) * j / N; mid.push(new THREE.Vector2(rx * Math.cos(t), cy + ry * Math.sin(t))); }
@@ -215,7 +215,7 @@ function strap(g, color, z, w, s, rx, ry, cy, from = -0.1, to = Math.PI + 0.05) 
   const set = (c) => {
     at[0].copy(mid[0]); const out = [];
     const normal = (j) => { const a = at[Math.max(0, j - 1)], b = at[Math.min(N, j + 1)], l = a.distanceTo(b) || 1; return [(b.y - a.y) / l * H, -(b.x - a.x) / l * H]; };
-    for (let j = 0; j < N; j++) { const k = clamp01(c * 2 - j / N), a = 1.1 + 0.5 * j / N, t = a + (ang[j] - a) * k * k * (3 - 2 * k); at[j + 1].set(at[j].x + Math.cos(t) * len[j], at[j].y + Math.sin(t) * len[j]); }
+    for (let j = 0; j < N; j++) { const k = clamp01(c * 2 - j / N), a = 0.45 + 1.25 * j / N, t = a + (ang[j] - a) * k * k * (3 - 2 * k); at[j + 1].set(at[j].x + Math.cos(t) * len[j], at[j].y + Math.sin(t) * len[j]); }
     for (let j = 0; j <= N; j++) { const [nx, ny] = normal(j), { x, y } = at[j], P = (u, v) => [s * (x + nx * u), y + ny * u, z + w * v]; out.push([P(1, -0.5), P(1, 0.5), P(0, 0.5), P(0, -0.5)]); }
     const v = geo.attributes.position.array; let k = 0;
     for (let j = 0; j < N; j++) for (let e = 0; e < 4; e++) k = quad(v, k, out[j][e], out[j + 1][e], out[j + 1][(e + 1) % 4], out[j][(e + 1) % 4]);
@@ -290,11 +290,13 @@ const DRESS = {
     return [g, ...l];
   },
   hat(P, o) {
-    const g = new THREE.Group(); g.position.set(0, 0.9, 0.02); g.rotation.z = -0.14; P.head.add(g);
+    // かえるは 目が あたまの上に あるので、目の うしろへ ずらして 小さめに かぶる（キャップは つばを うしろへ）
+    const g = new THREE.Group(), frog = P.spec && P.spec.ear === 'frog'; g.rotation.z = -0.14; P.head.add(g);
+    if (frog) { g.position.set(0, 1.03, -0.24); g.rotation.x = o.shape === 'straw' ? 0.06 : -0.22; if (o.shape === 'cap') g.rotation.y = Math.PI; } else g.position.set(0, 0.9, 0.02);
     if (o.shape === 'night') {
       cone(g, 0.36, 0.62, o.a, 0, 0.3, 0); ringOf(g, 0.34, 0.075, CREAM, 0, 0.03, 0); ball(g, 0.12, CREAM, 0, 0.64, 0);
     } else if (o.shape === 'straw') {
-      tube(g, 0.6, 0.62, 0.05, '#e6c98d', 0, 0.06, 0); shell(g, paint('#e6c98d'), 0, 0.06, 0, [0.37, 0.36, 0.37], 0, 0.5); ringOf(g, 0.37, 0.05, o.a, 0, 0.13, 0);
+      tube(g, 0.5, 0.52, 0.05, '#e6c98d', 0, 0.06, 0); /* つばは みみに かからない はば */ shell(g, paint('#e6c98d'), 0, 0.06, 0, [0.37, 0.36, 0.37], 0, 0.5); ringOf(g, 0.37, 0.05, o.a, 0, 0.13, 0);
     } else if (o.shape === 'cap') {
       shell(g, paint(o.a), 0, 0, 0, [0.42, 0.4, 0.42], 0, 0.52); add(g, new THREE.CylinderGeometry(0.34, 0.34, 0.05, 28), o.b, 0, 0.05, 0.33, { s: [1, 1, 1.05], r: [0.18, 0, 0] }); ball(g, 0.06, o.b, 0, 0.41, 0);
     } else {
