@@ -129,29 +129,31 @@ const lean = (inner, deg, x, y) => `<g transform="rotate(${deg} ${x} ${y})">${in
   });
 }
 
-// ===================== おやすみなさい =====================
+// ===================== おやすみなさい（ちぎり絵） =====================
 {
-  const hill = (c, y = 300) => `<path d="M-20 ${y} C80 ${y - 46} 180 ${y - 30} 230 ${y - 6} C300 ${y + 18} 370 ${y + 4} 420 ${y - 20} V420 H-20Z" fill="${c}"/><path d="M-20 ${y + 60} C100 ${y + 30} 240 ${y + 44} 420 ${y + 70} V420 H-20Z" fill="${K.tint(c, -.08)}"/>`;
-  const nest = `<path class="o" d="M-74 -12 Q0 10 74 -12 Q70 42 0 48 Q-70 42 -74 -12Z" fill="#b98a5c"/><path d="M-62 6 Q0 24 62 6 M-52 24 Q0 38 52 24 M-40 -2 l10 14 M0 4 l8 14 M34 0 l6 12" stroke="#8f6a4c" stroke-width="4" fill="none" stroke-linecap="round"/>`;
-  const branch = `<path d="M-20 318 C80 318 180 300 300 300 C340 300 380 290 420 276" stroke="#8f6a4c" stroke-width="20" fill="none" stroke-linecap="round"/><path d="M300 300 C320 270 350 250 372 246" stroke="#8f6a4c" stroke-width="10" fill="none" stroke-linecap="round"/>${[[60, 300, -30], [336, 262, -50], [372, 240, 20], [36, 330, 200], [386, 292, 140]].map(([x, y, r]) => `<path class="o" d="M0 0 C10 -18 34 -18 42 0 C34 16 10 16 0 0Z" fill="#7fae6a" transform="translate(${x} ${y}) rotate(${r})"/>`).join('')}`;
-  const grass = (c, y) => `<g stroke="${c}" stroke-width="3.5" fill="none" stroke-linecap="round">${[40, 110, 300, 360].map((x, i) => `<path d="M${x - 6} ${y + i % 2 * 30} q1 -10 -3 -15 M${x} ${y + i % 2 * 30} v-18 M${x + 6} ${y + i % 2 * 30} q-1 -10 3 -15"/>`).join('')}</g>`;
-  const sleepPage = (text, bg, sky, sv, dark) => ({ text, bg, dark, sky, svg: sv,
-    tap: s => anim(q(s, '.sl'), 'nod', 900), sfx: 'down', say: 'おやすみ' });
-  const dots = (list, c = '#f3e3a0') => list.map(([x, y, r = 2.5]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`).join('');
-  const stars = dots([[40, 60], [110, 30], [360, 40], [300, 110], [50, 150], [200, 24], [250, 70], [150, 96, 1.8], [340, 170, 1.8]]);
-  const nightRoom = `<rect x="-20" y="-20" width="440" height="440" fill="#3f4a80"/><rect x="-20" y="318" width="440" height="110" fill="#565a8a"/><path d="M-20 318 H420" stroke="#33416b" stroke-width="5"/>`;
+  const T = K.C, { piece, ell, rect } = T;
+  const big = { amp: 3, step: 15 };
+  const hill = (c, y = 300) => piece([[-20, y], [80, y - 34], [190, y - 22], [260, y + 2], [340, y + 8], [420, y - 16], [420, 430], [-20, 430]], c, big);
+  const tuft = (c, y) => [40, 112, 300, 362].map((x, i) => piece([[x - 8, y + i % 2 * 30], [x, y - 18 + i % 2 * 30], [x + 8, y + i % 2 * 30]], c, { rim: false, amp: 1 })).join('');
+  const nest = `${piece([[-76, -12], [76, -12], [62, 34], [0, 48], [-62, 34]], '#9a6b48')}${[[-58, 2, 116], [-48, 18, 96], [-30, 32, 60]].map(([x, y, w]) => rect(x, y, w, 4, '#7a5236', { rim: false, amp: 1.2 })).join('')}`;
+  const branch = `${piece([[-20, 306], [150, 302], [300, 290], [420, 264], [420, 286], [300, 312], [150, 322], [-20, 330]], '#7a5236', big)}${[[60, 296, -30], [336, 268, -50], [376, 250, 20], [36, 334, 200]].map(([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r})">${piece([[0, 0], [14, -12], [34, -10], [42, 0], [30, 11], [12, 10]], '#5f8a4a', { rimw: 2.5, amp: 1 })}</g>`).join('')}`;
+  const sleepPage = (text, sv) => ({ text, svg: sv, tap: s => anim(q(s, '.sl'), 'nod', 900), sfx: 'down', say: 'おやすみ' });
+  const dots = list => list.map(([x, y, r = 2.6]) => T.dot(x, y, r, '#f3e3a0')).join('');
+  const stars = dots([[40, 60], [110, 30], [360, 40], [300, 110], [50, 150], [200, 24], [250, 70], [150, 96, 1.9], [340, 170, 1.9]]);
+  const zz = (x, y) => K.zzz(x, y, '#f3ead0');
+  const win = `${rect(-52, -58, 104, 104, '#34406e', { rimw: 6 })}${rect(-3, -58, 6, 104, T.PAPER, { rim: false, amp: 1 })}${rect(-52, -9, 104, 6, T.PAPER, { rim: false, amp: 1 })}${ell(26, -34, 13, 13, '#f3e3a0', { rim: false, amp: 1 })}${piece([[-66, -66], [-44, -66], [-50, 50], [-70, 50]], '#7d6fb0')}${piece([[66, -66], [44, -66], [50, 50], [70, 50]], '#7d6fb0')}${rect(-74, -74, 148, 9, '#7a5236', { rimw: 3 })}`;
   EHON.add({
-    id: 'oyasumi', night: true, shelf: 'hajimete', sky: 'night', coverDark: true, title: 'おやすみなさい', style: 'torn', paper: 'paper', color: '#6d72a8', bg: '#3a3d63', coverBg: '#4a4f7a',
-    cover: `${stars}${at(K.moon(), 290, 104, 1.15)}${hill('#5f6a96', 300)}${at(K.animal('bear', { eyes: 'closed', arms: 'down', mouth: 'none', shadow: false }), 150, Y(1, 334), 1)}${K.zzz(214, 196, '#f3ead0')}`,
+    id: 'oyasumi', night: true, shelf: 'hajimete', sky: 'night', coverDark: true, title: 'おやすみなさい', style: 'chigiri', color: '#6d72a8', bg: '#3a3d63', coverBg: '#4a4f7a',
+    cover: `${stars}${at(T.moon(), 292, 104, 1.15)}${hill('#3d4576', 300)}${at(T.animal('bear', { eyes: 'closed', arms: 'down' }), 150, Y(1.1, 338), 1.1)}${zz(218, 190)}`,
     pages: [
-      { text: 'おひさま\nまた あした', bg: '#f3d6b4', sky: 'dusk', svg: `${K.birds(70, 70, '#8a5a4a')}${at(K.sun({ c: '#f2994e', r: '#ee7f4a' }), 206, 236, 1.7, { cls: 'sn' })}${hill('#c9a877', 286)}${K.miniTree(70, 276, 64, '#a98a5c', 1)}${K.miniTree(330, 292, 50, '#b0905f', 0)}`,
+      { text: 'おひさま\nまた あした', svg: `${at(T.sun(), 206, 232, 1.5, { cls: 'sn' })}${hill('#565a8a', 286)}${at(T.tree('#3f5f58'), 66, 222, .8)}${at(T.tree('#3f5f58'), 338, 250, .62)}`,
         tap: s => stay(q(s, '.sn'), 'fall'), sfx: 'down', say: 'また あした' },
-      sleepPage('ひよこさん\nおやすみ', '#e2c8cc', 'linear-gradient(#e6b3a6, #f3d2c2)', `${dots([[330, 60, 3]], '#fffaf0')}${branch}${at(K.chick({ eyes: 'closed', shadow: false }), 196, 222, 1.2, { cls: 'sl' })}${at(nest, 196, 284, 1.6)}${K.zzz(270, 150, '#f3ead0')}`),
-      sleepPage('うさぎさん\nおやすみ', '#bdb4d0', 'linear-gradient(#b3a4cc, #d9c6d8)', `${dots([[60, 50, 3], [330, 80, 2.5], [250, 36, 2]], '#fffaf0')}${hill('#9d97b6', 304)}${grass('#857fa3', 340)}${at(K.animal('rabbit', { eyes: 'closed', arms: 'down', mouth: 'none' }), 190, Y(1.25, 346), 1.25, { cls: 'sl' })}${K.zzz(268, 150, '#f3ead0')}`),
-      sleepPage('ぞうさん\nおやすみ', '#9a9cc4', 'linear-gradient(#7c84b8, #a9a8cf)', `${dots([[50, 60, 3], [120, 30], [340, 50, 3], [300, 110], [220, 30, 2]], '#fffaf0')}${hill('#7d80aa', 308)}${grass('#676a95', 344)}${at(K.animal('elephant', { eyes: 'closed', arms: 'down', mouth: 'none' }), 190, Y(1.2, 348), 1.2, { cls: 'sl' })}${K.zzz(284, 146, '#f3ead0')}`),
-      { text: 'おつきさま\nこんばんは', bg: '#4a4f7a', dark: true, svg: `${stars}${at(K.moon({ face: true }), 200, 196, 2, { cls: 'mn' })}${[[70, 84], [334, 74], [60, 306], [340, 300], [300, 200]].map(([x, y], i) => at(K.star({ r: 13, c: '#f3e3a0' }), x, y, 1, { cls: 'twinkle', style: `animation-delay:${i * .3}s` })).join('')}`,
+      sleepPage('ひよこさん\nおやすみ', `${dots([[330, 60, 3], [70, 90, 2.4], [250, 40, 2]])}${branch}${at(T.chick({ eyes: 'closed' }), 196, 228, 1.3, { cls: 'sl' })}${at(nest, 196, 288, 1.6)}${zz(270, 150)}`),
+      sleepPage('うさぎさん\nおやすみ', `${dots([[60, 50, 3], [330, 80, 2.5], [250, 36, 2]])}${hill('#4f5690', 304)}${tuft('#3d4576', 350)}${at(T.animal('rabbit', { eyes: 'closed', arms: 'down' }), 190, Y(1.3, 350), 1.3, { cls: 'sl' })}${zz(268, 150)}`),
+      sleepPage('ぞうさん\nおやすみ', `${dots([[50, 60, 3], [120, 30], [340, 50, 3], [300, 110], [220, 30, 2]])}${hill('#3d4576', 308)}${tuft('#2f3764', 352)}${at(T.animal('elephant', { eyes: 'closed', arms: 'down' }), 186, Y(1.25, 352), 1.25, { cls: 'sl' })}${zz(288, 146)}`),
+      { text: 'おつきさま\nこんばんは', svg: `${stars}${at(T.moon({ face: true }), 200, 196, 2, { cls: 'mn' })}${[[70, 84], [334, 74], [60, 306], [340, 300], [316, 196]].map(([x, y], i) => at(T.star(14), x, y, 1, { cls: 'twinkle', style: `animation-delay:${i * .3}s` })).join('')}`,
         tap: s => anim(q(s, '.mn'), 'glow', 1200), sfx: 'sparkle', say: 'こんばんは' },
-      { text: 'あかちゃんも\nおやすみなさい', bg: '#3a3d63', dark: true, svg: `${nightRoom}<g transform="translate(110 120) scale(1.05)">${K.windowFrame({ night: true, curtain: '#8f86c0' })}</g>${at(K.star({ r: 12, c: '#f3e3a0' }), 300, 96, 1, { cls: 'twinkle' })}${at(K.star({ r: 9, c: '#f3e3a0' }), 340, 150, 1, { cls: 'twinkle', style: 'animation-delay:.5s' })}${at(K.rug({ c: '#7f86b8', rx: 150 }), 200, 372, 1)}<g transform="translate(200 282) scale(1.4)">${K.inBed(K.person('baby', { eyes: 'closed', arms: 'none', mouth: 'none', c: '#f2c230', shadow: false }), { c: '#a5c8e2', dot: true })}</g>${K.zzz(150, 216, '#f3ead0')}`,
+      { text: 'あかちゃんも\nおやすみなさい', svg: `${rect(-20, 318, 440, 112, '#3d4576', Object.assign({ rim: false }, big))}<g transform="translate(112 132)">${win}</g>${at(T.star(13), 300, 96, 1, { cls: 'twinkle' })}${at(T.star(10), 344, 150, 1, { cls: 'twinkle', style: 'animation-delay:.5s' })}<g transform="translate(200 300) scale(1.35)">${T.futon()}</g>${zz(150, 232)}`,
         tap: s => anim(q(s, '.sl'), 'nod', 900), sfx: 'sparkle', say: 'おやすみなさい' },
     ],
   });

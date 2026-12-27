@@ -120,7 +120,8 @@
      thick 太い だいだい茶の線と ベタ塗り（たべもの・くらし・ねこ）
      thin  白い紙に 細い茶色の線と あわい色（まねっこ・だれかな・おおきいちいさい）
      kage  白い紙に 黒い かげえ、だいじな物だけ色つき（.col）（かぶ・うさぎとかめ）
-     torn  ちぎり絵。線なし、白い ちぎり口（おやすみ・おむすび・ももたろう）
+     torn  共通の部品に 強いゆらぎを掛ける ちぎり絵ふう
+     chigiri 紙をちぎった形（K.C）で 人物から描く ちぎり絵（ももたろう・おむすび・おやすみ）
      naive 太い こん色の線と つよい色（こぶた） */
   [data-style] .scn, [data-style] .wh, [data-style] .gsh { display: none; }
   [data-style] .ch { filter: url(#wob); }
@@ -151,6 +152,10 @@
   [data-style=torn] { --lw: 2.6px; --flw: 3.4px; --ink: #2f2622; }
   [data-style=torn] .o { stroke: #f6efdf; }
   [data-style=torn] .ch { filter: url(#torn); }
+  /* chigiri：形そのものを紙のちぎり形で描いた本（K.C）。形がもう ぎざぎざなので、ゆらぎは弱いほう */
+  [data-style=chigiri] { --lw: 2.6px; --flw: 3.4px; --ink: #2f2622; }
+  [data-style=chigiri] .o { stroke: #f7f1e1; }
+  [data-style=chigiri] .art svg, [data-style=chigiri].cv svg { filter: saturate(1.1); }
   [data-style=torn] .art svg, [data-style=torn].cv svg { filter: saturate(1.15) contrast(1.05); }
   [data-style=torn] .ck { opacity: .35; }
   [data-style=naive] { --ink: #26264a; --lw: 4.5px; --flw: 4.5px; }
@@ -323,9 +328,9 @@ const pageColor = (b, p, i) => {
   const st = b.style;
   if (st === 'pop') return '#1c1a1a';
   if (b.night) return '#1b1d33';
-  if (p.dark) return st === 'torn' ? (p.bg || '#1c1d2b') : '#3f4a80';
+  if (p.dark) return st === 'torn' || st === 'chigiri' ? (p.bg || '#1c1d2b') : '#3f4a80';
   if (st === 'thin' || st === 'kage') return '#fdfbf5';
-  if (st === 'torn') return '#eadfc6';
+  if (st === 'torn' || st === 'chigiri') return '#eadfc6';
   if (CYC[st]) return CYC[st][i % CYC[st].length];
   return p.bg || b.bg || '#f7eedb';
 };
