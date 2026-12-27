@@ -6,7 +6,7 @@
   0.vvm                          VOICEVOX/voicevox_vvm
   open_jtalk_dic_utf_8-1.11/     r9y9/open_jtalk
   libvoicevox_onnxruntime.so*    VOICEVOX/onnxruntime-builder
-ほかに voicevox_core（wheel）、numpy、ffmpeg。
+ほかに voicevox_core（wheel）、numpy、pyworld、ffmpeg。
 
 パックの形：[見出しの長さ uint32 LE][見出し JSON {セリフ: [位置, 長さ]}][mp3 をつないだもの]
 """
@@ -22,9 +22,11 @@ from multiprocessing import Pool
 from pathlib import Path
 
 import numpy as np
+import pyworld
 from voicevox_core import Mora, UserDictWord
 from voicevox_core.blocking import Onnxruntime, OpenJtalk, Synthesizer, UserDict, VoiceModelFile
 
+from acted import ACTED
 from readings import ACCENTS, reading
 
 HERE = Path(__file__).parent
@@ -47,6 +49,10 @@ VOWELS = {'a': 'ア', 'i': 'イ', 'u': 'ウ', 'e': 'エ', 'o': 'オ', 'N': 'ン'
 #              文節の間  読点の間  文と文の間（秒）
 GAPS = {'normal': (0.00, 0.26, 0.22), 'slow': (0.10, 0.40, 0.55)}
 SLOW_PACKS = {'phone'}
+# acted.py のセリフ用
+LEAD = 0.04      # 声が出るまでの間（秒）
+MIN_HZ = 280     # のばす音をこれより低く作ると声がかすれるので、この高さで作ってから下げる
+FRAME = 0.005    # 高さを付けなおす細かさ（秒）
 
 
 def make_synth(home):
@@ -105,6 +111,77 @@ def shape(query, text, mark, gaps=GAPS['normal']):
     return query
 
 
+def repitch(pcm, voiced, attacks, pitch_at):
+    """声色はそのままで、高さだけをお手本どおりに付けなおす。
+
+    voiced は声の出ているところ、attacks は子音とその直後（どちらも [(はじめ, おわり), …] 秒）。
+    """
+    x = pcm.astype(np.float64)
+    f0, t = pyworld.harvest(x, RATE, f0_floor=150, f0_ceil=800, frame_period=FRAME * 1000)
+    f0 = pyworld.stonemask(x, f0, t, RATE)
+    sure = f0 > 0
+    on = np.zeros(len(t), bool)
+    for start, end in voiced:
+        on |= (t >= start + LEAD) & (t < end + LEAD + 0.08)  # おわりは余韻まで
+    want = np.array([np.exp(pitch_at(s - LEAD)) for s in t])
+    f0 = np.where(on & ~sure, np.maximum(want, MIN_HZ), f0)
+    color = pyworld.cheaptrick(x, f0, t, RATE)
+    breath = pyworld.d4c(x, f0, t, RATE)
+    # のばした音のかすれをおさえる：声色を前後となじませ、息の量はきれいに出ているところまでにする
+    # （子音のところは、「ば」が「あ」に聞こえないよう、なじませない）
+    soft = np.exp(np.stack([np.log(color[max(0, i - 3):i + 4]).mean(0) for i in range(len(t))]))
+    sharp = np.zeros(len(t), bool)
+    for start, end in attacks:
+        sharp |= (t >= start + LEAD - 0.02) & (t < end + LEAD)
+    color = np.where(sharp[:, None], color, soft)
+    breath = np.where(on[:, None], np.minimum(breath, np.median(breath[on & sure], axis=0)), breath)
+    return pyworld.synthesize(np.where(on, want, 0.0), color, breath, RATE, FRAME * 1000).astype(np.float32)
+
+
+def perform(synth, act):
+    """お手本の長さ・高さ・強さをなぞって話す（acted.py）。"""
+    times, hz = zip(*act['pitch'])
+    pitch_at = lambda t: float(np.interp(t, times, np.log(hz)))
+    moras, voiced, attacks, at = [], [], [], 0.0
+    for consonant, vowel, before, length in act['sounds']:
+        if vowel == 'pau':
+            moras.append(Mora(text='、', vowel='pau', vowel_length=length, pitch=0.0))
+            at += length
+            continue
+        # 高さは1音に1つしか持てないので、母音を細かく分けて（つながって聞こえる）高さをなめらかに動かす
+        steps = max(1, round(length / 0.03))
+        end = at + before + length
+        if consonant:
+            attacks.append((at, at + before + 0.05))
+        if voiced and moras[-1].vowel != 'pau':
+            voiced[-1][1] = end
+        else:
+            voiced.append([at, end])
+        for i in range(steps):
+            first = consonant if i == 0 else None
+            lead = before if first else 0.0
+            step = length / steps
+            pitch = max(np.log(MIN_HZ), pitch_at(at + lead + step / 2))
+            moras.append(Mora(text=VOWELS[vowel], vowel=vowel, vowel_length=step, pitch=pitch,
+                              consonant=first, consonant_length=lead if first else None))
+            at += lead + step
+    query = synth.create_audio_query('ア', STYLE)
+    query.accent_phrases[0].moras = moras
+    query.pre_phoneme_length = LEAD
+    query.post_phoneme_length = 0.08
+    with wave.open(io.BytesIO(synth.synthesis(query, STYLE))) as w:
+        pcm = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
+    pcm = repitch(pcm, voiced, attacks, pitch_at)
+    # 強さをお手本に合わせる（10ミリ秒ごとに、今の強さとの差だけ上げ下げする）
+    hop = RATE // 100
+    now = np.sqrt(np.convolve(pcm ** 2, np.ones(hop * 3) / (hop * 3), 'same')[::hop])
+    now = 20 * np.log10(np.maximum(now, 1e-5) / now.max())
+    want = np.interp(np.arange(len(now)) / 100 - LEAD, *zip(*act['volume']))
+    gain = np.convolve(np.pad(np.clip(want - now, -30, 9), 2, 'edge'), np.ones(5) / 5, 'valid')
+    pcm = pcm * 10 ** (np.interp(np.arange(len(pcm)) / hop, np.arange(len(gain)), gain) / 20)
+    return level(pcm)
+
+
 def speak(synth, text, gaps=GAPS['normal']):
     out = []
     for body, mark in re.findall(r'([^。！？]+)([。！？]?)', text):
@@ -116,12 +193,15 @@ def speak(synth, text, gaps=GAPS['normal']):
         if out:
             out.append(np.zeros(int(RATE * gaps[2]), np.float32))
         out.append(pcm)
-    pcm = np.concatenate(out)
+    return level(np.concatenate(out))
+
+
+def level(pcm):
     # 声の大きさをそろえる（声の出ているところの平均で合わせる）
     frames = pcm[:len(pcm) // 480 * 480].reshape(-1, 480)
     rms = np.sqrt((frames ** 2).mean(1))
-    level = np.sqrt((rms[rms > rms.max() * 0.1] ** 2).mean())
-    return pcm * min(0.14 / level, 0.95 / np.abs(pcm).max())
+    loud = np.sqrt((rms[rms > rms.max() * 0.1] ** 2).mean())
+    return pcm * min(0.14 / loud, 0.95 / np.abs(pcm).max())
 
 
 def mp3(pcm):
@@ -137,7 +217,9 @@ def start(home):
 
 
 def render(job):
-    text, gap = job
+    text, gap, act = job
+    if act:
+        return mp3(perform(SYNTH, ACTED[act]))
     return mp3(speak(SYNTH, text, GAPS[gap]))
 
 
@@ -145,14 +227,16 @@ def main():
     packs = json.loads((HERE / 'lines.json').read_text())
     names = sys.argv[2:] or list(packs)
     gap = lambda name: 'slow' if name in SLOW_PACKS else 'normal'
-    jobs = sorted({(reading(line), gap(name)) for name in names for line in packs[name]})
+    # お手本のあるセリフは、そのパックだけのもの。ほかは同じ読みなら使いまわす
+    job = lambda name, line: (reading(line), gap(name), (name, line) if (name, line) in ACTED else ())
+    jobs = sorted({job(name, line) for name in names for line in packs[name]})
     with Pool(os.cpu_count(), start, (Path(sys.argv[1]),)) as pool:
         made = dict(zip(jobs, pool.map(render, jobs, chunksize=4)))
     OUT.mkdir(exist_ok=True)
     for name in names:
         index, blobs, at = {}, [], 0
         for line in packs[name]:
-            data = made[(reading(line), gap(name))]
+            data = made[job(name, line)]
             index[line] = [at, len(data)]
             blobs.append(data)
             at += len(data)
