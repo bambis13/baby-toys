@@ -16,7 +16,7 @@ export const FRIENDS = [
 ];
 
 // ---------- くち ----------
-// あたまの球に あなをあけ（シェーダーで その部分を描かない）、おくに くちの中・は・べろを置く。
+// あたまの球に あなをあけ（シェーダーで その部分を描かない）、おくに くちの中と はを置く。
 export const MOUTH = { y: -0.38, w: 0.55, h: 0.36 };
 const POW = 2.6; // だ円より すこし四角い形
 const Z = new THREE.Vector3(0, 0, 1);
@@ -32,11 +32,10 @@ for (const s of [1, -1]) for (let i = -2; i <= 2; i++) {
 function makeMouth(head, headMat) {
   const inside = new THREE.Group(); inside.position.y = MOUTH.y; head.add(inside);
   const wall = ball(inside, 1, new THREE.MeshLambertMaterial({ color: '#8a474d', side: THREE.BackSide }), 0, 0, 0.5, [MOUTH.w * 1.14, MOUTH.h * 1.16, 0.55]);
-  const tongue = ball(inside, 1, '#e39a9c', 0, -MOUTH.h * 0.72, 0.5, [0.3, 0.13, 0.3]);
   const teeth = new THREE.Group(), tooth = new THREE.RoundedBoxGeometry(0.185, 0.2, 0.1, 3, 0.045);
   for (const n of TEETH) stick(add(teeth, tooth, '#fffaf0', 0, 0, 0), n, 0.89).position.y -= MOUTH.y;
   bake(teeth); inside.add(teeth);
-  for (const m of [wall, tongue, teeth.children[0]]) m.castShadow = m.receiveShadow = false;
+  for (const m of [wall, teeth.children[0]]) m.castShadow = m.receiveShadow = false;
 
   // くちびる：あなの ふちに そわせた 細いくだ
   const NA = 56, NB = 8, pos = new Float32Array((NA + 1) * (NB + 1) * 3), nor = pos.slice(), idx = [];
@@ -57,7 +56,7 @@ function makeMouth(head, headMat) {
     headMat.userData.mouth.value.set(open ? w : 0, open ? h : 0);
     inside.visible = lip.visible = open; smile.visible = !open;
     if (!open) return;
-    teeth.visible = h > MOUTH.h * 0.7; // 小さく あけたときは べろだけ のぞかせる
+    teeth.visible = h > MOUTH.h * 0.7; // 小さく あけたときは はを見せない
     inside.scale.set(w / MOUTH.w, h / MOUTH.h, 1);
     const P = geo.attributes.position.array, N = geo.attributes.normal.array;
     for (let i = 0, k = 0; i <= NA; i++) {
@@ -160,12 +159,25 @@ export function makeFriend(f) {
   }
   bake(open); bake(happy); happy.visible = false;
 
+  // まぶた（ねむいと おりてくる）と、まゆげ（げんきになると キリッと でる）
+  const lids = new THREE.Group(), brows = new THREE.Group(); head.add(lids, brows);
+  const lidMat = paint('#' + new THREE.Color(f.patch || f.fur).multiplyScalar(f.patch ? 1.5 : 0.9).getHexString(), { side: THREE.DoubleSide }), dome = new THREE.SphereGeometry(1, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+  for (const s of [-1, 1]) {
+    const lid = frog ? add(lids, dome, lidMat, s * 0.48, 0.86, 0.3, { s: [0.335, 0.335, 0.335] }) : add(lids, dome, lidMat, s * ex, ey, ez, { s: [0.132, 0.132, 0.132] });
+    lid.castShadow = false; add(lid, new THREE.TorusGeometry(1, frog ? 0.045 : 0.13, 6, 24, Math.PI), f.patch ? CREAM : INK, 0, 0, 0, { r: [Math.PI / 2, 0, 0] }).castShadow = false; // まつげの線
+    const b = new THREE.Group(); b.position.set(s * (frog ? 0.47 : ex), frog ? 1.13 : 0.47, frog ? 0.4 : 0.83); brows.add(b); b.userData.s = s;
+    ball(b, 1, f.patch ? DARK : INK, 0, 0, 0, [0.12, 0.028, 0.035], [0, s * 0.35, 0]); bake(b);
+  }
+  // はなちょうちん
+  const snot = new THREE.Group(); snot.position.set(0.09, 0.02, 1.02); head.add(snot);
+  ball(snot, 1, new THREE.MeshStandardMaterial({ color: '#cfeaf4', transparent: true, opacity: 0.6, roughness: 0.1 }), 0.6, -0.5, 0.6).castShadow = false; ball(snot, 0.16, '#ffffff', 0.3, -0.1, 1.42).castShadow = false; snot.visible = false;
+
   // ほっぺ：ぶくぶくするとき ふくらむ
   const puffs = [-1, 1].map((s) => {
     const g = new THREE.Group(); g.position.set(s * 0.36, -0.38, 0.62); ball(g, 0.36, f.light, 0, 0, 0);
     head.add(bake(g)); g.visible = false; return g;
   });
-  return { spec: f, root, torso, legs, head, skull, arms, paws, open, happy, puffs, mouth: makeMouth(head, mat), worn: {} };
+  return { spec: f, root, torso, legs, head, skull, arms, paws, open, happy, lids, brows, snot, puffs, mouth: makeMouth(head, mat), worn: {}, wears: {} };
 }
 
 // ---------- ふく ----------
@@ -235,8 +247,51 @@ const DRESS = {
   },
 };
 const drop = (list) => list.forEach((m) => { m.removeFromParent(); m.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); });
-export function putOn(f, slot, o) { takeOff(f, slot); f.worn[slot] = DRESS[slot](f, o); return f.worn[slot]; }
+export function putOn(f, slot, o) { takeOff(f, slot); f.wears[slot] = o; f.worn[slot] = DRESS[slot](f, o); return f.worn[slot]; }
 export function takeOff(f, slot) { if (f.worn[slot]) { drop(f.worn[slot]); delete f.worn[slot]; } }
+
+// ---------- まがる うで ----------
+// かおを あらうときだけ つかう。まっすぐな うでだと あたまの中を 通ってしまうので、あたまを よけて まわりこむ。
+export const HEAD_AT = new THREE.Vector3(0, HEAD_Y, 0), HEAD_R = HEAD_K;
+export function bendArms(f) {
+  const top = f.wears.top, NL = 20, NR = 12, hidden = [], cut = Math.round(NL * 0.66);
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), T = new THREE.Vector3(), N = new THREE.Vector3(), W = new THREE.Vector3();
+  const pipe = (mat, from, to, r) => {
+    const n = to - from, geo = new THREE.BufferGeometry(), uv = [], idx = [];
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= NR; i++) uv.push(i / NR, 1 - j / NL);
+    for (let j = 0; j < n; j++) for (let i = 0; i < NR; i++) { const a = j * (NR + 1) + i, b = a + NR + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+    for (const k of ['position', 'normal']) geo.setAttribute(k, new THREE.Float32BufferAttribute(new Float32Array((n + 1) * (NR + 1) * 3), 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+    const mesh = add(f.root, geo, mat, 0, 0, 0); mesh.frustumCulled = false; return { mesh, from, n, r };
+  };
+  const arms = f.arms.map((a, i) => {
+    for (const m of [a.children[0], f.worn.top && f.worn.top[1 + i]]) if (m) { m.visible = false; hidden.push(m); }
+    const pipes = [pipe(paint(f.spec.limb || f.spec.fur, { side: THREE.DoubleSide }), top ? cut - 1 : 0, NL, 0.13)]; if (top) pipes.push(pipe(cloth(top.kind, top.a, top.b), 0, cut, 0.17));
+    const line = Array.from({ length: NL + 1 }, () => new THREE.Vector3());
+    // to：手の いま ある ところ（どうぶつの座標）
+    return (to) => {
+      const s = i ? 1 : -1, from = a.position; A.lerpVectors(from, to, 0.5); B.copy(A).sub(HEAD_AT); const near = clamp01((1.35 - B.length()) / 0.5);
+      B.x += s * 0.45; B.z += 0.35; B.setLength(1.35).add(HEAD_AT); A.x += s * 0.16; A.y -= 0.16; A.lerp(B, near); // A：ひじ
+      line.forEach((p, j) => {
+        const t = j / NL, q = 1 - t; p.set(0, 0, 0).addScaledVector(from, q * q).addScaledVector(A, 2 * q * t).addScaledVector(to, t * t);
+        W.copy(p).sub(HEAD_AT); if (W.length() < HEAD_R + 0.1) p.copy(W.setLength(HEAD_R + 0.1).add(HEAD_AT));
+      });
+      for (const { mesh, from: j0, n, r } of pipes) {
+        const P = mesh.geometry.attributes.position.array, Q = mesh.geometry.attributes.normal.array; N.set(0, 0, 1);
+        for (let j = 0, k = 0; j <= n; j++) {
+          const c = j0 + j; T.copy(line[Math.min(NL, c + 1)]).sub(line[Math.max(0, c - 1)]).normalize(); N.addScaledVector(T, -N.dot(T)).normalize(); W.crossVectors(T, N);
+          for (let h = 0; h <= NR; h++, k += 3) {
+            const u = h / NR * Math.PI * 2, x = Math.cos(u), y = Math.sin(u);
+            for (const [d, e] of [['x', 0], ['y', 1], ['z', 2]]) { Q[k + e] = N[d] * x + W[d] * y; P[k + e] = line[c][d] + Q[k + e] * r; }
+          }
+        }
+        mesh.geometry.attributes.position.needsUpdate = mesh.geometry.attributes.normal.needsUpdate = true;
+      }
+    };
+  });
+  const all = f.root.children.slice(-(top ? 4 : 2));
+  return { arms, dispose() { drop(all); hidden.forEach((m) => { m.visible = true; }); } };
+}
 
 // ---------- きている とちゅうの服 ----------
 // 体に そって のびちぢみする かりの服。いちばん さいごの形は DRESS と同じなので、着おわったら putOn に入れかえる。
