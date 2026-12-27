@@ -114,7 +114,14 @@ function stepJobs(dt) {
 // 子どもは たえず さわっているので、タップしていても limit の6わりは かならず見せる（うごきが とばされて 見えなくならないように）
 function tapOr(limit) { const n = taps, least = limit * 0.4; return run((dt) => (limit -= dt) <= 0 || (taps > n && limit < least)); }
 
-function say(text, big) { word.textContent = text; word.classList.remove('pop'); word.classList.toggle('big', !!big); void word.offsetWidth; word.classList.add('pop'); }
+// ことばは 1行で出す。はばに おさまらないときは 文字を小さくする（せまい画面で 両はしが切れないように）
+const span = document.createRange();
+function fitWord() {
+  word.style.fontSize = ''; if (!word.textContent) return;
+  span.selectNodeContents(word); const w = span.getBoundingClientRect().width, max = word.clientWidth - 26;
+  if (w > max) word.style.fontSize = (parseFloat(getComputedStyle(word).fontSize) * max / w).toFixed(1) + 'px';
+}
+function say(text, big) { word.textContent = text; word.classList.remove('pop'); word.classList.toggle('big', !!big); fitWord(); void word.offsetWidth; word.classList.add('pop'); }
 
 // ---------- カメラと へやの色 ----------
 const VIEWS = {
@@ -160,7 +167,7 @@ function giggle() { giggleT = 0; smiling = Math.max(smiling, 0.9); BT.sfx('boing
 function mouthTo(w, h, dur = 0.35) { const a = friend.mouth.now.w, b = friend.mouth.now.h, a0 = b > 0.03 ? a : w * 0.6; return tween(dur, (p) => friend.mouth.set(lerp(a0, w, p), lerp(b, h, p))); }
 const look = { x: 0, y: 0 };
 // うで：ふだんは pose の角度。pose.reach があるときは 手が その場所（どうぶつの座標）へ とどくように 向きと長さを決める。
-// pose.palm は 手のひらの向き、pose.k は 動きの はやさ
+// pose.palm は 手のひらの向き、pose.k は 動きの はやさ、pose.max は とどく長さ、pose.even は のびても 手と うでの 太さを かえない
 const DOWN = new THREE.Vector3(0, -1, 0), AQ = new THREE.Quaternion(), PQ = new THREE.Quaternion(), V = new THREE.Vector3(), ONE = new THREE.Quaternion();
 const slim = (a, r, m) => { const l = a.children[0].scale; l.x = l.z = l.x + (r - l.x) * m; }; // うでの ふとさ
 function moveArm(a, paw, i, dt) {
@@ -174,7 +181,7 @@ function moveArm(a, paw, i, dt) {
   }
   paw.position.y += (-ARM - paw.position.y) * m;
   if (pose.reach) {
-    pose.reach(i, i ? 1 : -1, V); V.sub(a.position); len = clamp(V.length() / ARM, pose.min || 0.25, 1.75); paw.scale.setScalar(paw.scale.x + ((pose.paw || 0.18) - paw.scale.x) * m); slim(a, pose.paw ? 0.092 : 0.14, m); AQ.setFromUnitVectors(DOWN, V.normalize());
+    pose.reach(i, i ? 1 : -1, V); V.sub(a.position); len = clamp(V.length() / ARM, pose.min || 0.25, pose.max || 1.75); paw.scale.setScalar(paw.scale.x + ((pose.even ? 0.18 / len : pose.paw || 0.18) - paw.scale.x) * m); slim(a, pose.even ? 0.14 / len : pose.paw ? 0.092 : 0.14, m); AQ.setFromUnitVectors(DOWN, V.normalize());
   } else {
     paw.scale.setScalar(paw.scale.x + (0.18 - paw.scale.x) * m); slim(a, 0.14, m);
     AQ.setFromEuler(E.set(lerp(pose.x, -0.25, w) + (pose.rub ? Math.sin(clock * 9 + i * 3.14) * pose.rub : 0), 0, s * lerp(pose.in, -2.5 + Math.sin(clock * 11) * 0.35, w)));
@@ -199,8 +206,8 @@ function drowsy(dt) {
   const sleepy = clamp(1 - wake / 0.7, 0, 1), c = (clock % 4.2) / 4.2, nod = c < 0.72 ? smooth(c / 0.72) : c < 0.8 ? 1 - (c - 0.72) / 0.08 : 0; // ゆっくり おちて、はっと もどる
   const open = clamp(lerp(0.4, 1, 1 - sleepy) - nod * sleepy * 0.45, 0, 1);
   f.lids.children.forEach((l) => { l.rotation.x = lerp(0.95, -1.35, open); }); f.lids.visible = f.open.visible && open < 0.98;
-  const brow = smooth(clamp((wake - 0.72) / 0.22, 0, 1)); f.brows.visible = brow > 0.01;
-  f.brows.children.forEach((b) => { b.scale.setScalar(Math.max(0.01, brow)); b.rotation.z = b.userData.s * 0.3 * brow; });
+  const brow = smooth(clamp((wake - 0.8) / 0.15, 0, 1)); f.brows.visible = brow > 0.01; // 出るときは はじめから 見える大きさで（ちいさな点に 見えないように）
+  f.brows.children.forEach((b) => { b.scale.setScalar(0.45 + 0.55 * brow); b.rotation.z = b.userData.s * 0.3 * brow; });
   if (f.snot.visible) f.snot.scale.setScalar(0.09 + 0.05 * Math.sin(clock * 1.9));
   return { tilt: sleepy * (0.05 + nod * 0.2), roll: Math.sin(clock * 0.9) * 0.09 * sleepy };
 }
@@ -498,7 +505,7 @@ async function wipeFace() {
   // タオルの 1点（どうぶつの座標）：まえに ひろげて もつ形 と、かおに そった形 を press で まぜる
   const cloth = (u, v, thick, out) => {
     const a = now.a + shake + u * 0.86, b = now.b + v * 0.58 + Math.sin(u * 5 + clock * 9) * 0.02 * now.press, r = 1.1 + 0.04 * (1 - u * u) + thick + Math.sin(u * 16 + v * 2) * 0.01;
-    flat.set(u * 0.56, 1.06 + v * 0.44 - (1 - u * u) * 0.07 + Math.sin(clock * 2.4 + u * 2) * 0.012 - (1 - now.rise) * 0.9, 0.8 + thick + Math.sin(u * 7) * 0.025);
+    flat.set(u * 0.56, 1.06 + v * 0.44 - (1 - u * u) * 0.07 + Math.sin(clock * 2.4 + u * 2) * 0.012, 0.8 + thick + Math.sin(u * 7) * 0.025).multiplyScalar(now.rise); flat.y += (1 - now.rise) * 1.0; flat.z += (1 - now.rise) * 0.75;
     out.set(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)).multiplyScalar(r); friend.head.localToWorld(out); friend.root.worldToLocal(out);
     return out.lerpVectors(flat, out, now.press);
   };
@@ -510,7 +517,7 @@ async function wipeFace() {
   onTap = () => { if (!last) touch(); BT.vibrate(15); }; onRub = (moved) => { if (moved > 2 && !last) touch(); };
   pose = { k: 22, bend: (i, s, v) => cloth(s * 0.94, 0.25, 0.09, v) }; // りょうはしを にぎる
   towel.visible = true; towel.position.set(0, 0, 0); towel.quaternion.identity(); towel.scale.setScalar(1);
-  tween(0.45, (p) => { now.rise = p; });
+  tween(0.4, (p) => { now.rise = Math.max(0.02, p); }, bouncy); BT.sfx('pop');
   const step = (dt, on, speed = 15) => {
     const m = 1 - Math.exp(-dt * 11); now.a += (goal.a - now.a) * m; now.b += (goal.b - now.b) * m; now.press += ((on ? 1 : 0) - now.press) * (1 - Math.exp(-dt * 9));
     shake = Math.sin(clock * speed) * 0.2 * now.press; hand.forEach((h) => { h.on = now.press > 0.5; }); draw();
@@ -556,10 +563,14 @@ async function teeth() {
 
   // うがい：コップを のんで、ぶくぶくして、ぺっ
   view = VIEWS.spit; headTilt = 0; await mouthTo(0.2, 0, 0.3); friend.mouth.set(0, 0);
-  const cup = tools.cup; cup.visible = true; cup.scale.setScalar(1.25); let calling = true;
-  cup.position.set(0.55, 0.82, 1.5); run(() => { cup.position.y = 0.84 + Math.abs(Math.sin(clock * 5)) * 0.1; cup.rotation.z = Math.sin(clock * 10) * 0.06; return !calling; });
-  say('うがい しよう'); await tapOr(2.6); calling = false; await wait(0.02);
-  const from = cup.position.clone(), to = new THREE.Vector3(0.02, 1.5, 1.08);
+  // コップは 左手で もつ（ひとりでに 浮かない）。せんめんだいの 左から とって、むねの前で まつ
+  const cup = tools.cup, low = new THREE.Vector3(-1.0, 0.74, 0.95), from = new THREE.Vector3(-0.36, 1.0, 1.04), to = new THREE.Vector3(0.02, 1.5, 1.08); let calling = true;
+  cup.visible = true; cup.scale.setScalar(1.25); cup.position.copy(low);
+  const sip = pose = { k: 18, max: 2.4, even: true, palm: (i, s, v) => (i ? v.set(0, -1, 0) : v.set(1, 0, 0.35)),
+    reach: (i, s, v) => (i ? v.set(0.58, 0.5, 0.06) : friend.root.worldToLocal(v.copy(cup.position).add(P.set(-0.2, -0.02, -0.07)))) };
+  await tween(0.4, (p) => cup.position.lerpVectors(low, from, p));
+  run(() => { cup.position.y = from.y + Math.abs(Math.sin(clock * 5)) * 0.05; cup.rotation.z = Math.sin(clock * 10) * 0.05; return !calling; });
+  say('うがい しよう'); await tapOr(2.6); calling = false; await wait(0.02); cup.rotation.z = 0;
   await tween(0.45, (p) => cup.position.lerpVectors(from, to, p));
   headTilt = -0.2; friend.mouth.set(0.2, 0.1); BT.tone([500, 300], 0, 0.12, 0.15); BT.tone([540, 320], 0.25, 0.12, 0.15); BT.tone([580, 340], 0.5, 0.12, 0.15);
   await tween(0.8, (p) => { cup.rotation.x = -p * 1.0; }); friend.mouth.set(0, 0); headTilt = 0;
@@ -573,7 +584,8 @@ async function teeth() {
       bubbles.add({ x: rand(-0.12, 0.12), y: 1.6, z: 0.95, vx: rand(-0.35, 0.35), vy: rand(0.3, 0.7), vz: 0.2, life: rand(0.9, 1.5), s: rand(0.03, 0.07), color: '#e3f3f8' }); }
     return left <= 0;
   });
-  cup.visible = false; say('ぺっ！'); headTilt = 0.3; await wait(0.3); friend.mouth.set(0.15, 0.12);
+  tween(0.25, (p) => cup.position.lerpVectors(from, low, p)).then(() => { cup.visible = false; if (pose === sip) pose = REST; }); // コップを おく
+  say('ぺっ！'); headTilt = 0.3; await wait(0.3); friend.mouth.set(0.15, 0.12);
   tween(0.35, (p) => { gulp = 1 - p; }); BT.noise(0, 0.45, 0.2, 1400); BT.vibrate([60, 30, 30]); room.pool.visible = true;
   await run((() => { let t = 0; return (dt) => { t += dt; room.pool.scale.setScalar(Math.min(1, t * 2));
     for (let i = 0; i < 3; i++) drops.add({ x: rand(-0.05, 0.05), y: 1.5, z: 0.98, vx: rand(-0.18, 0.18), vy: rand(-0.4, 0.3), vz: rand(0.2, 0.6), g: 6, life: 0.8, s: rand(0.03, 0.06), floor: 0.6 });
@@ -831,6 +843,6 @@ function frame(now) {
   odd = !odd; if (odd) sun.shadow.needsUpdate = true;
   renderer.render(scene, camera);
 }
-window.addEventListener('resize', resize);
+window.addEventListener('resize', () => { resize(); const pop = word.classList.contains('pop'); word.classList.remove('pop'); fitWord(); word.classList.toggle('pop', pop); });
 newFriend(); reset(); resize(); aim(0); play(0);
 renderer.setAnimationLoop(frame);
