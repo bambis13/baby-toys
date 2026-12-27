@@ -3,7 +3,7 @@
 // どの場面も「さわれば すすむ」：こする場面は よごれが ぜんぶ消えたら、待つ場面は タップするか少し待つと つぎへ行く。
 import * as THREE from '../../shared/vendor/three.min.js';
 import { starGeo } from '../../shared/parts3d.js';
-import { FRIENDS, TEETH, MOUTH, PAJAMAS, OUTFITS, BAGS, makeFriend, onHead, stick, putOn, takeOff, showcase } from './friends.js';
+import { FRIENDS, TEETH, MOUTH, PAJAMAS, OUTFITS, BAGS, makeFriend, SHOULDER, ARM, PANTS, SHIRT, onHead, stick, stretchLeg, pantsRig, shirtRig, putOn, takeOff, showcase } from './friends.js';
 import { BASIN, SPOUT, GERMS, makeRoom, makeTools, makeGerm, makeStain, makeDrop } from './room.js';
 
 const BT = window.BabyToys;
@@ -122,6 +122,8 @@ const VIEWS = {
   teeth: { y: 1.6, z: 0.6, w: 0.84, h: 0.86, el: 0.04, wall: '#f2dcae', floor: '#e6d3ae' },
   spit: { y: 1.3, z: 0.6, w: 1.0, h: 1.3, el: 0.12, wall: '#f2dcae', floor: '#e6d3ae' },
   dress: { y: 1.2, z: 0.4, w: 1.2, h: 1.95, el: 0.24, wall: '#f0cdbf', floor: '#ddc39a' },
+  sit: { y: 1.02, z: 0.3, w: 1.18, h: 1.5, el: 0.27, wall: '#f0cdbf', floor: '#ddc39a' },
+  over: { y: 1.5, z: 0.2, w: 1.2, h: 1.75, el: 0.12, wall: '#f0cdbf', floor: '#ddc39a' },
   bye: { y: 1.55, z: 0, w: 1.2, h: 1.85, el: 0.12, wall: '#f0cdbf', floor: '#ddc39a' },
 };
 const cam = { y: 1.2, z: 0.6, w: 1.06, h: 1.25, el: 0.17 }, tint = { wall: new THREE.Color(), floor: new THREE.Color() };
@@ -154,19 +156,33 @@ function hop(h = 0.2) { hopT = 0; hopH = h; }
 function giggle() { giggleT = 0; smiling = Math.max(smiling, 0.9); BT.sfx('boing'); BT.vibrate([20, 40, 20, 40, 20]); }
 function mouthTo(w, h, dur = 0.35) { const a = friend.mouth.now.w, b = friend.mouth.now.h, a0 = b > 0.03 ? a : w * 0.6; return tween(dur, (p) => friend.mouth.set(lerp(a0, w, p), lerp(b, h, p))); }
 const look = { x: 0, y: 0 };
+// うで：ふだんは pose の角度。pose.reach があるときは 手が その場所（どうぶつの座標）へ とどくように 向きと長さを決める。
+// pose.palm は 手のひらの向き、pose.k は 動きの はやさ
+const DOWN = new THREE.Vector3(0, -1, 0), AQ = new THREE.Quaternion(), PQ = new THREE.Quaternion(), V = new THREE.Vector3(), ONE = new THREE.Quaternion();
+function moveArm(a, paw, i, dt) {
+  const s = i ? -1 : 1, w = i && wave ? wave : 0, m = 1 - Math.exp(-dt * (pose.k || 7)); let len = pose.s || 1;
+  if (pose.reach) {
+    pose.reach(i, i ? 1 : -1, V); V.sub(a.position); len = clamp(V.length() / ARM, pose.min || 0.25, 1.75); AQ.setFromUnitVectors(DOWN, V.normalize());
+  } else {
+    AQ.setFromEuler(E.set(lerp(pose.x, -0.25, w) + (pose.rub ? Math.sin(clock * 9 + i * 3.14) * pose.rub : 0), 0, s * lerp(pose.in, -2.5 + Math.sin(clock * 11) * 0.35, w)));
+  }
+  a.quaternion.slerp(AQ, w ? 0.4 : m); a.scale.setScalar(a.scale.x + (len - a.scale.x) * m);
+  if (pose.palm) PQ.copy(a.quaternion).invert().multiply(AQ.setFromUnitVectors(DOWN, pose.palm(i, i ? 1 : -1, V).normalize()));
+  paw.quaternion.slerp(pose.palm ? PQ : ONE, m);
+}
+// すわる（sit 0〜1）と、かた足ずつの のび（k）・もちあげ（up）・つまさき（point）
+let sit = 0; const legs = [{ k: 1, up: 0, point: 0 }, { k: 1, up: 0, point: 0 }];
+const layLeg = (i) => -sit * 1.5 - legs[i].up;
 function moveFriend(dt) {
   const f = friend, m = 1 - Math.exp(-dt * 7);
   hopT += dt; twirlT += dt; giggleT += dt; smiling = Math.max(0, smiling - dt); squint = Math.max(0, squint - dt);
   const hp = clamp(hopT / 0.55, 0, 1), arc = Math.sin(hp * Math.PI), land = hp > 0.8 && hp < 1 ? Math.sin((hp - 0.8) / 0.2 * Math.PI) : 0;
-  f.root.position.y = arc * hopH;
+  f.root.position.y = arc * hopH + sit * 0.12;
+  room.stool.visible = sit > 0.01; room.stool.scale.setScalar(Math.min(1, sit * 2.5) || 0.01); room.stool.rotation.y = f.root.rotation.y;
   f.root.scale.set(size * (1 + land * 0.05), size * (1 - land * 0.07 + Math.sin(clock * 2.4) * 0.006), size * (1 + land * 0.05));
   f.root.rotation.y = turn + (twirlT < 0.9 ? smooth(twirlT / 0.9) * Math.PI * 2 : 0);
-  f.arms.forEach((a, i) => {
-    const s = i ? -1 : 1, w = i && wave ? wave : 0;
-    a.rotation.x += (lerp(pose.x, -0.25, w) + (pose.rub ? Math.sin(clock * 9 + i * 3.14) * pose.rub : 0) - a.rotation.x) * m;
-    a.rotation.z += (s * lerp(pose.in, -2.5 + Math.sin(clock * 11) * 0.35, w) - a.rotation.z) * (w ? 0.4 : m);
-    a.scale.setScalar(a.scale.x + (pose.s - a.scale.x) * m);
-  });
+  f.arms.forEach((a, i) => moveArm(a, f.paws[i], i, dt));
+  f.legs.forEach((l, i) => { l.rotation.x = layLeg(i); stretchLeg(l, legs[i].k, legs[i].point); });
   // さわっているほうを みる
   const on = finger.down && busy ? 1 : 0;
   look.x += (on * clamp(finger.nx, -1, 1) * 0.2 - look.x) * m; look.y += (on * clamp(finger.ny, -1, 1) * -0.1 - look.y) * m;
@@ -246,7 +262,7 @@ function flee(s) {
 
 // ---------- ゆび ----------
 const finger = { id: null, down: false, x: 0, y: 0, nx: 0, ny: 0, idle: 0 };
-let taps = 0, onTap = null, tool = null, park = new THREE.Vector3();
+let taps = 0, onTap = null, onRub = null, tool = null, park = new THREE.Vector3();
 const toolGoal = new THREE.Vector3();
 function castTo(x, y) { ndc.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); finger.nx = ndc.x; finger.ny = ndc.y; ray.setFromCamera(ndc, camera); }
 canvas.addEventListener('pointerdown', (e) => {
@@ -267,7 +283,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (e.pointerId !== finger.id || !finger.down) return;
   const moved = Math.hypot(e.clientX - finger.x, e.clientY - finger.y);
   finger.x = e.clientX; finger.y = e.clientY; finger.idle = 0; castTo(finger.x, finger.y);
-  if (!onTap) scrub(finger.x, finger.y, moved, false);
+  if (onRub) onRub(moved); else if (!onTap) scrub(finger.x, finger.y, moved, false);
 });
 const release = (e) => { if (e.pointerId === finger.id) { finger.down = false; finger.id = null; } };
 canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
@@ -303,25 +319,61 @@ function stepWater(dt) {
 }
 
 // ---------- ばめん ----------
+// てを こすりあわせる：てのひら → てのこう → はんたいの てのこう。どこを さわっても こする
+const RUB = [
+  { reach: (i, s, v) => { const r = Math.sin(clock * 13) * s; return v.set(s * 0.27, 0.84 + r * 0.09, 1.02 + r * 0.1); }, palm: (i, s, v) => v.set(-s, 0, 0.12) },
+  ...[0, 1].map((top) => ({
+    reach: (i, s, v) => { const r = Math.sin(clock * 13); return i === top ? v.set(s * 0.06 + r * 0.17, 0.98, 1.04 + Math.cos(clock * 13) * 0.04) : v.set(s * 0.08 - r * 0.04, 0.68, 1.02); },
+    palm: (i, s, v) => v.set(-s * 0.3, -1, i === top ? 0.1 : 0.35),
+  })),
+].map((p) => Object.assign(p, { k: 24 }));
+const SHOW = { reach: (i, s, v) => v.set(s * 0.36, 0.86 + Math.sin(clock * 3 + i) * 0.015, 0.95), palm: (i, s, v) => v.set(-s * 0.1, 0.12, 1), k: 9 }; // てのひらを みせる
+function lather(dt, k = 1) {
+  if (Math.random() > dt * 34 * k) return;
+  const m = pick(friend.paws).children[0]; hitP.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize(); addFoam(m, hitP, rand(0.04, 0.09));
+  if (Math.random() < 0.35) { m.localToWorld(P.copy(hitP)); bubbles.add({ x: P.x, y: P.y, z: P.z + 0.1, vx: rand(-0.35, 0.35), vy: rand(0.3, 0.7), vz: 0.15, life: rand(0.9, 1.6), s: rand(0.025, 0.065), color: pick(['#ffffff', '#e3f3f8', '#fbe6ea']) }); }
+}
+// よごれが 手から ぽーんと とんでいく
+const flying = new Set(); // とんでいる とちゅうで 場面がとんだら reset で かたづける
+function flick(s) {
+  s.hp = 0; const o = s.obj; scene.attach(o); flying.add(o); const p = o.position.clone(), k = o.scale.x, d = p.x < 0 ? -1 : 1; sparkle(p, 8);
+  BT.sfx(s.sound || 'sparkle'); BT.vibrate(40);
+  tween(0.7, (q, t) => { o.position.set(p.x + d * t * 1.1, p.y + Math.sin(t * 2.4) * 0.8, p.z + 0.35 + t * 0.2); o.rotation.z = -d * t * 7; o.scale.setScalar(k * (1 - t * t) + 0.001); if (t === 1) { o.removeFromParent(); flying.delete(o); } }, (t) => t);
+}
+
 async function hands() {
-  view = VIEWS.hands; say('てを ごしごし'); pose = { x: -1.42, in: -0.05, s: 1.6 };
-  busy = { list: [], surf: friend.paws.map((p) => p.children[0]), sound: 'brush' };
-  await wait(0.5);
+  view = VIEWS.hands; say('てを ごしごし'); pose = SHOW;
+  busy = { list: [] };
+  let left = 0, done = 0, noise = 0, hint = 0;
+  onTap = () => { left = Math.max(left, 1.3); BT.vibrate(15); }; onRub = (moved) => { if (moved > 2) left = Math.max(left, 0.6); };
+  const soap = tools.soap, dish = new THREE.Vector3(-0.8, 0.52, 1.42), at = new THREE.Vector3(); soap.visible = true; soap.scale.setScalar(1); soap.position.copy(dish); soap.rotation.set(-1.2, 0, 0.1);
   const spots = [[0, 0.1], [0.62, 0.35], [-0.6, 0.25], [0.35, -0.6], [-0.4, -0.55]];
   friend.paws.forEach((paw) => shuffle(spots).slice(0, 3).forEach(([x, z], i) => {
     const n = new THREE.Vector3(x, -1, z).normalize();
-    if (i < 2) addSpot(makeGerm(pick(GERMS)), paw, n, 0.34, { live: true, dist: 1.02, reach: 0.24 });
-    else addSpot(makeStain('#7d5b40'), paw, n, 0.4, { sound: 'pop', dist: 1.0, reach: 0.24 });
+    if (i < 2) addSpot(makeGerm(pick(GERMS)), paw, n, 0.34, { live: true, dist: 1.02 });
+    else addSpot(makeStain('#7d5b40'), paw, n, 0.4, { sound: 'pop', dist: 1.0 });
   }));
-  hold(tools.soap, 0.6, 0.72, 1.62);
-  await until(() => busy.list.every((s) => s.hp <= 0));
-  clearSpots(); hold(null); smiling = 1; BT.sfx('chime');
+  const order = shuffle(busy.list), EACH = 0.75;
+  await run((dt) => {
+    // しばらく さわらないと、じぶんで ちょっとだけ こすって さそう（よごれは おちない）
+    hint = finger.idle > 3.5 && left <= 0 ? hint + dt : 0; const show = hint > 0 && hint % 3.2 < 0.9, rubbing = left > 0;
+    if (finger.down) left = Math.max(left, 0.15);
+    left -= dt; const n = Math.min(2, Math.floor(done / EACH / 2)); pose = rubbing || show ? RUB[n] : SHOW;
+    if (rubbing) {
+      const before = Math.floor(done / EACH); done += dt; lather(dt); smiling = 0.3;
+      if (Math.floor(done / EACH) > before) flick(order[before]);
+      if ((noise -= dt) <= 0) { noise = 0.24; BT.sfx('brush'); BT.vibrate(12); }
+    } else if (show) lather(dt, 0.3);
+    at.copy(rubbing && n === 0 ? P.set(0, 0.9 + Math.sin(clock * 13) * 0.05, 1.22) : dish); soap.position.lerp(at, 1 - Math.exp(-dt * 12)); soap.rotation.x += ((rubbing && n === 0 ? 0 : -1.2) - soap.rotation.x) * Math.min(1, dt * 10);
+    return done / EACH >= order.length;
+  });
+  onTap = onRub = null; clearSpots(); soap.visible = false; pose = SHOW; smiling = 1; BT.sfx('chime');
   // じゃぐちを ひねって ながす
   let turning = true; run(() => { room.tap.rotation.y = Math.sin(clock * 9) * 0.35; room.tap.scale.setScalar(1.15 + Math.sin(clock * 9) * 0.12); return !turning; });
   say('おみず じゃー'); await tapOr(2.2);
   turning = false; await wait(0.02); room.tap.scale.setScalar(1); BT.sfx('tap'); tween(0.3, (p) => { room.tap.rotation.y = p * 3; });
-  flow(true); pose = { x: -1.42, in: 0.2, s: 1.6, rub: 0.08 }; rinseFoam(); await wait(2.3); rinseFoam();
-  flow(false); pose = { x: -1.6, in: -0.12, s: 1.6 }; await wait(0.4);
+  flow(true); pose = RUB[0]; rinseFoam(); await wait(2.3); rinseFoam();
+  flow(false); pose = SHOW; await wait(0.5);
   friend.paws.forEach((p) => { p.getWorldPosition(P); sparkle(P, 14, TWINKLE, 1.2); });
   await praise('ぴかぴか！'); pose = REST;
 }
@@ -330,13 +382,13 @@ async function face() {
   view = VIEWS.face; say('おかおを あわあわ'); pose = REST;
   busy = { list: [], surf: [friend.skull], sound: 'brush', clean: () => { squint = 0.8; } };
   await wait(0.6);
-  const at = shuffle([[-0.62, -0.12], [0.6, -0.2], [0.05, 0.56], [-0.3, -0.62], [0.36, -0.58], [0.62, 0.36], [-0.58, 0.42]]).slice(0, 5);
+  const at = shuffle([[-TURN, -0.12], [0.6, -0.2], [0.05, 0.56], [-0.3, -TURN], [0.36, -0.58], [0.62, 0.36], [-0.58, 0.42]]).slice(0, 5);
   at.forEach(([x, y], i) => addSpot(makeStain(['#c8564c', '#7a5238', '#d99a3e'][i % 3]), friend.head, onHead(x, y), rand(0.16, 0.21), { sound: 'pop', dist: 1.0, reach: 0.26 }));
   hold(tools.sponge, 0.55, 0.85, 1.25);
   await until(() => busy.list.every((s) => s.hp <= 0));
   clearSpots(); hold(null); smiling = 1; BT.sfx('chime');
   say('おみずで ばしゃばしゃ'); await tapOr(2); squint = 3;
-  flow(true); pose = { x: -2.05, in: 0.12, s: 1.35, rub: 0.14 };
+  flow(true); pose = { x: -2.3, in: 0.12, s: 1.35, rub: 0.14 };
   for (let k = 0; k < 4; k++) {
     for (let i = 0; i < 22; i++) drops.add({ x: rand(-0.45, 0.45), y: rand(0.9, 1.2), z: rand(1.0, 1.25), vx: rand(-0.7, 0.7), vy: rand(2.4, 4.2), vz: rand(-0.4, 0.5), g: 7, life: 1.1, s: rand(0.025, 0.06), floor: 0.5 });
     BT.noise(0, 0.4, 0.18, 900); BT.vibrate(30); if (k) rinseFoam(); await wait(0.5);
@@ -345,7 +397,7 @@ async function face() {
   // タオルで しずくを ふく
   say('タオルで ふきふき');
   busy = { list: [], sound: 'swish' };
-  for (const [x, y] of [[-0.55, 0.3], [0.5, 0.42], [-0.1, 0.62], [0.66, -0.2], [-0.62, -0.28], [0.12, -0.74]]) addSpot(makeDrop(), friend.head, onHead(x, y), 0.085, { max: 0.6, sound: 'tap', dist: 1.02, reach: 0.36 });
+  for (const [x, y] of [[-0.55, 0.3], [0.5, 0.42], [-0.1, 0.62], [0.66, -0.2], [-TURN, -0.28], [0.12, -0.74]]) addSpot(makeDrop(), friend.head, onHead(x, y), 0.085, { max: 0.6, sound: 'tap', dist: 1.02, reach: 0.36 });
   hold(tools.towel, 0.5, 0.85, 1.3);
   await until(() => busy.list.every((s) => s.hp <= 0));
   clearSpots(); hold(null); friend.head.getWorldPosition(P); P.z += 0.8; sparkle(P, 18, TWINKLE, 1.8);
@@ -399,8 +451,65 @@ async function teeth() {
   await praise('ぴかぴか！'); headTilt = 0; await mouthTo(0.2, 0, 0.25); friend.mouth.set(0, 0);
 }
 
-let shelf = [];
-function clearShelf() { for (const s of shelf) s.obj.userData.dispose(); shelf = []; }
+let shelf = [], shelfK = 1, hideShelf = false, dressing = false, rig = null;
+function clearShelf() { for (const s of shelf) if (!s.gone) s.obj.userData.dispose(); shelf = []; }
+function clearRig() { if (rig) rig.dispose(); rig = null; hideShelf = dressing = false; sit = 0; for (const l of legs) { l.k = 1; l.up = l.point = 0; } }
+
+// ズボン・スカート：すわって、かた足ずつ とおして、たって ひきあげる
+const TURN = 1; // 足を とおすところが 見えるように よこを むく
+async function wearBottom(o, fly) {
+  hideShelf = true; view = VIEWS.sit; headTilt = 0.2; say('すわって…');
+  // 両手で こしの ところを もつ
+  const grip = (i, s, v) => { const w = rig ? rig.now.w : PANTS.off.w, a = rig ? rig.g.rotation.x : -1.5; const c = Math.cos(a), n = Math.sin(a); return v.set(s * 0.4, 0.42 - c * w - n * 0.34, -n * w + c * 0.34); };
+  pose = { reach: grip, k: 10 };
+  await Promise.all([tween(0.6, (p) => { sit = p; turn = -TURN * p; for (const l of legs) { l.k = lerp(1, 0.85, p); l.up = 0.45 * p; } }), fly(0.65, new THREE.Vector3(0, 0.45, 0.55), 0.8, -1.5)]);
+  rig = pantsRig(friend, o); rig.g.rotation.x = -1.5; BT.sfx('tap'); await tapOr(0.5);
+  for (const i of [1, 0]) {
+    say(i ? 'あんよを すぽっ' : 'もう いっぽん'); BT.sfx('swish'); const l = legs[i];
+    await tween(0.25, (p) => { l.up = 0.45 + 0.2 * p; l.point = 1.1 * p; });
+    await tween(0.5, (p) => { l.k = lerp(0.85, 2.5, p); l.up = 0.65 * Math.max(0, 1 - p * 2.2); if (p > 0.55 && rig.holes[i]) rig.holes[i].visible = false; });
+    BT.sfx('pop'); BT.vibrate(30); friend.root.localToWorld(P.set(i ? 0.22 : -0.22, 0.45, 1)); sparkle(P, 8);
+    await tween(0.25, (p) => { l.point = 1.1 * (1 - p); }); // つまさきが ぴょこっ
+    tween(0.4, (p, t) => { l.point = Math.sin(t * 12) * 0.25 * (1 - t); }); await tapOr(0.55);
+  }
+  say('たって ぐいっ！'); BT.sfx('zoom');
+  await tween(0.6, (p) => { sit = 1 - p; turn = -TURN * (1 - p); legs.forEach((l) => { l.k = lerp(2.5, 1, p); l.point = 0; }); rig.g.rotation.x = -1.5 * (1 - p); rig.set(mix(PANTS.off, PANTS.knee, p)); });
+  turn = 0; await tapOr(0.3); headTilt = 0; BT.sfx('swish');
+  // おしりを ふりふり しながら ひきあげる
+  await tween(0.7, (p, t) => { rig.set(mix(PANTS.knee, PANTS.on, p)); turn = Math.sin(t * 19) * 0.12 * (1 - t); });
+  turn = 0; clearRig(); pose = REST;
+}
+const mix = (a, b, p) => { const o = {}; for (const k in a) o[k] = lerp(a[k], b[k], p); return o; };
+
+// 上の服：あたまを とおして、手を 1本ずつ そでに とおして、すそを ひっぱる
+async function wearTop(o, fly) {
+  hideShelf = true; view = VIEWS.over; const hat = friend.worn.hat && friend.worn.hat[0], hatY = hat ? hat.position.y : 0;
+  if (hat) { BT.sfx('boing'); tween(0.4, (p) => { hat.position.y = hatY + p * 3; hat.visible = p < 1; }); } // ぼうしは いちど ぬぐ
+  // 手の ゆくえ。ふだんは すその りょうわきを つかむ
+  const goal = [null, null]; let free = false;
+  const grip = (i, s, v) => { if (goal[i]) return v.copy(goal[i]); if (free) return v.set(s * 0.62, 0.58, 0.2); const y = rig ? rig.now.hem : 2.9; return v.set(s * (rig ? rig.size(y, 1) : 0.6), y + 0.04, 0.22); };
+  pose = { reach: grip, k: 11, min: 0.8 };
+  await fly(0.55, new THREE.Vector3(0, 3.4, 0), 1);
+  rig = shirtRig(friend, o); const n = rig.now, sl = rig.sleeves; run(() => { if (rig) rig.step(); return !rig; });
+  say('あたまを すぽっ'); BT.sfx('swish');
+  await tween(0.75, (p) => { n.hem = lerp(3, 1.12, p); n.neck = lerp(3.8, 2.3, p); headTilt = 0.12 * p; });
+  await wait(0.12); await tween(0.3, (p) => { n.neck = lerp(2.3, 1.62, p); n.hem = lerp(1.12, 1.02, p); headTilt = 0.12 * (1 - p); });
+  await tween(0.14, (p) => { n.neck = lerp(1.62, 1.33, p); n.wide = 1 - p; });
+  BT.sfx('pop'); BT.vibrate(40); smiling = 1; friend.head.getWorldPosition(P); P.z += 0.8; sparkle(P, 12, TWINKLE, 1.5); view = VIEWS.dress; free = true; await tapOr(0.6); pose.min = 0;
+  for (const i of [1, 0]) {
+    const s = i ? 1 : -1, sh = friend.arms[i].position, dir = new THREE.Vector3(s, -0.2, 0.12).normalize(), out = (k) => sh.clone().addScaledVector(dir, ARM * k);
+    say(i ? 'おててを にょきっ' : 'もう いっぽん'); BT.sfx('swish');
+    goal[i] = new THREE.Vector3(s * 0.28, 0.93, 0.5); await wait(0.32);      // すその下から 手を いれて
+    goal[i] = out(0.25); await wait(0.32);                                    // そでの なかへ
+    tween(0.3, (p) => { sl[i].arm = p; }); await tween(0.45, (p) => { goal[i] = out(0.25 + 0.85 * p); }); // にょきっ
+    BT.sfx('pop'); BT.vibrate(30); friend.paws[i].getWorldPosition(P); sparkle(P, 8);
+    tween(0.5, (p, t) => { if (goal[i]) goal[i] = out(1.1).add(V.set(0, Math.sin(t * 13) * 0.12 * (1 - t), 0)); }); await tapOr(0.6);
+  }
+  say('ぎゅっ！'); goal[0] = goal[1] = null; free = false; pose.min = 0.75; await wait(0.25); BT.sfx('swish');
+  await tween(0.5, (p) => { n.hem = lerp(1.02, SHIRT.hem, p); n.neck = lerp(1.33, SHIRT.neck, p); });
+  clearRig(); pose = REST;
+  if (hat) { hat.visible = true; tween(0.4, (p) => { hat.position.y = hatY + 3 * (1 - p); }).then(() => { BT.sfx('boing'); }); }
+}
 async function dress() {
   view = VIEWS.dress; say('おきがえ しよう'); pose = REST;
   room.door.visible = true; room.mirror.visible = false; BT.sfx('swish');
@@ -418,25 +527,32 @@ async function dress() {
   await wait(0.35); pose = REST; smiling = 1;
   const o = pick(OUTFITS), slots = shuffle(['top', 'bottom', 'hat', 'shoes']);
   slots.forEach((slot, i) => {
-    const obj = showcase(slot, o[slot]), home = new THREE.Vector3((i - 1.5) * 0.5, 0.3, 2.05);
+    const obj = showcase(slot, o[slot]), home = new THREE.Vector3((i - 1.5) * 0.5, 0.3, 2.3);
     obj.position.copy(home); obj.scale.setScalar(0.001); scene.add(obj);
     shelf.push({ slot, obj, home, state: 'in', t: -i * 0.12 }); wait(i * 0.12).then(() => BT.sfx('pop'));
   });
   say('どれを きる？');
   const K = { top: 0.38, bottom: 0.38, hat: 0.44, shoes: 0.52 }, NAME = { top: 'おようふく', bottom: 'ズボン', hat: 'ぼうし', shoes: 'くつ' };
   if (o.bottom.skirt) NAME.bottom = 'スカート';
-  const TO = { top: 0.8, bottom: 0.45, hat: 2.75, shoes: 0.12 };
-  let last = 0;
-  const wear = (s) => {
-    s.state = 'fly'; s.from = s.obj.position.clone(); s.t = 0; BT.sfx('swish'); say(NAME[s.slot]);
-    tween(0.5, (p, t) => { s.obj.position.set(s.from.x * (1 - p), lerp(s.from.y, TO[s.slot], p) + Math.sin(t * Math.PI) * 0.4, lerp(s.from.z, 0.5, p)); s.obj.scale.setScalar(lerp(K[s.slot], 0.9, p)); s.obj.rotation.set(0, 0, 0); }).then(() => {
-      s.state = 'on'; s.obj.userData.dispose(); s.obj.removeFromParent();
-      const list = putOn(friend, s.slot, o[s.slot]); friend.root.localToWorld(P.set(0, TO[s.slot], 0.6)); sparkle(P, 12, CONFETTI, 1.1);
-      tween(0.35, (p) => list.forEach((m) => m.scale.setScalar(p)), (t) => 1 + Math.sin(t * Math.PI) * 0.16);
-      hop(0.18); smiling = 0.8; BT.sfx('boing'); BT.vibrate(40); last = clock;
-    });
+  const TO = { hat: 2.75, shoes: 0.12 }, HOW = { top: wearTop, bottom: wearBottom };
+  let last = 0; dressing = false; shelfK = 1;
+  // ぼうしと くつは ぽんと かぶる／はく。ズボンと 上の服は じぶんで 着る（wearBottom・wearTop）
+  const wear = async (s) => {
+    s.state = 'fly'; dressing = true; BT.sfx('swish'); say(NAME[s.slot]); const from = s.obj.position.clone(), turned = s.obj.rotation.clone();
+    // もっている服を to（どうぶつの座標）へ とばして、たなの服を けす
+    const fly = async (dur, to, k, rx = 0) => {
+      await tween(dur, (p, t) => { friend.root.localToWorld(P.copy(to)); s.obj.position.lerpVectors(from, P, p); s.obj.position.y += Math.sin(t * Math.PI) * 0.35; s.obj.scale.setScalar(lerp(K[s.slot], k, p)); s.obj.rotation.set(lerp(turned.x, rx, p), lerp(turned.y, turn, p), 0); });
+      s.obj.userData.dispose(); s.obj.removeFromParent(); s.gone = true;
+    };
+    if (HOW[s.slot]) await HOW[s.slot](o[s.slot], fly); else await fly(0.5, new THREE.Vector3(0, TO[s.slot], 0.5), 0.9);
+    const list = putOn(friend, s.slot, o[s.slot]); friend.root.localToWorld(P.set(0, TO[s.slot] || 0.7, 0.6)); sparkle(P, 12, CONFETTI, 1.1);
+    tween(0.35, (p) => list.forEach((m) => m.scale.setScalar(p)), (t) => 1 + Math.sin(t * Math.PI) * 0.16);
+    hop(0.18); smiling = 0.8; BT.sfx('boing'); BT.vibrate(40); last = clock; s.state = 'on'; dressing = false; view = VIEWS.dress;
   };
   onTap = (x, y) => {
+    if (dressing) { // 着ている とちゅう：タップすると つぎの うごきへ すぐ すすむ
+      ray.ray.at(camera.position.length() - 1.6, P); sparkle(P, 6); BT.vibrate(12); BT.sfx('tap'); return;
+    }
     const free = shelf.filter((s) => s.state === 'in' && s.t > 0.2); if (!free.length) return;
     const near = free.map((s) => { const q = onScreen(s.obj); return [Math.hypot(q.x - x, q.y - y), s]; }).sort((a, b) => a[0] - b[0])[0];
     if (near[0] < Math.max(48, unit() * 0.36)) wear(near[1]);
@@ -444,10 +560,11 @@ async function dress() {
     else { free.forEach((s) => { s.jump = clock; }); BT.sfx('tap'); BT.vibrate(12); }
   };
   await run((dt) => {
+    shelfK += ((hideShelf ? 0 : 1) - shelfK) * Math.min(1, dt * 9);
     for (const s of shelf) {
       if (s.state !== 'in') continue;
       s.t += dt; const j = s.jump && clock - s.jump < 0.4 ? Math.sin((clock - s.jump) / 0.4 * Math.PI) * 0.15 : 0;
-      s.obj.scale.setScalar(K[s.slot] * Math.max(0.001, bouncy(clamp(s.t * 3, 0, 1))) * (1 + (finger.idle > 4 ? Math.max(0, Math.sin(clock * 5)) * 0.1 : 0)));
+      s.obj.scale.setScalar(K[s.slot] * Math.max(0.001, shelfK * bouncy(clamp(s.t * 3, 0, 1))) * (1 + (finger.idle > 4 ? Math.max(0, Math.sin(clock * 5)) * 0.1 : 0)));
       s.obj.position.y = s.home.y + j; s.obj.rotation.x = -0.3; s.obj.rotation.y = Math.sin(clock * 1.6 + s.home.x * 3) * 0.3; s.obj.rotation.z = Math.sin(clock * 2.6 + s.home.x * 4) * 0.05;
     }
     return shelf.every((s) => s.state === 'on') && clock - last > 0.7;
@@ -486,7 +603,7 @@ async function praise(text) {
 const SCENES = [hands, face, teeth, dress];
 let step = 0;
 function reset() {
-  jobs = []; clearSpots(); clearShelf(); hold(null); flow(false); foam = []; onTap = null; tools.cup.visible = false; tools.cup.rotation.set(0, 0, 0);
+  jobs = []; clearSpots(); clearShelf(); clearRig(); onRub = null; for (const o of flying) o.removeFromParent(); flying.clear(); for (const k in tools) tools[k].visible = false; hold(null); flow(false); foam = []; onTap = null; tools.cup.visible = false; tools.cup.rotation.set(0, 0, 0);
   pose = REST; wave = headTilt = gulp = turn = walkY = 0; size = 1; twirlT = 9;
   room.sink.visible = true; room.sink.position.y = 0; room.tap.scale.setScalar(1); room.door.visible = false; room.mirror.visible = true; room.hinge.rotation.y = 0;
   friend.root.position.set(0, 0, 0); friend.mouth.set(0, 0); wearPajamas();

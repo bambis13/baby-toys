@@ -94,18 +94,25 @@ function headMaterial(fur, light) {
 }
 
 // ---------- どうぶつ ----------
-const SHOULDER = [0.4, 1.02, 0.02], HEAD_Y = 1.93, HEAD_K = 0.8;
+export const SHOULDER = [0.4, 1.02, 0.02], ARM = 0.55; // ARM：かたから 手のひらまで
+const HIP = [0.22, 0.42], HEAD_Y = 1.93, HEAD_K = 0.8;
+const FOOT = -0.32;
+export function stretchLeg(leg, k, point) { leg.shin.scale.y = k > 1 ? 1 + (k - 1) * 0.35 : k; leg.foot.position.y = FOOT * k; leg.foot.rotation.x = point; }
 export function makeFriend(f) {
   const root = new THREE.Group(), limb = f.limb || f.fur;
-  const torso = new THREE.Group(), legs = new THREE.Group(), head = new THREE.Group();
-  root.add(torso, legs, head);
+  const torso = new THREE.Group(), head = new THREE.Group();
+  root.add(torso, head);
 
   ball(torso, 1, f.fur, 0, 0.75, 0, [0.5, 0.6, 0.42]); ball(torso, 1, f.light, 0, 0.7, 0.1, [0.36, 0.46, 0.35]);
   if (f.ear === 'long') ball(torso, 0.15, f.light, 0, 0.45, -0.42);
   if (f.earTip) { ball(torso, 1, f.fur, 0.3, 0.5, -0.5, [0.16, 0.36, 0.16], [0.3, 0, -0.7]); ball(torso, 0.13, f.light, 0.52, 0.72, -0.58); }
   bake(torso);
-  for (const s of [-1, 1]) { ball(legs, 1, limb, s * 0.22, 0.24, 0, [0.2, 0.3, 0.2]); ball(legs, 1, limb, s * 0.23, 0.1, 0.1, [0.19, 0.11, 0.27]); }
-  bake(legs);
+  // あし：こしから下（-y）へ のびる。すわると前へ たおれ、shin を のばすと 足さき（foot）も いっしょに のびる
+  const legs = [-1, 1].map((s) => {
+    const g = new THREE.Group(), shin = new THREE.Group(), foot = new THREE.Group(); g.position.set(s * HIP[0], HIP[1], 0); root.add(g); g.add(shin, foot);
+    ball(shin, 1, limb, 0, -0.18, 0, [0.2, 0.3, 0.2]); foot.position.y = FOOT; const sole = new THREE.Group(); ball(sole, 1, limb, s * 0.01, 0, 0.1, [0.19, 0.11, 0.27]); foot.add(bake(sole));
+    return Object.assign(g, { shin, foot });
+  });
 
   // うで：かたから下（-y）へ のびる。手のひら（にくきゅう）は先の向き
   const arms = [], paws = [];
@@ -178,6 +185,7 @@ function cloth(kind, a, b) {
 // だ円の一部だけの から（上から a〜b。0 がてっぺん、1 がいちばん下）
 const shell = (p, mat, x, y, z, s, a, b) => add(p, new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, a * Math.PI, (b - a) * Math.PI), mat, x, y, z, { s });
 
+const SKIRT = [[0.5, 0.62], [0.56, 0.5], [0.66, 0.34], [0.74, 0.24], [0.72, 0.23]].map(([x, y]) => new THREE.Vector2(x, y));
 const DRESS = {
   top(P, o) {
     const m = cloth(o.kind, o.a, o.b), g = new THREE.Group(); P.torso.add(g);
@@ -187,15 +195,14 @@ const DRESS = {
     return [g, ...sleeves];
   },
   bottom(P, o) {
-    const m = cloth(o.kind, o.a, o.b), g = new THREE.Group(), l = new THREE.Group(); P.torso.add(g); P.legs.add(l);
+    const m = cloth(o.kind, o.a, o.b), g = new THREE.Group(), l = P.legs.map((q) => { const e = new THREE.Group(); q.add(e); return e; }); P.torso.add(g);
     if (o.skirt) {
-      const pts = [[0.5, 0.62], [0.56, 0.5], [0.66, 0.34], [0.74, 0.24], [0.72, 0.23]].map(([x, y]) => new THREE.Vector2(x, y));
-      add(g, new THREE.LatheGeometry(pts, 40), m, 0, 0, 0, { s: [1, 1, 0.9] });
+      add(g, new THREE.LatheGeometry(SKIRT, 40), m, 0, 0, 0, { s: [1, 1, 0.9] });
     } else {
       shell(g, m, 0, 0.75, 0, [0.555, 0.655, 0.475], 0.58, 1);
-      for (const s of [-1, 1]) shell(l, m, s * 0.22, 0.24, 0, [0.235, 0.33, 0.235], 0.1, o.long ? 0.72 : 0.55);
+      for (const e of l) shell(e, m, 0, -0.18, 0, [0.235, 0.33, 0.235], 0.1, o.long ? 0.72 : 0.55);
     }
-    return [g, l];
+    return [g, ...l];
   },
   hat(P, o) {
     const g = new THREE.Group(); g.position.set(0, 0.9, 0.02); g.rotation.z = -0.14; P.head.add(g);
@@ -211,12 +218,12 @@ const DRESS = {
     return [bake(g)];
   },
   shoes(P, o) {
-    const g = new THREE.Group(); P.legs.add(g);
-    for (const s of [-1, 1]) {
-      ball(g, 1, o.a, s * 0.23, 0.12, 0.1, [0.225, 0.15, 0.31]); ball(g, 1, CREAM, s * 0.23, 0.035, 0.1, [0.235, 0.06, 0.32]);
-      box(g, 0.3, 0.05, 0.09, o.b, s * 0.23, 0.225, 0.14, [0.25, 0, 0], 0.02);
-    }
-    return [bake(g)];
+    return P.legs.map((leg, i) => {
+      const g = new THREE.Group(), x = (i ? 1 : -1) * 0.01; leg.foot.add(g);
+      ball(g, 1, o.a, x, 0.02, 0.1, [0.225, 0.15, 0.31]); ball(g, 1, CREAM, x, -0.065, 0.1, [0.235, 0.06, 0.32]);
+      box(g, 0.3, 0.05, 0.09, o.b, x, 0.125, 0.14, [0.25, 0, 0], 0.02);
+      return bake(g);
+    });
   },
   bag(P, o) {
     const g = new THREE.Group(); P.torso.add(g);
@@ -230,15 +237,77 @@ const drop = (list) => list.forEach((m) => { m.removeFromParent(); m.traverse((o
 export function putOn(f, slot, o) { takeOff(f, slot); f.worn[slot] = DRESS[slot](f, o); return f.worn[slot]; }
 export function takeOff(f, slot) { if (f.worn[slot]) { drop(f.worn[slot]); delete f.worn[slot]; } }
 
+// ---------- きている とちゅうの服 ----------
+// 体に そって のびちぢみする かりの服。いちばん さいごの形は DRESS と同じなので、着おわったら putOn に入れかえる。
+// ズボン・スカート：こしを原点に、あしの向き（-y）へ ならべる。w こしの口、c またの下、e すその位置、k すその長さ
+export const PANTS = { off: { w: 0.46, c: 0.68, e: 0.72, k: 0.3 }, knee: { w: 0.12, c: 0.36, e: 0.3, k: 0.22 }, on: { w: -0.167, c: 0.325, e: 0.18, k: 0.33 } };
+export function pantsRig(f, o) {
+  const m = cloth(o.kind, o.a, o.b), g = new THREE.Group(), D = 0.249; g.position.y = HIP[1]; f.root.add(g);
+  const hem = o.skirt ? [] : [-1, 1].map((s) => shell(g, m, s * HIP[0], 0, 0, [0.235, 0.33, 0.235], 0.1, o.long ? 0.72 : 0.55));
+  const waist = o.skirt ? add(g, new THREE.LatheGeometry(SKIRT, 40), m, 0, 0, 0, { s: [1, 1, 0.9] }) : shell(g, m, 0, 0, 0, [0.555, 0.655, 0.475], 0.58, 1);
+  // すその あな：足が 出てくるまでは 中が くらく みえる
+  const END = Math.cos((o.long ? 0.72 : 0.55) * Math.PI), dark = '#' + new THREE.Color(o.a).multiplyScalar(0.35).getHexString();
+  const holes = hem.map((h) => { const q = ball(g, 1, dark, h.position.x, 0, 0, [0.225 * Math.sqrt(1 - END * END), 0.012, 0.225 * Math.sqrt(1 - END * END)]); q.castShadow = false; return q; });
+  const rig = { g, holes, now: { ...PANTS.off }, dispose: () => drop([g]),
+    set(q) {
+      Object.assign(rig.now, q); const { w, c, e, k } = rig.now;
+      if (o.skirt) { const y = clamp01((c - w) / 0.49); waist.scale.y = y; waist.position.y = -w - 0.033 - 0.62 * y; } else { const y = (c - w) / (1 - D); waist.scale.y = y; waist.position.y = -w + D * y; }
+      hem.forEach((h, i) => { h.position.y = -e; h.scale.y = k; holes[i].position.y = -e + (END + 0.04) * k; });
+    } };
+  rig.set({}); return rig;
+}
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+// あたまと みみを つつむ 太さ（高さ・よこ・おく）
+const AROUND = [[1.1, 0.2, 0.2], [1.2, 0.5, 0.48], [1.4, 0.74, 0.7], [1.7, 0.9, 0.9], [2.0, 0.95, 0.97], [2.3, 0.97, 0.88], [2.6, 0.93, 0.7], [2.85, 0.72, 0.48], [3.1, 0.6, 0.42], [9, 0.56, 0.4]];
+function around(y, j) {
+  if (y <= AROUND[0][0]) return 0;
+  const i = AROUND.findIndex((a) => a[0] >= y), a = AROUND[i - 1], b = AROUND[i]; return a[j] + (b[j] - a[j]) * (y - a[0]) / (b[0] - a[0]);
+}
+// うえの服：すそ（hem）から くび（neck）までの輪を つないだ つつ。あたまを通るあいだは あたまの太さに ひろがる（wide）
+export const SHIRT = { hem: 0.75 + 0.64 * Math.cos(0.64 * Math.PI), neck: 0.75 + 0.64 * Math.cos(0.12 * Math.PI) };
+export function shirtRig(f, o) {
+  const m = cloth(o.kind, o.a, o.b), g = new THREE.Group(), NR = 20, NS = 36; f.root.add(g);
+  const geo = new THREE.BufferGeometry(), pos = new Float32Array((NR + 1) * (NS + 1) * 3), uv = [], idx = [], rest = [];
+  for (let j = 0; j <= NR; j++) {
+    const a = 0.64 - 0.52 * j / NR; rest.push((0.75 + 0.64 * Math.cos(a * Math.PI) - SHIRT.hem) / (SHIRT.neck - SHIRT.hem));
+    for (let i = 0; i <= NS; i++) uv.push(i / NS, 1 - a);
+  }
+  for (let j = 0; j < NR; j++) for (let i = 0; i < NS; i++) { const a = j * (NS + 1) + i, b = a + NS + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+  add(g, geo, m, 0, 0, 0).frustumCulled = false;
+  const sleeves = [-1, 1].map((s) => { const q = new THREE.Group(); g.add(q); shell(q, m, 0, -0.24, 0, [0.175, 0.33, 0.175], 0, o.long ? 0.68 : 0.5); q.rotation.z = s * 1.1; return { q, s, limp: q.quaternion.clone(), arm: 0 }; });
+  const buttons = o.button ? [0.92, 0.74, 0.56].map((y) => { const b = ball(g, 0.035, o.button, 0, 0, 0); b.userData.t = (y - SHIRT.hem) / (SHIRT.neck - SHIRT.hem); return b; }) : [];
+  const now = { hem: 3, neck: 3.8, wide: 1 }, Y = (t) => now.hem + (now.neck - now.hem) * t;
+  const size = (y, j) => { const d = Math.min(0.93, Math.abs(y - 0.75) / 0.64); return Math.max((j === 1 ? 0.54 : 0.46) * Math.sqrt(1 - d * d), now.wide * around(y, j)); };
+  const T = (SHOULDER[1] - SHIRT.hem) / (SHIRT.neck - SHIRT.hem);
+  const rig = { g, now, sleeves, size, dispose: () => drop([g]),
+    step() {
+      const p = geo.attributes.position.array;
+      for (let j = 0, k = 0; j <= NR; j++) {
+        const y = Y(rest[j]), rx = size(y, 1), rz = size(y, 2);
+        for (let i = 0; i <= NS; i++) { const a = i / NS * Math.PI * 2; p[k++] = -Math.cos(a) * rx; p[k++] = y; p[k++] = Math.sin(a) * rz; }
+      }
+      geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
+      buttons.forEach((b) => { const y = Y(b.userData.t); b.position.set(0, y, size(y, 2)); });
+      // そで：からっぽのあいだは ぺたんと たれ、うでが通ると ふくらんで うでに ついていく
+      sleeves.forEach((v, i) => {
+        const arm = f.arms[i], y = Y(T), e = v.arm;
+        v.q.position.set(v.s * size(y, 1) * 0.8, y, 0.02).lerp(arm.position, e);
+        v.q.quaternion.copy(v.limp).slerp(arm.quaternion, e); const k = 1 + (arm.scale.x - 1) * e; v.q.scale.set(k, k, k * (0.5 + 0.5 * e));
+      });
+    } };
+  rig.step(); return rig;
+}
+
 // たなに ならべる用。からだなしで 服だけを 同じ形で作り、まんなかを原点に よせる
 const CENTER = { top: [0.78, 1.0], bottom: [0.42, 1.0], hat: [2.8, 0.95], shoes: [0.12, 1.15] };
 export function showcase(slot, o) {
   const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner);
-  const P = { torso: new THREE.Group(), legs: new THREE.Group(), head: new THREE.Group(), arms: [-1, 1].map((s) => {
+  const P = { torso: new THREE.Group(), legs: [-1, 1].map((s) => { const g = new THREE.Group(), foot = new THREE.Group(); g.position.set(s * HIP[0], HIP[1], 0); foot.position.y = FOOT; g.add(foot); return Object.assign(g, { foot }); }), head: new THREE.Group(), arms: [-1, 1].map((s) => {
     const a = new THREE.Group(); a.position.set(s * SHOULDER[0], SHOULDER[1] - 0.04, 0); a.rotation.z = s * 0.75; return a;
   }) };
   P.head.position.y = HEAD_Y; P.head.scale.setScalar(HEAD_K);
-  inner.add(P.torso, P.legs, P.head, ...P.arms); DRESS[slot](P, o);
+  inner.add(P.torso, ...P.legs, P.head, ...P.arms); DRESS[slot](P, o);
   const [y, k] = CENTER[slot]; inner.position.y = -y * k; inner.scale.setScalar(k);
   // ズボンは たてに のばして、足が 見えるようにする
   if (slot === 'bottom') { inner.scale.y *= 1.45; inner.position.y *= 1.45; }

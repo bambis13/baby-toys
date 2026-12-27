@@ -64,7 +64,10 @@ export function makeRoom(scene) {
   box(panel, 1.92, 3.06, 0.08, '#cf7a5f', 0.96, 1.55, 0, undefined, 0.03); box(panel, 1.4, 0.95, 0.05, '#dd9478', 0.96, 0.75, 0.03, undefined, 0.03);
   add(panel, new THREE.CylinderGeometry(0.42, 0.42, 0.05, 40), '#cfe6ec', 0.96, 1.9, 0.03, { r: [Math.PI / 2, 0, 0] }); ringOf(panel, 0.43, 0.05, CREAM, 0.96, 1.9, 0.05, [0, 0, 0]);
   ball(panel, 0.085, YELLOW, 1.72, 1.4, 0.12); bake(panel);
-  return { wall, floor, sink, tap, stream, pool, mirror, door, hinge };
+  // ズボンを はくときに すわる ふみだい
+  const stool = new THREE.Group(); stool.visible = false; scene.add(stool);
+  box(stool, 0.98, 0.1, 0.72, WOOD, 0, 0.22, -0.08, undefined, 0.045); for (const s of [-1, 1]) box(stool, 0.12, 0.2, 0.58, '#5a9a96', s * 0.34, 0.1, -0.08, undefined, 0.03); bake(stool);
+  return { wall, floor, sink, tap, stream, pool, mirror, door, hinge, stool };
 }
 
 // ---------- どうぐ（ゆびに ついてくる）----------
