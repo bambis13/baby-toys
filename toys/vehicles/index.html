@@ -250,7 +250,7 @@
     try { navigator.vibrate && navigator.vibrate(p); } catch (_) {}
   };
   if (BT) {
-    BT.babyProof(); BT.registerSW('../../sw.js'); window.__wantAwake = true;
+    BT.babyProof(); BT.registerSW('../../sw.js'); BT.keepAwake(true);
     // 最初のタップですぐ鳴るように、音を先に読み込んでおく
     const warm = () => { BT.preload(Object.values(VOICE).map(v => v.snd)); window.removeEventListener('pointerdown', warm, true); };
     window.addEventListener('pointerdown', warm, true);
@@ -369,9 +369,9 @@
 
   stage.addEventListener('pointerdown', e => {
     e.preventDefault();
-    if (BT) BT.keepAwake(true);
     ring(e.clientX, e.clientY);
     const now = Date.now();
+    if (e.isPrimary) fingers.clear(); // 離れた知らせが届かなかった指を捨てる（残ると ずっと2本指あつかいになる）
     fingers.add(e.pointerId);
     const twoFingers = e.pointerType === 'touch' && fingers.size >= 2 && now - lastDown < 400;
     lastDown = now;

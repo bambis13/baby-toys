@@ -12,6 +12,7 @@ window.PhoneEar = (function () {
   let stream = null, ctx = null, src = null, an = null, buf = null, timer = null;
   let floor = null;           // まわりの音の大きさ（dB）
   let job = null;             // いま待っている listen()
+  let session = 0;            // open / close のたびに進む。許可を待っている間に電話が切れたかを見る
 
   function supported() {
     return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
@@ -82,11 +83,16 @@ window.PhoneEar = (function () {
   async function open(audioCtx) {
     if (stream) return true;
     if (!supported() || !audioCtx) return false;
+    const mine = ++session;
+    let got;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({
+      got = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false, channelCount: 1 }
       });
-    } catch (e) { stream = null; return false; }
+    } catch (e) { return false; }
+    // 待っている間に電話が切れていたら すぐ止める（マイクが入ったままにならないように）
+    if (mine !== session) { got.getTracks().forEach((t) => t.stop()); return false; }
+    stream = got;
     ctx = audioCtx;
     src = ctx.createMediaStreamSource(stream);
     an = ctx.createAnalyser();
@@ -98,6 +104,7 @@ window.PhoneEar = (function () {
   }
 
   function close() {
+    session++;
     finish({ spoke: false, ms: 0, cancelled: true });
     clearInterval(timer); timer = null;
     try { src && src.disconnect(); } catch (e) { /* noop */ }

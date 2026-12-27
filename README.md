@@ -49,8 +49,9 @@
   - `load()/save()` … 共通設定（`sound` が false なら音を出さない、`vibrate`、`childName` など）
   - `babyProof()` … ズーム・長押しメニュー防止
   - 読み込むだけで自動的に：戻るジェスチャー無効化、引っ張り更新／スクロール停止、`href="../../"` のもどるリンクを長押し（1.2秒）でだけ動くようにする
-  - `holdButton(el, onDone, {onTap})` … おとな用ボタン。1本指で約1.2秒押しつづけたときだけ `onDone`。2本目の指・指のずれ・早く離すと取り消し。押している間は `--bt-p`（0→1）で進み具合を表示できる。**子どもに触られたくない設定系ボタンはこれを使う**
-  - `vibrate(pattern)`、`keepAwake(on)`、`registerSW("../../sw.js")`
+  - `holdButton(el, onDone, {onTap})` … おとな用ボタン。1本指で約1.2秒押しつづけたときだけ `onDone`。2本目の指・指のずれ・早く離すと取り消し。押している間は `--bt-p`（0→1）で進み具合を表示できる。**子どもに触られたくない設定系ボタンはこれを使う**。`{loose: true}` は もどるボタン用で、ほかの指が触れていても効く
+  - `keepAwake(true)` … 画面を消さない（1回呼べばよい。iPhone で必要な「タップの中での頼みなおし」も自動）。`readPack(url)` … 声・がっきの `.bin` を読む
+  - `vibrate(pattern)`、`registerSW("../../sw.js")`
   - おと：`sfx('pop'|'boing'|'chime'|'sparkle'|'fanfare'|'swish'|'brush'|'horn'|'siren'|'whistle'|'zoom'…)`、`say(text)`、`tone()`、`noise()`、`hush()`。どれも `sound` が false なら何もしない。新しいおもちゃもこれで音を出す。
   - 本物の音：`play(name, {fallback})` で `shared/sounds/<name>.mp3` を鳴らす（読めなければ fallback の合成音）。`preload([...])` で先読み。音を足したら `sw.js` の `FILES` にも足し、出典を `shared/sounds/CREDITS.md` に書く
   - こえ：ページで `useVoice('<パック名>')` を呼んでおくと、`say(text)` が `shared/voice/<パック名>.bin` の録音で話す。録音がないセリフは端末の日本語読み上げになる。`say` の `voiceRate` で声の高さと速さを少し変えられる
@@ -78,6 +79,12 @@
 ## アプリアイコン
 - ロゴを兼ねた、白い箱からボールと積み木がのぞくシンプルな絵。テラコッタ `#c4614b`・生成り `#fbf4e6`・からし `#f0c56a`・うす桃 `#e6b9a9` の4色（`icons/hako-*.png`）。元の絵と書き出しは `tools/make-icons.js`（要 Playwright）。
 - 絵を変えるときはファイル名も変え、`manifest.webmanifest`・`sw.js`・各 `index.html` の参照を直す。Android の Chrome は、アイコンの URL が同じだと変更に気づかない。
+
+## テスト（main に入れる前に動かす）
+`node tools/test/run.js`（要 Playwright、約8分）。iPhone だけの決まり（履歴の回数の上限など）をまねた画面で動かす。
+- `static` … `sw.js` の `FILES` の入れ忘れなど。すぐ終わる
+- `bugs` … 前に直したバグが戻っていないか。バグを直したら `tools/test/bugs.js` に1つ足す
+- `mash [おもちゃ名]` … 1〜4本の指の連打・なぞり・押しっぱなしを続けて、エラー・設定の変化・ページ抜けがないかを見る。新しいおもちゃも自動で入る
 
 ## 公開
 main にマージすると GitHub Actions（`.github/workflows/publish.yml`）が gh-pages ブランチへ反映し、https://bambis13.github.io/baby-toys/ が更新されます。

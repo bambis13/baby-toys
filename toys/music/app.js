@@ -61,17 +61,13 @@
   const bufs = {}; // なまえ -> [{ p, buf, lead }] の Promise
   const ready = {};
   function loadPack() {
-    return pack || (pack = fetch('band.bin').then((r) => { if (!r.ok) throw new Error('band'); return r.arrayBuffer(); }).then((ab) => {
-      const n = new DataView(ab).getUint32(0, true);
-      return { index: JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 4, n))), data: ab.slice(4 + n) };
-    }).catch((e) => { pack = null; throw e; }));
+    return pack || (pack = BT.readPack('band.bin').catch((e) => { pack = null; throw e; }));
   }
   function loadInst(name) {
     const a = BT.audio();
     if (!a) return Promise.reject(new Error('no audio'));
     return bufs[name] || (bufs[name] = loadPack().then((pk) => Promise.all(Object.keys(pk.index).filter((k) => k.startsWith(name + '/')).map(async (k) => {
-      const [at, len] = pk.index[k];
-      const buf = await new Promise((res, rej) => a.decodeAudioData(pk.data.slice(at, at + len), res, rej));
+      const buf = await new Promise((res, rej) => a.decodeAudioData(pk.part(pk.index[k]), res, rej));
       // mp3 は頭に少し無音が付くので、そのぶんを飛ばして鳴らす（リズムがずれないように）
       const d = buf.getChannelData(0); let i = 0;
       while (i < d.length && Math.abs(d[i]) < 0.01) i++;
@@ -118,7 +114,7 @@
     el.classList.add('now');
     document.body.classList.add('playing');
     document.body.style.setProperty('--now', me.song.color);
-    window.__wantAwake = true; BT.keepAwake(true);
+    BT.keepAwake(true);
     const score = me.score = arrange(me.song);
 
     let sound = BT.soundOn();
@@ -189,7 +185,7 @@
     document.body.style.removeProperty('--now');
     pals.forEach((p) => p.classList.remove('up'));
     $('prog').style.transform = 'scaleX(0)';
-    window.__wantAwake = false; BT.keepAwake(false);
+    BT.keepAwake(false);
     if (!cut) { BT.vibrate([30, 60, 30, 60, 80]); for (let k = 0; k < 8; k++) noteAt($('band'), k * 5); }
   }
 
@@ -266,6 +262,8 @@
     e.preventDefault();
     if (b && b.dataset.inst) { tapInst(b); return; }
     if (e.target.closest('#dock')) return;
+    // 離れた知らせが届かなかった指を捨てる（残ると スワイプ中のままになって、曲が始まらない）
+    if (e.isPrimary && touches.size) { touches.clear(); if (dragId !== null) { dragId = null; place(0); } }
     if (sliding) sliding();
     touches.set(e.pointerId, { b, x: e.clientX, y: e.clientY, t: performance.now() });
   });
