@@ -53,6 +53,7 @@ SLOW_PACKS = {'phone'}
 LEAD = 0.04      # 声が出るまでの間（秒）
 MIN_HZ = 280     # のばす音をこれより低く作ると声がかすれるので、この高さで作ってから下げる
 FRAME = 0.005    # 高さを付けなおす細かさ（秒）
+LONG = 0.30      # 母音をこれより長くのばすと声がかすれるので、短めに作ってからのばす（秒）
 
 
 def make_synth(home):
@@ -182,6 +183,78 @@ def perform(synth, act):
     return level(pcm)
 
 
+def act_out(synth, act):
+    """お手本の長さ・高さをなぞって話す。声はできるだけ VOICEVOX のまま使う（どうぶつタッチ）。
+
+    長くのばす音はそのまま作ると途中で声がかすれるので、短めに作ってから、声色を保ったまま のばす。
+    """
+    times, hz = zip(*act['pitch'])
+    pitch_at = lambda t: float(np.interp(t, times, np.log(hz)))
+    moras, spans, real, short = [], [], [0.0], [0.0]  # real と short は、のばしたあと・前の時刻の対応
+    for consonant, vowel, before, length in act['sounds']:
+        made = LONG + (length - LONG) * 0.3 if vowel in VOWELS and length > LONG else length
+        real += [real[-1] + before, real[-1] + before + length]
+        short += [short[-1] + before, short[-1] + before + made]
+        if vowel not in VOWELS:  # 間（pau）と「っ」（cl）
+            moras.append(Mora(text='、' if vowel == 'pau' else 'ッ', vowel=vowel, vowel_length=length, pitch=0.0))
+            continue
+        spans.append((real[-2], real[-1]))
+        steps = max(1, round(made / 0.04))
+        for i in range(steps):
+            first = consonant if i == 0 else None
+            pitch = pitch_at(real[-2] + length * (i + 0.5) / steps)
+            moras.append(Mora(text=VOWELS[vowel], vowel=vowel, vowel_length=made / steps, pitch=pitch,
+                              consonant=first, consonant_length=before if first else None))
+    query = synth.create_audio_query('ア', STYLE)
+    query.accent_phrases[0].moras = moras
+    query.pre_phoneme_length = LEAD
+    query.post_phoneme_length = 0.12
+    with wave.open(io.BytesIO(synth.synthesis(query, STYLE))) as w:
+        pcm = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
+    if real[-1] > short[-1]:
+        # なまえと なきごえの間で切って、なきごえだけを のばす
+        rest = next(i for i, s in enumerate(act['sounds']) if s[1] == 'pau')
+        cut = real[rest * 2 + 2] - 0.15
+        head = int((cut + LEAD) * RATE)
+        cry = stretch(pcm[head:], [r - cut for r in real], [s - cut for s in short],
+                      [(a - cut, b - cut) for a, b in spans if a > cut], lambda t: pitch_at(t + cut))
+        pcm = np.concatenate([pcm[:head], cry])
+    return level(pcm)
+
+
+def stretch(pcm, real, short, vowels, pitch_at):
+    """short の時刻で作った声を、声色はそのままで real の時刻まで のばす。"""
+    x = pcm.astype(np.float64)
+    f0, t = pyworld.harvest(x, RATE, f0_floor=150, f0_ceil=800, frame_period=FRAME * 1000)
+    f0 = pyworld.stonemask(x, f0, t, RATE)
+    color = pyworld.cheaptrick(x, f0, t, RATE)
+    breath = pyworld.d4c(x, f0, t, RATE)
+    now = np.arange(int((real[-1] + 0.12) / FRAME)) * FRAME
+    # real の最後より後ろ（余韻）は、のばさずにそのまま続ける
+    at = np.where(now <= real[-1], np.interp(now, real, short), short[-1] + now - real[-1])
+    k = np.clip(np.round(at / FRAME).astype(int), 0, len(t) - 1)
+    on = f0[k] > 0
+    for start, end in vowels:
+        on |= (now >= start + 0.01) & (now < end + 0.02)
+    f0, color, breath = np.where(on, [np.exp(pitch_at(s)) for s in now], 0.0), color[k], breath[k]
+    # 母音なのに息だけになったところは、きれいに出ているところの息の量にそろえる
+    clean = np.median(breath[on], axis=0)
+    breath = np.where(on[:, None], np.minimum(breath, clean), breath)
+    out = pyworld.synthesize(f0, np.ascontiguousarray(color), np.ascontiguousarray(breath), RATE, FRAME * 1000)
+    # のばしている途中で弱くなったところを、前後の強さまで持ち上げる
+    hop = int(RATE * FRAME)
+    loud = np.sqrt(np.convolve(out ** 2, np.ones(hop * 4) / (hop * 4), 'same')[::hop][:len(now)])
+    loud = 20 * np.log10(np.maximum(loud, 1e-5))
+    gain = np.zeros(len(loud))
+    for start, end in vowels:  # 1音ずつ。子音の弱いところまで持ち上げると、「ぶー」が「うー」に聞こえる
+        i = np.flatnonzero((now >= start + 0.02) & (now < end - 0.02))
+        part = loud[i]
+        ridge = np.minimum(np.maximum.accumulate(part), np.maximum.accumulate(part[::-1])[::-1])
+        gain[i] = np.clip(ridge - part, 0, 15)
+    gain = np.convolve(np.pad(gain, 4, 'edge'), np.ones(9) / 9, 'valid')
+    return (out * 10 ** (np.interp(np.arange(len(out)) / hop, np.arange(len(gain)), gain) / 20)).astype(np.float32)
+
+
 def speak(synth, text, gaps=GAPS['normal']):
     out = []
     for body, mark in re.findall(r'([^。！？]+)([。！？]?)', text):
@@ -219,7 +292,7 @@ def start(home):
 def render(job):
     text, gap, act = job
     if act:
-        return mp3(perform(SYNTH, ACTED[act]))
+        return mp3((perform if 'volume' in ACTED[act] else act_out)(SYNTH, ACTED[act]))
     return mp3(speak(SYNTH, text, GAPS[gap]))
 
 
