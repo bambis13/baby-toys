@@ -75,6 +75,29 @@ export function makeRoom(scene) {
   return { wall, floor, sink, tap, stream, pool, mirror, door, hinge, stool, chair };
 }
 
+// ---------- おおきな タオル ----------
+// 両手で もつ やわらかい布。shape(f) で 形を きめる：f(u, v, 厚み, 点) が よこ u・たて v（-1〜1）の場所（せかいの座標）を入れる
+function makeTowel() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const x = c.getContext('2d'); x.fillStyle = '#fff6e6'; x.fillRect(0, 0, 512, 256);
+  for (const [at, w, col] of [[38, 26, '#cf7a5f'], [74, 10, '#e4b14a'], [448, 26, '#cf7a5f'], [428, 10, '#e4b14a']]) { x.fillStyle = col; x.fillRect(at, 0, w, 256); }
+  x.fillStyle = 'rgba(190,160,120,.2)'; for (let i = 0; i < 900; i++) x.fillRect(Math.random() * 512, Math.random() * 256, 3, 2); // けばだち
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+  const NU = 36, NV = 14, L = NV * 2, pos = new Float32Array((NU + 1) * (L + 1) * 3), uv = [], idx = [], geo = new THREE.BufferGeometry(), q = new THREE.Vector3();
+  // たては おもて（下→上）と うら（上→下）を ぐるっと つなぐ
+  const V = (j) => (j <= NV ? j / NV : (L - j) / NV) * 2 - 1;
+  for (let i = 0; i <= NU; i++) for (let j = 0; j <= L; j++) uv.push(i / NU, (V(j) + 1) / 2);
+  for (let i = 0; i < NU; i++) for (let j = 0; j < L; j++) { const a = i * (L + 1) + j, b = a + L + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+  const g = new THREE.Group(), mesh = add(g, geo, new THREE.MeshStandardMaterial({ map, roughness: 0.95, side: THREE.DoubleSide }), 0, 0, 0); mesh.frustumCulled = false; g.userData.rz = 0;
+  g.userData.shape = (f) => {
+    const p = geo.attributes.position.array;
+    for (let i = 0, k = 0; i <= NU; i++) for (let j = 0; j <= L; j++) { const v = V(j); f(i / NU * 2 - 1, v, (j <= NV ? 0.035 : 0) * Math.sqrt(1 - v ** 6), q); p[k++] = q.x; p[k++] = q.y; p[k++] = q.z; }
+    geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
+  };
+  return g;
+}
+
 // ---------- どうぐ（ゆびに ついてくる）----------
 export function makeTools() {
   const soap = new THREE.Group();
@@ -88,10 +111,7 @@ export function makeTools() {
   box(brush, 0.36, 0.14, 0.07, BLUE, 0, 0, 0.06, undefined, 0.03); box(brush, 0.95, 0.095, 0.085, BLUE, 0.6, 0, 0.09, [0, -0.08, 0], 0.04); box(brush, 0.4, 0.105, 0.09, CREAM, 0.72, 0, 0.1, [0, -0.08, 0], 0.04);
   for (let i = 0; i < 5; i++) for (const y of [-0.035, 0.035]) box(brush, 0.055, 0.06, 0.13, i % 2 ? '#cfe6ee' : '#fffaf0', (i - 2) * 0.065, y, -0.03, undefined, 0.02);
   bake(brush); brush.userData.rz = -0.95;
-  const towel = new THREE.Group();
-  box(towel, 0.6, 0.46, 0.1, '#fffaf0', 0, 0, 0, undefined, 0.045); box(towel, 0.54, 0.4, 0.1, '#f3e7d2', 0.02, -0.03, 0.04, undefined, 0.045);
-  for (const y of [-0.17, -0.11]) box(towel, 0.55, 0.035, 0.105, y < -0.15 ? '#cf7a5f' : '#e4b14a', 0.02, y, 0.042, undefined, 0.012);
-  bake(towel); towel.userData.rz = 0.08;
+  const towel = makeTowel();
   const cup = new THREE.Group();
   const cp = [[0, 0], [0.14, 0], [0.165, 0.34], [0.145, 0.34], [0.125, 0.03], [0, 0.03]].map(([x, y]) => new THREE.Vector2(x, y));
   add(cup, new THREE.LatheGeometry(cp, 32), paint('#e4b14a', { side: THREE.DoubleSide }), 0, -0.17, 0); tube(cup, 0.14, 0.14, 0.02, '#a9d8ea', 0, 0.1, 0);
