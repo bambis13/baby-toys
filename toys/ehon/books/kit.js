@@ -500,7 +500,9 @@ const figures = (mode) => {
     const ft = o.feet || (kind === 'baby' ? SKIN : SUMI);
     return `${arms(o, c, SKIN)}${ell(-16, 84, 13, 6, ft, { rimw: 2.5, amp: 1 })}${ell(16, 84, 13, 6, ft, { rimw: 2.5, amp: 1 })}${piece(body, c)}`
       + (kind === 'baby' ? '' : piece([[-10, -13], [10, -13], [0, 8]], PAPER, bit)) + (obi ? rect(-33, 30, 66, 13, obi, { rim: false, amp: 1.2 }) : '') + (o.extra || '')
-      + `${ell(0, -40, 33, 31, SKIN)}${hair}${face(o)}`;
+      + `${ell(0, -40, 33, 31, SKIN)}${hair}${face(o)}`
+      // brow: 'mean' つりあがった まゆ（よくばりな人）、'sorry' さがった まゆ
+      + (o.brow ? [-1, 1].map(k => piece([[k * 22 + lx, -52 + (o.brow === 'mean' ? -4 : 3)], [k * 6 + lx, -52 + (o.brow === 'mean' ? 3 : -3)], [k * 6 + lx, -48 + (o.brow === 'mean' ? 3 : -3)], [k * 22 + lx, -48 + (o.brow === 'mean' ? -4 : 3)]], SUMI, bit)).join('') : '');
   }
   function oni(o = {}) {
     const R = '#d2452f', Y = '#e0a82e';
@@ -508,8 +510,11 @@ const figures = (mode) => {
       + `${rect(-38, 44, 76, 32, Y, { rimw: 3 })}${[[-26, 46], [-4, 46], [18, 46]].map(([x, y]) => piece([[x, y], [x + 12, y], [x + 6, y + 22]], SUMI, bit)).join('')}`
       + `${piece([[-26, -66], [-16, -96], [-6, -68]], Y, { rimw: 3 })}${piece([[6, -68], [16, -96], [26, -66]], Y, { rimw: 3 })}${ell(0, -42, 38, 34, R)}`
       + `${piece([[-22, -70], [-12, -62], [-4, -74], [4, -62], [12, -74], [22, -62], [26, -74], [0, -84], [-26, -74]], SUMI, { rim: false, amp: 1.2 })}`
-      + `${ell(-14, -44, 9, 9, PAPER, bit)}${ell(14, -44, 9, 9, PAPER, bit)}${dot(-13, -43, 3.6)}${dot(13, -43, 3.6)}${piece([[-26, -60], [-6, -54], [-7, -49], [-27, -54]], SUMI, bit)}${piece([[26, -60], [6, -54], [7, -49], [27, -54]], SUMI, bit)}`
-      + (o.mouth === 'open' ? `${ell(0, -22, 13, 9, SUMI, bit)}${piece([[-9, -28], [-3, -28], [-6, -19]], PAPER, bit)}${piece([[3, -28], [9, -28], [6, -19]], PAPER, bit)}` : `${rect(-12, -25, 24, 5, SUMI, bit)}${piece([[-10, -25], [-4, -25], [-7, -33]], PAPER, bit)}${piece([[4, -25], [10, -25], [7, -33]], PAPER, bit)}`);
+      + (o.mood === 'sorry'
+        // あやまる顔：目をとじて、まゆを さげ、なみだ
+        ? `${rect(-21, -44, 14, 3.6, SUMI, bit)}${rect(7, -44, 14, 3.6, SUMI, bit)}${piece([[-27, -52], [-7, -58], [-6, -53], [-26, -47]], SUMI, bit)}${piece([[27, -52], [7, -58], [6, -53], [26, -47]], SUMI, bit)}${ell(0, -22, 7, 5, SUMI, bit)}${piece([[-24, -38], [-20, -28], [-28, -28]], '#8fc7e8', bit)}${piece([[24, -38], [28, -28], [20, -28]], '#8fc7e8', bit)}`
+        : `${ell(-14, -44, 9, 9, PAPER, bit)}${ell(14, -44, 9, 9, PAPER, bit)}${dot(-13, -43, 3.6)}${dot(13, -43, 3.6)}${piece([[-26, -60], [-6, -54], [-7, -49], [-27, -54]], SUMI, bit)}${piece([[26, -60], [6, -54], [7, -49], [27, -54]], SUMI, bit)}`
+        + (o.mouth === 'open' ? `${ell(0, -22, 13, 9, SUMI, bit)}${piece([[-9, -28], [-3, -28], [-6, -19]], PAPER, bit)}${piece([[3, -28], [9, -28], [6, -19]], PAPER, bit)}` : o.mouth === 'smile' ? `${piece([[-12, -27], [12, -27], [7, -19], [-7, -19]], SUMI, bit)}${piece([[-9, -27], [-4, -27], [-6.5, -21]], PAPER, bit)}${piece([[4, -27], [9, -27], [6.5, -21]], PAPER, bit)}` : `${rect(-12, -25, 24, 5, SUMI, bit)}${piece([[-10, -25], [-4, -25], [-7, -33]], PAPER, bit)}${piece([[4, -25], [10, -25], [7, -33]], PAPER, bit)}`));
   }
   function animal(kind, o = {}) {
     const lx = (o.look || 0) * 4;
@@ -527,7 +532,7 @@ const figures = (mode) => {
     if (kind === 'rabbit') { const W = '#fbf6ea', PK = '#f1a39a';
       return `${arms(o, W, W, 20, 12, 38, 9)}${ell(-14, 84, 13, 6, W, { rimw: 2.5 })}${ell(14, 84, 13, 6, W, { rimw: 2.5 })}${ell(0, 46, 27, 39, W)}`
         + `${piece([[-22, -36], [-28, -90], [-16, -98], [-6, -40]], W)}${piece([[22, -36], [28, -90], [16, -98], [6, -40]], W)}${piece([[-19, -46], [-23, -84], [-17, -88], [-11, -48]], PK, bit)}${piece([[19, -46], [23, -84], [17, -88], [11, -48]], PK, bit)}`
-        + `${ell(0, -18, 31, 28, W)}${face(Object.assign({}, o, { mouth: 'none' }), -22, 12)}${ell(lx, -11, 4.5, 3.5, PK, bit)}`; }
+        + `${ell(0, -18, 31, 28, W)}${face(Object.assign({}, o, { mouth: 'none' }), -22, 12)}${ell(lx, -11, 4.5, 3.5, PK, bit)}${o.mouth === 'open' ? ell(lx, -2, 5.5, 6, RED, bit) : ''}`; }
     if (kind === 'elephant') { const E = '#8fa3bd', L = '#b9c6d8';
       return `${arms(o, E, E, 30, 8, 40, 12)}${ell(-18, 84, 16, 7, E, { rimw: 2.5 })}${ell(18, 84, 16, 7, E, { rimw: 2.5 })}${ell(0, 44, 37, 41, E)}`
         + `${ell(-42, -24, 23, 29, E)}${ell(42, -24, 23, 29, E)}${ell(-43, -24, 13, 18, L, bit)}${ell(43, -24, 13, 18, L, bit)}${ell(0, -24, 36, 32, E)}${face(Object.assign({}, o, { mouth: 'none' }), -30, 15)}${piece([[-9, -18], [9, -18], [11, 26], [0, 36], [-11, 26]], E, { rimw: 3 })}${rect(-8, 2, 16, 2.6, tint(E, -.2), bit)}${rect(-8, 14, 16, 2.6, tint(E, -.2), bit)}`; }

@@ -27,8 +27,8 @@ import pyworld
 from voicevox_core import Mora, UserDictWord
 from voicevox_core.blocking import Onnxruntime, OpenJtalk, Synthesizer, UserDict, VoiceModelFile
 
-from acted import ACTED
-from readings import ACCENTS, reading
+from acted import ACTED, SAID
+from readings import ACCENTS, LINES, reading
 
 HERE = Path(__file__).parent
 OUT = HERE / '../../shared/voice'
@@ -68,6 +68,15 @@ TALK_GAPS = (0.34, 0.46, 0.45)  # 読点の間（これより短くしない、�
 TALK_RISE = (0.24, ((0, 0), (.33, 0), (.55, .3), (.75, .65), (.95, 1)))  # 上げる音の長さ（秒）と上げかた。はじめは低いまま
 TALK_HOLD = 0.45  # 「！」の文で、のばす音を保つ長さ（秒）
 TALK_LONG = 0.22  # そのほかの「ー」の長さ（秒）
+# えほんの ひとこと（絵をタップしたときの声）も、同じお手本の調子で話す。ちがうところ：
+#   「ね」「よ」「かな」などで終わる文だけ、さいごの音をのばして上げる（「おいしいね↗」）。ほかの文（「りんご」「ごめんなさい」）は上げない
+#   ことばの くりかえし（「にげろ にげろ」）は、短い間で区切って、1回ずつ言う。前のことばを低くおさえない
+#   のばす音（「ばんざーい」「すとーん」）は、でんわより長く保つ
+READ_PREFIX = 'ehon-'
+READ_RISE = re.compile('(ね|ねえ|よ|かな|なあ)$')
+READ_REPEAT = re.compile(r'(\S+) (?=\1(?: |$))')
+READ_GAPS = (0.18, 0.30, 0.30)
+READ_LONG = 0.34
 # acted.py のセリフ用
 LEAD = 0.04      # 声が出るまでの間（秒）
 MIN_HZ = 280     # のばす音をこれより低く作ると声がかすれるので、この高さで作ってから下げる
@@ -131,12 +140,21 @@ def shape(query, text, mark):
     return query
 
 
-def talk_act(query, text, mark, longs=()):
+def talk_act(query, text, mark, longs=(), read=False):
     """お手本の録音の特徴に合わせて、電話で子どもに話しかける調子の言い方（acted.py と同じ形）をつくる。
 
-    longs は「ー」の音の番号。
+    longs は「ー」の音の番号。read は、えほんの ひとこと。
     """
-    lift, start_max, end_min, rise, top_max = TALK[mark]
+    if read and mark != '！' and mark != '？':
+        mark = '。' if READ_RISE.search(text) else ''
+    lift, start_max, end_min, rise, top_max = TALK[mark or '。']
+    gaps, long = (READ_GAPS, READ_LONG) if read else (TALK_GAPS, TALK_LONG)
+    if read:  # くりかえしは、1回ずつ同じ山をつくる。2回めは少しだけ高く（どうぶつの なきごえの お手本と同じ）
+        for first, again in zip(query.accent_phrases, query.accent_phrases[1:]):
+            if [m.text for m in first.moras] == [m.text for m in again.moras]:
+                for a, b in zip(first.moras, again.moras):
+                    if a.pitch > 0:
+                        b.pitch = a.pitch + 0.03
     night = bool(NIGHT_RE.search(text))  # ねんねの話は、ゆっくり低く、上げ下げも小さく
     speed = TALK_SPEED * (0.9 if night else 1)
     lift -= 0.05 * night
@@ -152,13 +170,13 @@ def talk_act(query, text, mark, longs=()):
             ends.append(phrase)
             pause = p.pause_mora  # voicevox_core 0.17 では dict で返る
             length = pause['vowel_length'] if isinstance(pause, dict) else pause.vowel_length
-            items.append([None, 'pau', 0, min(TALK_GAPS[1], max(TALK_GAPS[0], length)), []])
+            items.append([None, 'pau', 0, min(gaps[1], max(gaps[0], length)), []])
     tail = moras[-len(query.accent_phrases[-1].moras):]
     voiced = [m for m in moras if m[4]]
     mean = sum(m[4][0][1] for m in voiced) / len(voiced)
     center = mean + lift
     for m in voiced:
-        lead = TALK_LEAD if any(m is x for x in leads) else 0
+        lead = TALK_LEAD if not read and any(m is x for x in leads) else 0
         pitch = clamp(mean + (m[4][0][1] - mean) * TALK_INTONATION + lift + lead)
         m[4] = [(.5, pitch)]
         if any(m is p[-1] for p in ends):  # 読点の前は、少し下げておわる
@@ -166,7 +184,7 @@ def talk_act(query, text, mark, longs=()):
     high = lambda m: m[4][0][1]
     longs = [moras[i] for i in longs if 0 < i < len(moras) and moras[i][4] and moras[i - 1][4]]
     for m in longs:  # 「ー」は前の音と同じ高さに寄せて、うたうようにのばす
-        m[3] = max(m[3], TALK_LONG)
+        m[3] = max(m[3], long)
         m[4] = [(.5, (high(m) + high(moras[moras.index(m) - 1])) / 2)]
     last = tail[-1]
     if last[4] and mark == '！':
@@ -186,6 +204,8 @@ def talk_act(query, text, mark, longs=()):
         if last[1] != 'N':  # さいごは、ほんの少し上げておわる（「わんわん！」のような「ん」は そのまま下ろす）
             last[3] = max(last[3], 0.14)
             last[4] = [(pos, clamp(max(pitch, hold))) for pos, pitch in last[4][:-1] or [(.3, hold)]] + [(.9, clamp(hold + 0.08))]
+    elif last[4] and not mark:
+        last[3] = max(last[3], 0.14)  # 上げない文。さいごの音は、あわてずに言いきる
     elif last[4]:
         # 低めからはじめて、のばしながら大きく上げる
         start = min(high(last), center + start_max)
@@ -396,18 +416,26 @@ def stretch(pcm, real, short, vowels, pitch_at):
     return (out * 10 ** (np.interp(np.arange(len(out)) / hop, np.arange(len(gain)), gain) / 20)).astype(np.float32)
 
 
-def speak(synth, text, talk=False):
+def play(synth, act):
+    return (perform if 'volume' in act else act_out)(synth, act)
+
+
+def speak(synth, text, talk=''):
+    """talk は、'talk'（でんわごっこ）、'read'（えほん）、''（そのほか）。"""
     out = []
     for body, mark in re.findall(r'([^。！？]+)([。！？]?)', text):
+        said = SAID.get(body + mark) if talk == 'read' else None
         mark = mark or '。'
-        query = synth.create_audio_query(body, STYLE)
-        if talk:
-            pcm = act_out(synth, talk_act(query, body, mark, long_vowels(synth, body, query)))
+        query = None if said else synth.create_audio_query(body, STYLE)
+        if said:
+            pcm = play(synth, said)
+        elif talk:
+            pcm = act_out(synth, talk_act(query, body, mark, long_vowels(synth, body, query), talk == 'read'))
         else:
             with wave.open(io.BytesIO(synth.synthesis(shape(query, body, mark), STYLE))) as w:
                 pcm = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
         if out:
-            out.append(np.zeros(int(RATE * (TALK_GAPS[2] if talk else GAPS[1])), np.float32))
+            out.append(np.zeros(int(RATE * (READ_GAPS[2] if talk == 'read' else TALK_GAPS[2] if talk else GAPS[1])), np.float32))
         out.append(pcm)
     return level(np.concatenate(out))
 
@@ -435,7 +463,7 @@ def start(home):
 def render(job):
     text, talk, act = job
     if act:
-        return mp3((perform if 'volume' in ACTED[act] else act_out)(SYNTH, ACTED[act]))
+        return mp3(play(SYNTH, ACTED[act]))
     return mp3(speak(SYNTH, text, talk))
 
 
@@ -443,7 +471,9 @@ def main():
     packs = json.loads((HERE / 'lines.json').read_text())
     names = sys.argv[2:] or list(packs)
     # お手本のあるセリフは、そのパックだけのもの。ほかは同じ読みなら使いまわす
-    job = lambda name, line: (reading(line), name in TALK_PACKS, (name, line) if (name, line) in ACTED else ())
+    mode = lambda name: 'talk' if name in TALK_PACKS else 'read' if name.startswith(READ_PREFIX) else ''
+    said = lambda name, line: READ_REPEAT.sub(r'\1、', line) if mode(name) == 'read' and line not in LINES else line
+    job = lambda name, line: (reading(said(name, line)), mode(name), (name, line) if (name, line) in ACTED else ())
     jobs = sorted({job(name, line) for name in names for line in packs[name]})
     with Pool(os.cpu_count(), start, (Path(sys.argv[1]),)) as pool:
         made = dict(zip(jobs, pool.map(render, jobs, chunksize=4)))

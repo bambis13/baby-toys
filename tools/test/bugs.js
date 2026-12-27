@@ -24,6 +24,34 @@ module.exports = [
     for (let i = 0; i < 2; i++) { await swipe(t, -180); await sleep(900); }
     must(await pageNo(t.p) === 2, 'ページが進まない: ' + await pageNo(t.p));
   })],
+  ['えほん：めくっている途中で もどっても、次の本が めくれる', using('toys/ehon/#neko', async (t, { sleep }) => {
+    await t.p.evaluate(() => { go(1); close(); }); await sleep(900);
+    await t.p.evaluate(() => document.querySelectorAll('.bk')[3].click()); await sleep(200);
+    await swipe(t, -180); await sleep(900);
+    must(await pageNo(t.p) === 1, 'ページが進まない: ' + await pageNo(t.p));
+  })],
+  ['えほん：2本の指で トントンしても、ページは めくれない', using('toys/ehon/#neko', async (t, { sleep }) => {
+    const a = { x: 80, y: 700, id: 1 }, b = { x: 320, y: 710, id: 2 };
+    for (let i = 0; i < 4; i++) { await t.touch('touchStart', [a]); await t.touch('touchStart', [a, b]); await t.touch('touchEnd', [a]); await t.touch('touchEnd', [b]); await sleep(700); }
+    must(await pageNo(t.p) === 0, 'めくれた: ' + await pageNo(t.p));
+  })],
+  ['えほん：絵をタップしても声は止まらず、めくると止まる', using('toys/ehon/#kabu/4', async (t, { sleep }) => {
+    await t.p.evaluate(() => {
+      window.__said = []; window.__hush = 0;
+      const say = BabyToys.say, hush = BabyToys.hush;
+      BabyToys.say = (text, o) => { window.__said.push(text); return say(text, o); };
+      BabyToys.hush = () => { window.__hush++; return hush(); };
+    });
+    for (let i = 0; i < 6; i++) { await tap(t, 200, 250); await sleep(150); }
+    must(await t.p.evaluate(() => window.__said.length === 1 && window.__hush === 0), '話している途中で言い直した: ' + await t.p.evaluate(() => window.__said.join(' / ')));
+    await sleep(4000); // 話し終わったら、次のタップでまた話す
+    await tap(t, 200, 250); await sleep(300);
+    must(await t.p.evaluate(() => window.__said.length === 2), '話し終わったのに次が話せない');
+    await swipe(t, -180); await sleep(900);
+    must(await t.p.evaluate(() => window.__hush > 0), 'めくっても声が止まらない');
+    const n = await t.p.evaluate(() => window.__said.length); await sleep(3000);
+    must(await t.p.evaluate((k) => window.__said.length === k, n), 'めくったあとに前のページの声が出た');
+  })],
   ['でんわ：マイクの許可を待つ間に切ったら、マイクが残らない', using('toys/phone/', async (t, { sleep }) => {
     await t.p.evaluate(() => { document.querySelector('.contact').click(); }); await sleep(3500);
     await t.p.evaluate(() => document.getElementById('hangupBtn').click()); await sleep(1500);

@@ -92,8 +92,8 @@
     background: rgba(255,255,255,.7); opacity: .45; font-size: 22px; padding: 0;
   }
   #home svg { position: absolute; inset: 0; }
-  #home .ring { stroke-dasharray: 126; stroke-dashoffset: 126; }
-  #home.holding .ring { stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear; }
+  #home { touch-action: none; }
+  #home .ring { stroke-dasharray: 126; stroke-dashoffset: calc(126 * (1 - var(--bt-p, 0))); }
   #home .ic-book { display: none; } body.reading #home .ic-book { display: inline; } body.reading #home .ic-home { display: none; }
   #hint { position: fixed; right: 18px; top: 50%; font-size: 40px; color: #d69865; opacity: 0; pointer-events: none; }
   body.reading #hint { animation: hint 2s ease-in-out 3; animation-delay: 4s; }
@@ -206,6 +206,17 @@
   @keyframes wiggle { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-12deg)} 50%{transform:rotate(10deg)} 75%{transform:rotate(-6deg)} }
   .roll { animation: roll 1.4s ease-in-out; }
   @keyframes roll { 0%{transform:translateX(0) rotate(0)} 50%{transform:translateX(80px) rotate(200deg)} 100%{transform:translateX(0) rotate(0)} }
+  /* ころがって（走って）右のはしへ きえていく。タップのたびに はじめから */
+  .rollaway { animation: rollaway 1.8s ease-in forwards; }
+  @keyframes rollaway { 0%{transform:translate(0,0) rotate(0)} 100%{transform:translate(230px,112px) rotate(900deg)} }
+  .runoff { animation: runoff 1.3s ease-in forwards; }
+  @keyframes runoff { 0%{transform:translateX(0)} 20%{transform:translateX(-14px)} 100%{transform:translateX(330px)} }
+  .tohole { animation: tohole 1s ease-in forwards; }
+  @keyframes tohole { 0%{transform:translate(0,0)} 40%{transform:translate(110px,-50px) rotate(20deg)} 100%{transform:translate(204px,130px) rotate(60deg) scale(.15); opacity:0} }
+  .dive { animation: dive 1.2s ease-in forwards; }
+  @keyframes dive { 0%{transform:translate(0,0)} 45%{transform:translate(132px,-52px) rotate(20deg)} 100%{transform:translate(132px,70px) rotate(20deg) scale(.7); opacity:0} }
+  .dropin { animation: dropin .7s cubic-bezier(.5,0,.7,1.4) both; }
+  @keyframes dropin { from{transform:translateY(-300px)} }
   .flyaway { animation: flyaway 1.6s ease-in forwards; }
   @keyframes flyaway { 0%{transform:translate(0,0) rotate(0)} 30%{transform:translate(20px,-10px) rotate(8deg)} 100%{transform:translate(520px,-260px) rotate(80deg); opacity:0} }
   .bounce { animation: bounce .9s ease; transform-origin: bottom center; }
@@ -361,11 +372,34 @@ SHELVES.forEach(([key, label]) => {
   shelfEl.appendChild(row);
 });
 
+// ---- こえ ----
+// 絵をタップしたときのセリフは、とちゅうで切らない。話しているあいだのタップは、
+// 同じセリフなら何もしない。ちがうセリフ（しかけが進んだあとの「すっぽーん！」など）は 2 つまで順番を待って、つづけて話す。
+// 止めるのは ページをめくったとき・本をとじたとき・アプリをはなれたとき（quiet）
+let speaking = null, waiting = [], speakTimer = 0;
+function speak(text) {
+  if (!BT || !text || !BT.soundOn()) return;
+  if (speaking) { if (text !== speaking && !waiting.includes(text) && waiting.length < 2) waiting.push(text); return; }
+  speaking = text;
+  const done = () => { if (speaking !== text) return; clearTimeout(speakTimer); speaking = null; const next = waiting.shift(); if (next) speak(next); };
+  clearTimeout(speakTimer);
+  speakTimer = setTimeout(done, 7000); // 声が出せなかったときも、次のタップで話せるように
+  BT.say(text, { onend: done });
+}
+function quiet() { speaking = null; waiting = []; clearTimeout(speakTimer); if (BT) BT.hush(); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') quiet(); });
+
 // ---- よむ ----
-let book = null, pages = [], specs = [], cur = 0, busy = false;
+let book = null, pages = [], specs = [], cur = 0;
+let turning = 0; // めくっている途中のタイマー（0 なら めくっていない）
+const stopTurn = () => { clearTimeout(turning); turning = 0; };
+// 開いているページを覚えておく。覚えられなくても（iPhone は回数に上限がある）本はそのまま読める
+const remember = (hash) => { try { history.replaceState(history.state, '', hash); } catch (e) { /* noop */ } };
 function open(id, at) {
+  stopTurn();
   book = books.find(b => b.id === id);
   if (!book) { close(); return; }
+  quiet();
   if (BT) BT.useVoice('ehon-' + id);
   bookEl.innerHTML = ''; dots.innerHTML = '';
   specs = [{ text: book.title, svg: book.cover, cover: true, bg: book.coverBg, dark: book.coverDark, tap: s => anim(s.querySelector('.ch'), 'bounce', 900), sfx: 'chime' },
@@ -391,7 +425,7 @@ function open(id, at) {
       p._n = (p._n || 0) + 1;
       if (p.tap) p.tap(el.querySelector('svg'), p._n);
       buzz(30);
-      if (BT) { if (p.sfx) BT.sfx(typeof p.sfx === 'function' ? p.sfx(p._n) : p.sfx); const s = typeof p.say === 'function' ? p.say(p._n) : p.say; if (s) BT.say(s); }
+      if (BT) { if (p.sfx) BT.sfx(typeof p.sfx === 'function' ? p.sfx(p._n) : p.sfx); speak(typeof p.say === 'function' ? p.say(p._n) : p.say); }
     });
     if (p.end) {
       el.querySelector('.again').addEventListener('click', ev => { ev.stopPropagation(); open(book.id, 0); });
@@ -406,11 +440,12 @@ function open(id, at) {
   show(cur);
 }
 function close() {
+  stopTurn(); // めくっている途中で閉じても、続きが動かないように
   book = null; bookEl.innerHTML = ''; dots.innerHTML = '';
   document.body.classList.remove('reading');
   document.body.style.background = '';
-  history.replaceState(history.state, '', location.pathname);
-  if (BT) BT.hush();
+  remember(location.pathname);
+  quiet();
 }
 function reset(i) {
   // ページをひらき直したら、ぬけた・とんだ などを元にもどす
@@ -423,16 +458,18 @@ function show(i) {
   pages.forEach((p, j) => { p.className = p.className.replace(/ ?(hidden|out-left)/g, '') + (j === i ? '' : ' hidden'); p.style.zIndex = j === i ? 2 : 0; });
   [...dots.children].forEach((d, j) => d.classList.toggle('on', j === i));
   document.body.style.background = pages[i].style.backgroundColor;
-  history.replaceState(history.state, '', '#' + book.id + (i ? '/' + i : ''));
-  if (specs[i].enter) setTimeout(() => specs[i].enter(pages[i].querySelector('svg')), 300);
+  remember('#' + book.id + (i ? '/' + i : ''));
+  const p = specs[i], svg = pages[i].querySelector('svg');
+  if (p.enter) setTimeout(() => p.enter(svg), 300);
 }
 function go(dir) {
-  if (busy || !book) return;
+  if (turning || !book) return;
   const next = (cur + dir + pages.length) % pages.length;
   const a = pages[cur], b = pages[next];
-  busy = true; buzz(15);
+  buzz(15);
   reset(next);
-  if (BT) { BT.hush(); BT.sfx('swish'); } // 文はおとなが読むので、めくっても読み上げない
+  quiet(); // めくったら、話しているセリフは止める（文はおとなが読むので、めくっても読み上げない）
+  if (BT) BT.sfx('swish');
   b.classList.remove('hidden', 'out-left');
   if (dir > 0) {
     b.style.zIndex = 1; a.style.zIndex = 2;
@@ -441,27 +478,25 @@ function go(dir) {
     b.classList.add('out-left'); b.style.zIndex = 2; a.style.zIndex = 1;
     requestAnimationFrame(() => requestAnimationFrame(() => b.classList.remove('out-left')));
   }
-  setTimeout(() => { cur = next; show(cur); busy = false; }, 560);
+  turning = setTimeout(() => { turning = 0; cur = next; show(cur); }, 560);
 }
 
-let sx = null, sy = 0, swiped = false;
-bookEl.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; swiped = false; });
+// 指ごとに見る。べつの指どうしの はなれた所を「スワイプ」と まちがえると、子どもの連打でページがめくれてしまう
+const fingers = new Map(); let swiped = false;
+bookEl.addEventListener('pointerdown', e => { if (e.isPrimary) fingers.clear(); fingers.set(e.pointerId, [e.clientX, e.clientY]); swiped = false; });
+bookEl.addEventListener('pointercancel', e => fingers.delete(e.pointerId));
 bookEl.addEventListener('pointerup', e => {
-  if (sx === null) return;
-  const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+  const from = fingers.get(e.pointerId); if (!from) return;
+  fingers.delete(e.pointerId);
+  const dx = e.clientX - from[0], dy = e.clientY - from[1];
   if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { swiped = true; go(dx < 0 ? 1 : -1); }
 });
 bookEl.addEventListener('click', e => { if (swiped) { swiped = false; e.stopImmediatePropagation(); } }, true);
 // めくるのは横スワイプだけ（子どもが絵や余白をトントンしても、ページは進まない）
 document.addEventListener('keydown', e => { if (!book) return; if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); });
 
-// もどる：1秒ながおし。よんでいるときは ほんだなへ、ほんだなでは トップへ
-const home = document.getElementById('home');
-let ht;
-home.addEventListener('pointerdown', e => { e.stopPropagation(); home.classList.add('holding');
-  ht = setTimeout(() => { home.classList.remove('holding'); if (book) close(); else location.replace(new URL('../../', location.href).href); }, 1000); });
-['pointerup', 'pointerleave', 'pointercancel'].forEach(t => home.addEventListener(t, () => { home.classList.remove('holding'); clearTimeout(ht); }));
-home.addEventListener('click', e => e.stopPropagation());
+// もどる：ながおし。よんでいるときは ほんだなへ、ほんだなでは トップへ
+BT.holdButton(document.getElementById('home'), () => { if (book) close(); else location.replace(new URL('../../', location.href).href); }, { loose: true });
 document.addEventListener('contextmenu', e => e.preventDefault());
 
 const m = location.hash.slice(1).split('/');
