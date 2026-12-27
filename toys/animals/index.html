@@ -159,7 +159,7 @@
 </style>
 </head>
 <body>
-<a id="back" href="../../" aria-label="もどる">‹</a>
+<a id="back" role="button" aria-label="もどる">‹</a>
 <button id="look" type="button" aria-label="えもじと しゃしんを きりかえる（ながおし）"><span class="emoji">えもじ</span><span class="photo">しゃしん</span></button>
 <div id="lookHint">おとなの人は ながおしで きりかえ</div>
 <div id="grid"></div>
@@ -177,7 +177,7 @@
 // With the shared sound setting on (top page), the name and cry are read aloud, then the real cry plays
 // (shared/sounds/<snd>.mp3, free recordings; snd: null = no recording, a small synth sound instead).
 // 見た目は「えもじ」と「しゃしん」の2とおり（一覧は photos/<img>.jpg、大きい画面は写真まるごとの photos/full/<img>.jpg。出典は photos/CREDITS.md）。
-// 子どもは画面をずっと触っている前提：連打しても声は最後まで言う。時間では もどらず、TAPS_TO_CLOSE 回うごいたら一覧にもどる。
+// 子どもは画面をずっと触っている前提：連打しても声は最後まで言う。大きい画面は 時間でも タップでも もどらず、もどるボタンの長押しで一覧にもどる。
 const BT = window.BabyToys;
 
 const ANIMALS = [
@@ -345,7 +345,6 @@ function restart(el, cls) {
 function friends() {
   if (friended) return;
   friended = true;
-  friendedAt = Date.now();
   quietUntil = Date.now() + 1300 + GAP; // ファンファーレに鳴き声を重ねない
   const a = ANIMALS[current];
   const n = 3 + Math.floor(Math.random() * 3);
@@ -366,15 +365,12 @@ function friends() {
 
 // こえ：はじめは「いぬ、わんわん！」と読み上げてから本物の鳴き声。もう一度タップすると鳴き声だけ。
 // 声も鳴き声も とちゅうで切らず、重ねない。鳴り終わってから GAP ミリ秒は、さわっても次を鳴らさない（親指が触れたままでも落ち着いて聞けるように）
-// 大きく出たどうぶつは、ほうっておいても引っこまない。6回うごいたら（連打は0.6秒に1回と数える）一覧にもどる。
-const TAPS_TO_CLOSE = 6;
 const GAP = 1000;
-let taps = 0;
 let cryToken = 0;
 let intro = false;       // 読み上げの途中か（途中のタップでは声を止めない・重ねない）
 let crying = false;      // 鳴き声の途中か
 let quietUntil = 0;      // この時刻までは、次の声・鳴き声を鳴らさない
-let friended = false, friendedAt = 0;
+let friended = false;
 function realCry(a, then) {
   crying = true;
   const onend = () => { crying = false; quietUntil = Date.now() + GAP; if (then) then(); };
@@ -423,14 +419,8 @@ function move(x, y, n, first) {
   return true;
 }
 function tapAgain(x, y) {
-  let last = false;
-  if (move(x, y, 5) && ++taps === TAPS_TO_CLOSE) {
-    // さいごの うごきと鳴き声を見せてから もどる（おともだちが来ていたら 通りすぎるまで待つ）
-    clearTimeout(closeTimer);
-    closeTimer = setTimeout(closeWhenQuiet, 1800);
-    last = true;
-  }
-  if (intro || (taps >= TAPS_TO_CLOSE && !last)) return; // もどるのを待つ間は、新しく鳴かない
+  move(x, y, 5);
+  if (intro) return;
   const now = Date.now();
   quickTaps = (now - lastTap < 600) ? quickTaps + 1 : 1;
   lastTap = now;
@@ -454,18 +444,12 @@ function open(i, x, y) {
   quickTaps = 0;
   friended = false;
   intro = true;
-  taps = 0;
   clearTimeout(closeTimer);
   const at = openedAt;
   setTimeout(() => { if (current === i && openedAt === at) { move(x, y, 10, true); introduce(a); } }, 250);
 }
 
 let opens = 0, closedAt = 0;
-// 声や鳴き声の途中・おともだちが通っている途中なら、終わるのを待ってから もどる
-function closeWhenQuiet() {
-  if (intro || crying || (friended && Date.now() - friendedAt < 3000)) closeTimer = setTimeout(closeWhenQuiet, 100);
-  else close();
-}
 function close() {
   clearTimeout(closeTimer);
   closedAt = Date.now();
@@ -512,6 +496,14 @@ BT.holdButton(lookBtn, () => {
   hintTimer = setTimeout(() => lookHint.classList.remove('show'), 2000);
 } });
 warmPhotos();
+
+// もどるボタン（長押し）：大きい画面なら どうぶつの一覧へ、一覧ならホームへ
+const backBtn = document.getElementById('back');
+backBtn.classList.add('bt-hold');
+BT.holdButton(backBtn, () => {
+  if (current !== null) close();
+  else location.replace(new URL('../../', location.href).href);
+}, { loose: true });
 
 if (window.BabyToys) {
   BabyToys.babyProof();
