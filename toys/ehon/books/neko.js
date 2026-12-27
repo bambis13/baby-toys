@@ -37,7 +37,7 @@ const PAGES = [
     tap: s => { anim(q(s, '#moon'), 'pop'); anim(q(s, '.kd'), 'nod', 900); }, sfx: 'sparkle', say: 'おやすみ' },
 ];
 
-EHON.add({ id: 'neko', shelf: 'hajimete', sky: 'day', title: 'ねこの おさんぽ', style: 'soft', color: 'var(--paint-orange)', bg: '#f7eedb', coverBg: '#f3e6c8',
+EHON.add({ id: 'neko', shelf: 'hajimete', sky: 'day', title: 'ねこの おさんぽ', style: 'thick', color: 'var(--paint-orange)', bg: '#f7eedb', coverBg: '#f3e6c8',
   cover: `${K.clouds(2, 3)}${gr()}${at(K.sun(), 322, 84, .6)}${at(walker({ arms: ['down', 'wave'], mouth: 'open' }), 200, Y(1.5, 352), 1.5)}`,
   pages: PAGES });
 })();
