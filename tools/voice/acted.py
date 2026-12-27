@@ -7,6 +7,7 @@
 """
 
 ACTED = {
+    # （アプリでは、この1つめと2つめを べつべつのセリフに分けて使う。下の _ONE と _TWO）
     # いないいなーい、いないいなーい（ずっと同じ高さで、うたうようにのばす。2つめの「い」はつながって1つに聞こえる）
     ('peekaboo', 'いない、いない'): {
         'sounds': [
@@ -53,8 +54,7 @@ ACTED = {
 
 
 # ---------- 言い方のちがう いないいないばあ ----------
-# お手本の数字を、のばす・ちぢめる・高さを変える・つなぐ だけで作る（声の感じが そろう）
-END = -45  # 声のないところの強さ
+# お手本の数字を、のばす・ちぢめる・高さを変える だけで作る（声の感じが そろう）
 
 
 def vary(act, time=1.0, pitch=1.0):
@@ -71,25 +71,8 @@ def part(act, sounds, start, end):
     return {'sounds': act['sounds'][sounds], 'pitch': cut(act['pitch']), 'volume': cut(act['volume'])}
 
 
-def join(*acts):
-    """つなげる。数字は 間（秒）。"""
-    out, at = {'sounds': [], 'pitch': [], 'volume': []}, 0.0
-    for a in acts:
-        if isinstance(a, (int, float)):
-            out['sounds'].append((None, 'pau', 0, a))
-            out['volume'] += [(at + min(.05, a / 3), END), (at + a - min(.03, a / 3), END)]
-            at += a
-            continue
-        length = sum(b + c for _, _, b, c in a['sounds'])
-        out['sounds'] += a['sounds']
-        for k in ('pitch', 'volume'):
-            out[k] += [(at + t, v) for t, v in a[k] if t <= length or a is acts[-1]]
-        at += length
-    return out
-
-
 _INAI = ACTED['peekaboo', 'いない、いない']
-_ONE = part(_INAI, slice(0, 5), 0, 1.21)
+_ONE = part(_INAI, slice(0, 5), 0, 1.28)
 _TWO = part(_INAI, slice(6, 11), 1.71, 3.05)
 _BA = ACTED['peekaboo', 'ばあ！']
 _BAA = ACTED['peekaboo', 'ばああ〜！']
@@ -98,25 +81,27 @@ _BERO = {
     'pitch': [(0, 285), (.10, 330), (.25, 300), (.36, 310), (.46, 365), (.67, 320)],
     'volume': [(0, -6), (.10, -3), (.20, -6), (.30, -4), (.36, -6), (.46, -2), (.56, -5), (.67, -9)],
 }
-_BA_SHORT = {
-    'sounds': [('b', 'a', .04, .13)],
-    'pitch': [(0, 260), (.06, 330), (.17, 300)],
-    'volume': [(0, -6), (.06, -3), (.12, -4), (.17, -14)],
-}
 
+# 1つのセリフは1声だけ。声と声の間は、アプリ（toys/peekaboo/index.html）がとる
 ACTED.update({('peekaboo', k): v for k, v in {
+    'いないいな〜い': _ONE,
+    'いないいな〜い…': _TWO,
     # ゆっくり、ひくめに
-    'いないいな〜い、いないいな〜い': join(vary(_ONE, 1.2, .93), .55, vary(_TWO, 1.3, .9)),
+    'いな〜い いな〜い': vary(_ONE, 1.2, .93),
+    'いな〜い いな〜い…': vary(_TWO, 1.3, .9),
     # かるく はずんで
-    'いないいないっ、いないいないっ': join(vary(_ONE, .66, 1.08), .22, vary(_TWO, .66, 1.16)),
+    'いないいないっ': vary(_ONE, .66, 1.08),
+    'いないいないっ！': vary(_TWO, .66, 1.16),
     # 3回、だんだん高く
-    'いないいない、いないいない、いないいな〜い': join(vary(_ONE, .75, .94), .28, vary(_ONE, .75, 1.05), .28, vary(_TWO, 1.0, 1.17)),
+    'いないいない': vary(_ONE, .75, .94),
+    'いないいない…': vary(_ONE, .75, 1.05),
+    'いないいな〜い！': vary(_TWO, 1.0, 1.17),
+    'べろべろ〜': _BERO,
     # みじかく、ぴょんと
     'ばあっ！': vary(_BA, .75, 1.12),
     # のんびり
     'ばあ〜！': vary(_BA, 1.45, .94),
-    'べろべろ〜、ばあ！': join(_BERO, .16, _BA),
-    'ばっ、ばっ、ばあ！': join(_BA_SHORT, .13, vary(_BA_SHORT, 1, 1.12), .15, _BA),
+    'ばあ〜〜！': vary(_BA, 1.9, .98),
     'ばああああ〜！': vary(_BAA, 1.35, 1.04),
 }.items()})
 

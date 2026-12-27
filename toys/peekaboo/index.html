@@ -194,33 +194,33 @@ const word = document.getElementById('word');
 // 子どもは ずっと画面をさわっている・つかんでいる・やみくもにタップしている前提。
 // だから進み方は時計で決める。タップで早送りも、引きのばしもしない（さわると その場の絵が反応するだけ）。
 //   'wait'  さいしょの1枚だけ。さわったら始まる
-//   'tame'  「いないいない〜」→「ちらっ」を0〜3回 → ばあ。毎回ちがう流れで、約4〜11秒ためる。そのあいだは ぜったいに ばあしない
+//   'tame'  「いないいない〜」→「ちらっ」を0〜3回 → ばあ。声と声の間をたっぷりとって、毎回ちがう流れで ためる。そのあいだは ぜったいに ばあしない
 //   'ready' ためおわったのに だれもさわっていないとき。さわったら すぐ ばあ
 //   'open'  ばあ！（決まった時間だけ）→ 'closing'（かくれて つぎの絵へ）→ 'tame'
 // セリフ。録音は shared/voice/peekaboo.bin（足したり変えたりしたら tools/voice/ で作り直す）。ms は話しおわるまで
 const LINES = {
-  // いないいない：words は [はじまってからの ms, 画面の文字]
+  // いないいない：1つの組を、間をあけて順に言う
   inai: [
-    { say: 'いない、いない', ms: 3200, words: [[0, 'いないいない'], [1840, 'いないいない…']] },
-    { say: 'いないいな〜い、いないいな〜い', ms: 3900, words: [[0, 'いないいな〜い'], [2140, 'いないいな〜い…']] },
-    { say: 'いないいないっ、いないいないっ', ms: 2050, words: [[0, 'いないいないっ'], [1110, 'いないいないっ…']] },
-    { say: 'いないいない、いないいない、いないいな〜い', ms: 3900, words: [[0, 'いないいない'], [1300, 'いないいない…'], [2510, 'いないいな〜い']] },
+    [{ say: 'いないいな〜い', ms: 1300 }, { say: 'いないいな〜い…', ms: 1440 }],
+    [{ say: 'いな〜い いな〜い', ms: 1540 }, { say: 'いな〜い いな〜い…', ms: 1800 }],
+    [{ say: 'いないいないっ', ms: 820 }, { say: 'いないいないっ！', ms: 960 }],
+    [{ say: 'いないいない', ms: 970 }, { say: 'いないいない…', ms: 940 }, { say: 'いないいな〜い！', ms: 1430 }],
   ],
-  doko: [{ say: 'どこかな〜？', ms: 1100 }, { say: 'だれかな〜？', ms: 1000 }, { say: 'あれれ〜？', ms: 950 }],
+  doko: [{ say: 'どこかな〜？', ms: 1020 }, { say: 'だれかな〜？', ms: 970 }, { say: 'あれれ〜？', ms: 900 }],
   // ちらっ：times 2 は、1つのセリフで2回のぞく
   chira: [
-    { say: 'ちらっ', ms: 750 }, { say: 'ちらっ！', ms: 700 }, { say: 'ちらり〜', ms: 1050 }, { say: 'ちょっとだけ〜', ms: 1300 },
-    { say: 'ちら、ちらっ！', ms: 1600, times: 2, second: 950 },
+    { say: 'ちらっ', ms: 460 }, { say: 'ちらっ！', ms: 630 }, { say: 'ちらり〜', ms: 930 }, { say: 'ちょっとだけ〜', ms: 1240 },
+    { say: 'ちらちらっ！', ms: 700, times: 2 },
   ],
-  mada: [{ say: 'まだだよ〜', ms: 1100 }, { say: 'まだまだ〜', ms: 1050 }, { say: 'せーの！', ms: 900 }],
-  // ばあ：wait は、声がはじまってから 顔が出るまで。そのあいだの文字が before
-  baa: [
-    { say: 'ばあ！' }, { say: 'ばあっ！' }, { say: 'ばあ〜！' },
-    { say: 'べろべろ〜、ばあ！', wait: 900, before: 'べろべろ〜', word: 'ばあ！' },
-    { say: 'ばっ、ばっ、ばあ！', wait: 660, before: 'ばっ、ばっ', word: 'ばあ！' },
-  ],
+  mada: [{ say: 'まだだよ〜', ms: 1070 }, { say: 'まだまだ〜', ms: 1010 }, { say: 'せーの！', ms: 830 }, { say: 'べろべろ〜', ms: 820 }],
+  baa: [{ say: 'ばあ！' }, { say: 'ばあっ！' }, { say: 'ばあ〜！' }, { say: 'ばあ〜〜！' }],
   jumbo: [{ say: 'ばああ〜！' }, { say: 'ばああああ〜！' }],
 };
+// 声と声の間。1つぶんは約0.8秒で、毎回すこし変える
+//   いないいな〜い（間）いないいな〜い（間）（間）ばあ！
+//   ちらっ（間）ちらちらっ（間）（間）（間）ばあ〜〜！
+const MA_MS = 800;
+const MA_BEFORE_BA = 2, MA_BEFORE_BA_CHIRA = 3; // ばあの直前がいちばん長い（ちらっ のあとは もっとためる）
 const OPEN_MS = 3200, JUMBO_MS = 4000;
 let state = 'wait';
 let scene = null;
@@ -325,48 +325,52 @@ function tame() {
   clearTimers();
   vibrate(20);
   let t = 0;
-  const line = (l) => { later(t, () => { setWord(l.say); speak(l); }); t += l.ms; };
+  const ma = () => { t += MA_MS * rand(0.9, 1.2); };
+  const line = (l) => { later(t, () => { setWord(l.say); speak(l); }); t += l.ms; ma(); };
   const peeks = pick('peeks', [0, 1, 2, 3]);
 
-  // 「ちらっ」が3回のときは、長くなりすぎないように 短い「いないいない」にする
-  const inai = pick('inai', peeks === 3 ? LINES.inai.filter(l => l.ms < 3500) : LINES.inai);
-  later(0, () => speak(inai));
-  inai.words.forEach(([ms, text]) => later(ms, () => setWord(text)));
-  t += inai.ms + rand(200, 600);
-  if (peeks < 2 && Math.random() < 0.5) { line(pick('doko', LINES.doko)); t += rand(200, 500); }
+  // 「ちらっ」が多いときは、長くなりすぎないように「いないいない」を短く。ときどき「ちらっ」だけで始める
+  if (peeks < 2 || Math.random() < 0.65) {
+    pick('inai', peeks < 2 ? LINES.inai : LINES.inai.filter(l => l.length < 3)).forEach(line);
+  } else {
+    later(0, () => setWord('…'));
+    ma();
+  }
+  if (peeks < 2 && Math.random() < 0.4) line(pick('doko', LINES.doko));
 
   for (let n = peeks; n > 0;) {
     const l = pick('chira', LINES.chira.filter(c => (c.times || 1) <= n));
     later(t, () => { peek(true); setWord(l.say); speak(l); });
     if (l.times === 2) {
-      later(t + l.second - 330, () => peek(false));
-      later(t + l.second, () => peek(true));
+      later(t + 400, () => peek(false));
+      later(t + 640, () => peek(true));
     }
-    t += Math.max(850, l.ms);
-    later(t, () => { peek(false); setWord('いないいない…'); });
-    t += rand(500, 1000);
+    t += Math.max(l.times === 2 ? 1400 : 850, l.ms);
+    later(t, () => { peek(false); setWord('…'); });
+    ma();
     n -= l.times || 1;
   }
-  if (peeks > 0 && Math.random() < 0.4) { line(pick('mada', LINES.mada)); t += 100; }
+  if (peeks < 3 && Math.random() < 0.3) line(pick('mada', LINES.mada));
 
-  const end = Math.max(3800, t + rand(200, 700));
-  later(end - 500, () => scene.classList.add('soon'));
-  later(end, () => {
+  // ばあの直前：声を出さずに、いちばん長くためる（1つぶんは、もう上の ma() で あいている）
+  for (let i = 1; i < (peeks ? MA_BEFORE_BA_CHIRA : MA_BEFORE_BA); i++) {
+    later(t, () => setWord('…'.repeat(i)));
+    ma();
+  }
+  later(t - 500, () => scene.classList.add('soon'));
+  later(t, () => {
     if (touched || touches > 0) { baa(); return; }
     state = 'ready';
     scene.classList.remove('soon');
   });
 }
 
-// どの「ばあ」にするか（ごくたまに ジャンボ）。now なら、すぐ顔が出るものだけ
-function baa(now) {
+// どの「ばあ」にするか（ごくたまに ジャンボ）
+function baa() {
   const jumbo = ++reveals % 9 === 0 || Math.random() < 0.08;
-  const l = jumbo ? pick('jumbo', LINES.jumbo) : pick('baa', now ? LINES.baa.filter(b => !b.wait) : LINES.baa);
-  state = 'tame';
+  const l = pick(jumbo ? 'jumbo' : 'baa', jumbo ? LINES.jumbo : LINES.baa);
   speak(l);
-  if (!l.wait) { reveal(l, jumbo); return; }
-  setWord(l.before);
-  later(l.wait, () => reveal(l, jumbo));
+  reveal(l, jumbo);
 }
 function reveal(l, jumbo) {
   const { x, y } = last;
@@ -377,13 +381,13 @@ function reveal(l, jumbo) {
   scene.classList.add('open');
   if (jumbo) {
     scene.classList.add('jumbo');
-    setWord(l.word || l.say, 'big');
+    setWord(l.say, 'big');
     vibrate([60, 40, 60, 40, 200]);
     if (BT) BT.sfx('fanfare');
     sparkle(x, y, 24);
     later(400, () => sparkle(innerWidth / 2, innerHeight / 2, 16));
   } else {
-    setWord(l.word || l.say, 'ba');
+    setWord(l.say, 'ba');
     vibrate([40, 60, 120]);
     if (BT) BT.sfx('pop');
     sparkle(x, y, 10);
@@ -419,7 +423,7 @@ function onTap(e) {
   last = { x: e.clientX, y: e.clientY };
   touched = true;
   if (state === 'wait') { tame(); touched = true; return; } // 1回さわれば ばあまで進む
-  if (state === 'ready') { baa(true); return; }
+  if (state === 'ready') { baa(); return; }
   const now = Date.now();
   if (now < quietUntil) return;
   quietUntil = now + 350;
