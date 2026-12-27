@@ -424,7 +424,7 @@ async function face() {
   await wait(0.5);
   const at = shuffle([[-0.62, -0.12], [0.6, -0.2], [0.05, 0.56], [-0.32, -0.5], [0.36, -0.46], [0.62, 0.36], [-0.58, 0.42]]).slice(0, 5);
   at.forEach(([x, y], i) => addSpot(makeStain(['#c8564c', '#7a5238', '#d99a3e'][i % 3]), friend.head, onHead(x, y), rand(0.16, 0.21), { sound: 'pop', dist: 1.0 }));
-  await rubFace(null);
+  await rubFace();
   clearSpots(); smiling = 1; BT.sfx('chime');
   say('おみずで ばしゃばしゃ'); await tapOr(2); squint = 3;
   // 両手で ほっぺを ばしゃばしゃ
@@ -438,19 +438,18 @@ async function face() {
   flow(false); squint = 0; energy = 0.65; hand.forEach((h) => { h.on = false; h.left = 0; });
   say('タオルで ふきふき');
   busy = { list: [] };
-  for (const [x, y] of [[-0.55, 0.3], [0.5, 0.42], [-0.1, 0.62], [0.66, -0.2], [-0.62, -0.28], [0.12, -0.6]]) addSpot(makeDrop(), friend.head, onHead(x, y), 0.085, { max: 0.6, sound: 'tap', dist: 1.02 });
-  await rubFace(tools.towel);
+  for (const [x, y] of [[-0.55, 0.3], [0.5, 0.42], [-0.1, 0.62], [0.66, -0.2], [-0.62, -0.28], [0.12, -0.6], [0.2, 0.38], [-0.28, -0.52], [0.45, -0.45], [-0.34, 0.5]]) addSpot(makeDrop(), friend.head, onHead(x, y), rand(0.065, 0.09), { sound: 'tap', dist: 1.02 });
+  await wipeFace();
   clearSpots(); endBend(); pose = REST; headTilt = 0; friend.head.getWorldPosition(P); P.z += 0.8; sparkle(P, 18, TWINKLE, 1.8);
   await praise('さっぱり！');
 }
 // あたまの座標の点 → 手を おく ところ（どうぶつの座標）。out だけ うかせる
 function onFace(v, out) { v.setLength(1 + out / HEAD_R); friend.head.localToWorld(v); return friend.root.worldToLocal(v); }
-// タップした（なぞった）ところを、どうぶつが じぶんの手で こする。towel があれば それを もつ
-async function rubFace(towel) {
-  let cur = 1, noise = 0, hint = 0; const dir = new THREE.Vector3(), at = new THREE.Vector3(), rest = () => busy.list.filter((s) => s.hp > 0);
+// タップした（なぞった）ところを、どうぶつが じぶんの手で こする
+async function rubFace() {
+  let cur = 1, noise = 0, hint = 0; const at = new THREE.Vector3(), rest = () => busy.list.filter((s) => s.hp > 0);
   const goTo = (n, first, time) => {
     if (first || (Math.abs(n.x) > 0.3 && (n.x > 0) !== !!cur)) cur = n.x < 0 ? 0 : 1;
-    if (towel) hand[1 - cur].left = 0;
     hand[cur].n.copy(n); hand[cur].left = Math.max(hand[cur].left, time);
   };
   const touch = (first, time) => {
@@ -463,38 +462,81 @@ async function rubFace(towel) {
   onTap = () => { touch(true, 1); BT.vibrate(15); }; onRub = (moved) => { if (moved > 2) touch(false, 0.5); };
   pose = { k: 15, bend: (i, s, v) => {
     const h = hand[i]; if (!h.on) return v.set(s * 0.4, 0.92 + Math.sin(clock * 2.6 + i) * 0.02, 0.8);
-    const c = clock * 13; return onFace(v.set(h.n.x + Math.cos(c) * 0.11, h.n.y + Math.sin(c) * 0.11, h.n.z), towel ? 0.2 : 0.12);
+    const c = clock * 13; return onFace(v.set(h.n.x + Math.cos(c) * 0.11, h.n.y + Math.sin(c) * 0.11, h.n.z), 0.12);
   } };
-  if (towel) { towel.visible = true; towel.scale.setScalar(0.01); }
   await run((dt) => {
     hint = finger.idle > 3.5 && hand.every((h) => h.left <= 0) ? hint + dt : 0; const show = hint > 0 && hint % 3.4 < 1.2 && rest()[0]; // さそう
     if (show) { cur = show.n.x < 0 ? 0 : 1; hand[cur].n.copy(show.n); }
     if (finger.down) hand[cur].left = Math.max(hand[cur].left, 0.15);
+    if (finger.down && finger.idle > 1 && !rest().some((s) => s.n.distanceTo(hand[cur].n) < 0.42) && rest()[0]) goTo(rest()[0].n, true, 0.6); // にぎりっぱなしの指でも、つぎの よごれへ すすむ
     hand.forEach((h, i) => {
       h.left -= dt; h.on = h.left > 0 || (!!show && i === cur); if (h.left <= 0) return;
       friend.head.worldToLocal(friend.paws[i].getWorldPosition(at)).normalize(); if (at.distanceTo(h.n) > 0.45) return; // まだ とどいていない
       if (h.n.y > -0.1) squint = 0.15;
-      if (!towel && Math.random() < dt * 40) {
+      if (Math.random() < dt * 40) {
         hitP.copy(at); for (const a of ['x', 'y', 'z']) hitP[a] += rand(-0.24, 0.24); hitP.normalize(); addFoam(friend.skull, hitP, rand(0.04, 0.085));
         if (Math.random() < 0.3) { friend.head.localToWorld(P.copy(hitP)); bubbles.add({ x: P.x, y: P.y, z: P.z + 0.15, vx: rand(-0.3, 0.3), vy: rand(0.25, 0.6), vz: 0.15, life: rand(0.9, 1.6), s: rand(0.025, 0.06), color: pick(['#ffffff', '#e3f3f8', '#fbe6ea']) }); }
       }
       for (const s of rest()) {
         if (s.n.distanceTo(at) > 0.42) continue;
         s.hp -= dt / (0.5 * s.max); if (s.hp > 0) continue;
-        s.obj.getWorldPosition(P); sparkle(P); s.obj.removeFromParent(); BT.vibrate(40); BT.sfx(s.sound); if (!towel) wakeUp(0.5, 0.04);
+        s.obj.getWorldPosition(P); sparkle(P); s.obj.removeFromParent(); BT.vibrate(40); BT.sfx(s.sound); wakeUp(0.5, 0.04);
       }
-      if ((noise -= dt) <= 0) { noise = 0.24; BT.sfx(towel ? 'swish' : 'brush'); BT.vibrate(12); }
+      if ((noise -= dt) <= 0) { noise = 0.24; BT.sfx('brush'); BT.vibrate(12); }
     });
-    if (towel) {
-      const h = hand[cur]; dir.copy(h.pos).sub(HEAD_AT).normalize(); if (!h.on) dir.set(0, 0.2, 1).normalize();
-      at.copy(h.pos).addScaledVector(dir, h.on ? -0.06 : 0.2); friend.root.localToWorld(at); towel.position.lerp(at, towel.scale.x < 0.1 ? 1 : 1 - Math.exp(-dt * 25));
-      towel.quaternion.slerp(PQ.setFromUnitVectors(FRONT, dir), Math.min(1, dt * 14)); towel.scale.setScalar(Math.min(1.1, towel.scale.x + dt * 4));
+    return !rest().length;
+  });
+  onTap = onRub = null; hand.forEach((h) => { h.left = 0; h.on = false; });
+}
+// おおきな タオルを 両手で もって、かおに あてて ゴシゴシ ふく。タップした（なぞった）ところへ タオルが うごく
+async function wipeFace() {
+  const towel = tools.towel, rest = () => busy.list.filter((s) => s.hp > 0), at = new THREE.Vector3(), flat = new THREE.Vector3();
+  const now = { a: 0, b: 0, press: 0, rise: 0 }, goal = { a: 0, b: 0 }; let left = 0, noise = 0, hint = 0, shake = 0, last = false;
+  const goTo = (n) => { goal.a = clamp(Math.atan2(n.x, Math.max(0.2, n.z)), -0.42, 0.42); goal.b = clamp(Math.asin(clamp(n.y, -1, 1)), -0.4, 0.45); };
+  const middle = () => at.set(Math.sin(now.a) * Math.cos(now.b), Math.sin(now.b), Math.cos(now.a) * Math.cos(now.b));
+  const nearest = () => { middle(); return rest().sort((p, q) => p.n.distanceTo(at) - q.n.distanceTo(at))[0]; };
+  // タオルの 1点（どうぶつの座標）：まえに ひろげて もつ形 と、かおに そった形 を press で まぜる
+  const cloth = (u, v, thick, out) => {
+    const a = now.a + shake + u * 0.86, b = now.b + v * 0.58 + Math.sin(u * 5 + clock * 9) * 0.02 * now.press, r = 1.1 + 0.04 * (1 - u * u) + thick + Math.sin(u * 16 + v * 2) * 0.01;
+    flat.set(u * 0.56, 1.06 + v * 0.44 - (1 - u * u) * 0.07 + Math.sin(clock * 2.4 + u * 2) * 0.012 - (1 - now.rise) * 0.9, 0.8 + thick + Math.sin(u * 7) * 0.025);
+    out.set(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)).multiplyScalar(r); friend.head.localToWorld(out); friend.root.worldToLocal(out);
+    return out.lerpVectors(flat, out, now.press);
+  };
+  const draw = () => towel.userData.shape((u, v, thick, out) => friend.root.localToWorld(cloth(u, v, thick, out)));
+  const touch = () => {
+    const p = touchBall(friend.skull); left = Math.max(left, 1.1); if (p) { goTo(p); return; }
+    const s = nearest(); if (s) goTo(s.n);
+  };
+  onTap = () => { if (!last) touch(); BT.vibrate(15); }; onRub = (moved) => { if (moved > 2 && !last) touch(); };
+  pose = { k: 22, bend: (i, s, v) => cloth(s * 0.94, 0.25, 0.09, v) }; // りょうはしを にぎる
+  towel.visible = true; towel.position.set(0, 0, 0); towel.quaternion.identity(); towel.scale.setScalar(1);
+  tween(0.45, (p) => { now.rise = p; });
+  const step = (dt, on, speed = 15) => {
+    const m = 1 - Math.exp(-dt * 11); now.a += (goal.a - now.a) * m; now.b += (goal.b - now.b) * m; now.press += ((on ? 1 : 0) - now.press) * (1 - Math.exp(-dt * 9));
+    shake = Math.sin(clock * speed) * 0.2 * now.press; hand.forEach((h) => { h.on = now.press > 0.5; }); draw();
+    if (now.press > 0.6) { squint = 0.15; if ((noise -= dt) <= 0) { noise = 0.2; BT.sfx('swish'); BT.vibrate(14); } }
+  };
+  await run((dt) => {
+    hint = finger.idle > 3.5 && left <= 0 ? hint + dt : 0; const show = hint > 0 && hint % 3.6 < 1.2; // さそう
+    if (finger.down) left = Math.max(left, 0.15);
+    left -= dt; step(dt, left > 0 || show);
+    if (left > 0 && now.press > 0.75) {
+      middle(); let near = 0;
+      for (const s of rest()) {
+        if (s.n.distanceTo(at) > 0.55) continue;
+        near++; s.hp -= dt / 0.75; if (s.hp > 0) continue;
+        s.obj.getWorldPosition(P); sparkle(P, 6); s.obj.removeFromParent(); BT.vibrate(30); BT.sfx(s.sound);
+      }
+      if (!near && rest().length && (!finger.down || finger.idle > 0.8)) goTo(nearest().n); // ふきおわったら、ぬれている ところへ
     }
     return !rest().length;
   });
-  onTap = onRub = null; hand.forEach((h) => { h.left = 0; h.on = false; }); if (towel) towel.visible = false;
+  // しあげに かおぜんたいを ゴシゴシゴシ → ぷはっ
+  last = true; goal.a = 0; goal.b = 0.05; say('ごしごし ごしごし'); let t = 1.3; await run((dt) => { step(dt, true, 21); return (t -= dt) <= 0; });
+  say('ぷはっ！'); BT.sfx('pop'); BT.vibrate(40); squint = 0; hop(0.08);
+  t = 0.55; await run((dt) => { step(dt, false); return (t -= dt) <= 0; });
+  onTap = onRub = null; hand.forEach((h) => { h.on = false; }); towel.visible = false;
 }
-const FRONT = new THREE.Vector3(0, 0, 1);
 
 let rounds = 0;
 async function teeth() {
