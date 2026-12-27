@@ -223,4 +223,47 @@ module.exports = [
     } finally { server.close(); await ctx.close(); }
     must(!bad.length, bad.join('\n'));
   }],
+  ['アップデート：自動で始まり、さわっても中断されず、終わると新しい版になる。電波が切れたら いまの版で遊べる', async ({ browser, serve, sleep }) => {
+    let version = 'v1', slow = 0, stuck = false;
+    const server = await serve(async (f, body) => {
+      if (f === 'sw.js') return String(body).replace(/const VERSION = .*/, `const VERSION = '${version}';`);
+      if (slow) await sleep(Math.random() * slow);
+      while (stuck && /\.bin$/.test(f)) await sleep(200);
+      return body;
+    });
+    const base = `http://127.0.0.1:${server.address().port}/`;
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
+    const p = await ctx.newPage(), bad = [];
+    p.on('pageerror', (e) => bad.push(String(e)));
+    const until = async (f, sec, why) => { for (let i = 0; i < sec * 10; i++) { if (await p.evaluate(f).catch(() => false)) return; await sleep(100); } throw new Error(why); };
+    const up = () => { const e = document.getElementById('updating'); return !!e && !e.hidden; };
+    const isVer = (v) => `BabyToys.version().then((x) => x === '${v}')`;
+    try {
+      await p.goto(base);
+      await until(isVer('v1'), 60, 'はじめの版が入らない');
+      must(!(await p.evaluate(up)), 'はじめて開いたときに アップデート画面が出た');
+      // 新しい版：開くだけで始まる。進みぐあいが出て、連打しても 画面が変わらない
+      version = 'v2'; slow = 400;
+      await p.goto(base);
+      await until(up, 20, 'アップデートが 自動で始まらない');
+      const seen = [], end = Date.now() + 40000, set = await p.evaluate(() => localStorage.getItem('babytoys.settings.v1'));
+      while (await p.evaluate(up).catch(() => false)) {
+        const pct = await p.evaluate(() => +document.querySelector('#updating .bar').getAttribute('aria-valuenow')).catch(() => null);
+        if (pct !== null) seen.push(pct);
+        await p.touchscreen.tap(40 + Math.random() * 310, 100 + Math.random() * 640).catch(() => {});
+        must(p.url() === base, 'さわったら ページが変わった: ' + p.url());
+        if (Date.now() > end) throw new Error('アップデートが 終わらない');
+      }
+      must(new Set(seen).size > 3 && seen.every((x, i) => !i || x >= seen[i - 1]), '進みぐあいが おかしい: ' + seen.join(' '));
+      await until(isVer('v2'), 10, '新しい版に ならない');
+      must(set === await p.evaluate(() => localStorage.getItem('babytoys.settings.v1')), '設定が変わった');
+      // とちゅうで止まったら、いまの版のまま遊べる
+      version = 'v3'; stuck = true;
+      await p.goto(base);
+      await until(up, 20, '2回目の アップデートが 始まらない');
+      await until(() => { const e = document.getElementById('updating'); return e && e.hidden && !document.querySelector('main').inert; }, 40, '止まったまま 遊べない');
+      must(await p.evaluate(isVer('v2')), '全部そろう前に 切り替わった');
+    } finally { stuck = false; server.close(); server.closeAllConnections(); await ctx.close(); }
+    must(!bad.length, bad.join('\n'));
+  }],
 ];

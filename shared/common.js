@@ -70,7 +70,7 @@
   document.addEventListener('visibilitychange', stayAwake);
   ['touchend', 'click'].forEach((ev) => document.addEventListener(ev, stayAwake, true));
 
-  // 新しい版は sw.js が裏でそろえ、次にトップ画面を開いたときに切り替わる（遊んでいる途中では切り替わらない）
+  // 新しい版は sw.js が裏でそろえ、トップ画面で切り替わる（shared/update.js。遊んでいる途中では切り替わらない）
   function registerSW(path) {
     if (!('serviceWorker' in navigator)) return;
     window.addEventListener('load', () => {
@@ -89,30 +89,6 @@
     });
   }
   function version() { return askSW('version').then((d) => (d && d.version) || ''); }
-
-  // 最新版を取りにいく。取れたら true を返す（トップを読み込み直すと切り替わる。オフラインなら何も壊さず false）
-  async function update() {
-    if (!('serviceWorker' in navigator)) return false;
-    try {
-      const reg = await navigator.serviceWorker.getRegistration();
-      if (reg) {
-        await reg.update();
-        const w = reg.installing || reg.waiting;
-        // 新しい版があれば、全部そろうのを待つ
-        if (w) {
-          return await new Promise((r) => {
-            const check = () => { if (w.state !== 'installing') r(w.state !== 'redundant'); };
-            w.addEventListener('statechange', check); check();
-            setTimeout(() => r(false), 30000);
-          });
-        }
-      }
-    } catch (e) { return false; }
-    // 版数が同じでも、念のため中身を取り直す
-    const d = await askSW('refresh', 20000);
-    return !!(d && d.ok);
-  }
-
 
   // ---------- スワイプで抜けないようにする ----------
   // ・戻るジェスチャー（iPhoneの左端スワイプ、Androidの戻る）を打ち消す
@@ -238,7 +214,11 @@
       try { el.setPointerCapture(id); } catch (err) { /* noop */ }
       el.classList.add('bt-holding');
       t0 = performance.now(); step();
-      timer = setTimeout(() => { done = true; stop(); eatClick(); onDone(); }, ms);
+      timer = setTimeout(() => {
+        done = true; stop();
+        if (el.closest('[inert]')) return; // 押しているあいだに アップデートが始まった
+        eatClick(); onDone();
+      }, ms);
     });
     el.addEventListener('pointermove', (e) => {
       if (!loose && e.pointerId === id && Math.hypot(e.clientX - x0, e.clientY - y0) > 14) stop();
@@ -532,7 +512,7 @@
   ['pointerdown', 'touchend', 'click'].forEach((ev) => document.addEventListener(ev, unlock, true));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') hush(); });
 
-  window.BabyToys = { load, save, DEFAULTS, babyProof, vibrate, keepAwake, registerSW, update, version,
+  window.BabyToys = { load, save, DEFAULTS, babyProof, vibrate, keepAwake, registerSW, askSW, version,
     soundOn, setSound, holdButton, tone, noise, sfx, say, hush, useVoice,
     naturalRate, audio, play, preload, readPack };
 })();

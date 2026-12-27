@@ -37,12 +37,15 @@ function staticChecks() {
 
 // ---------- ブラウザ ----------
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webmanifest: 'application/json', wasm: 'application/wasm', mp3: 'audio/mpeg', jpg: 'image/jpeg', png: 'image/png' };
-function serve() {
+// change(パス, 中身) を渡すと、返す中身を変えたり、待たせたりできる
+function serve(change) {
   const s = http.createServer((q, r) => {
     let f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname));
     if (!f.startsWith(ROOT)) { r.writeHead(403).end(); return; }
     if (f.endsWith(path.sep)) f += 'index.html';
-    fs.readFile(f, (e, b) => { if (e) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': TYPES[f.split('.').pop()] || 'application/octet-stream' }).end(b); });
+    fs.readFile(f, async (e, b) => { if (e) { r.writeHead(404).end(); return; }
+      if (change) b = await change(path.relative(ROOT, f), b);
+      r.writeHead(200, { 'content-type': TYPES[f.split('.').pop()] || 'application/octet-stream' }).end(b); });
   });
   return new Promise((ok) => s.listen(0, '127.0.0.1', () => ok(s)));
 }
