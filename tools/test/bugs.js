@@ -299,4 +299,34 @@ module.exports = [
     } finally { stuck = false; server.close(); server.closeAllConnections(); await ctx.close(); }
     must(!bad.length, bad.join('\n'));
   }],
+  ['ころころ：どのコースも 玉がとびうつらず さいごまで つながる', using('toys/korokoro/', async ({ p }) => {
+    const bad = await p.evaluate(() => {
+      const out = [], K = window.KORO;
+      for (let i = 0; i < K.count; i++) for (const m of [false, true]) {
+        const c = K.make(i, m);
+        c.balls.forEach((b) => { let q = K.where(b, -1); for (let t = 0; t < c.end; t += 1 / 120) { const r = K.where(b, t); if (!(Math.hypot(r.x - q.x, r.y - q.y) < 11) || r.x < 12 || r.x > 388) { out.push(c.name + ' ' + t.toFixed(2)); break; } q = r; } });
+      }
+      return out;
+    });
+    must(!bad.length, bad.join(' / '));
+  })],
+  ['ころころ：指が ふれたままでも はじまり、連打しても 止まらず さいごまで行って 次のコースになる', using('toys/korokoro/', async ({ p, touch }, { sleep }) => {
+    await p.evaluate(() => window.korokoro.load(22, false)); await sleep(700);
+    const st = () => p.evaluate(() => window.korokoro.state()), at = await p.evaluate(() => window.korokoro.startAt());
+    const thumb = { x: 330, y: 740, id: 1 };
+    await touch('touchStart', [thumb]); await sleep(200);
+    must((await st()).mode === 'ready', 'はじまり でないところで はじまった');
+    await touch('touchStart', [thumb, { ...at, id: 2 }]); await touch('touchEnd', [{ ...at, id: 2 }]); await sleep(200);
+    const first = await st(); must(first.mode === 'run', 'はじまらない');
+    let t = first.t; const end = Date.now() + 60000;
+    for (;;) {
+      const f = { x: 80 + Math.random() * 300, y: Math.random() * 770, id: 2 }, on = Math.random() < 0.4 ? { ...at, id: 2 } : f;
+      await touch('touchStart', [thumb, on]); await touch('touchEnd', [on]); await sleep(60);
+      const s = await st(); if (s.mode !== 'run') { must(t > first.goal, 'とちゅうで おわった'); break; }
+      must(s.t > t, 'さわったら 止まった・もどった'); t = s.t;
+      must(Date.now() < end, 'おわらない');
+    }
+    await sleep(1500);
+    const s = await st(); must(s.mode !== 'next' && s.name !== first.name, '次のコースに ならない');
+  })],
 ];
