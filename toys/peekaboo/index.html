@@ -354,7 +354,10 @@ function peek(on) {
 
 // いないいない〜（ためる）。声は1つずつ、言いおわって 間をあけてから 次へ（時計で 先に組むと、声が のびたとき 切れてしまう）
 let run = 0;
+let minDone = false; // さいていの じらし（いないいない〜 2回 ＋ タメ1つ）が おわったか。おわるまでは さわっても ばあしない
+const HOLD_MS = 2000; // ちらっ も まだだよ〜 もないときの、だまって ためる時間
 function tame() {
+  minDone = false;
   state = 'tame';
   since = Date.now() + START_MA_MS; // さいていの時間は「いないいない〜」が始まってから数える
   touched = false;
@@ -378,14 +381,16 @@ function tame() {
     setWord('');
     await wait(START_MA_MS);
     const peeks = pick('peeks', [0, 1, 2, 3]);
-    // 「ちらっ」が多いときは、長くなりすぎないように「いないいない」を短く。ときどき「ちらっ」だけで始める
-    if (peeks < 2 || Math.random() < 0.65) {
-      for (const l of pick('inai', peeks < 2 ? LINES.inai : LINES.inai.filter(l => l.length < 3))) { await say(l); await ma(); }
-    } else {
-      setWord('…');
-      await ma();
-    }
+    const mada = peeks < 3 && Math.random() < 0.3;
+    // いないいない〜 は かならず2回以上（どの組も2つ以上ある）。「ちらっ」が多いときは、長くなりすぎないように短い組を
+    for (const l of pick('inai', peeks < 2 ? LINES.inai : LINES.inai.filter(l => l.length < 3))) { await say(l); await ma(); }
     if (peeks < 2 && Math.random() < 0.4) { await say(pick('doko', LINES.doko)); await ma(); }
+    // タメが1つもない回は、だまって2秒 ためる
+    if (!peeks && !mada) {
+      setWord('…');
+      await wait(HOLD_MS);
+      minDone = true;
+    }
 
     for (let n = peeks; n > 0;) {
       const l = pick('chira', LINES.chira.filter(c => (c.times || 1) <= n));
@@ -397,10 +402,11 @@ function tame() {
       // のぞいている時間は さいていでも これだけ
       await wait(Math.max(0, (l.times === 2 ? 1400 : 850) - (Date.now() - start)));
       peek(false); setWord('…');
+      minDone = true;
       await ma();
       n -= l.times || 1;
     }
-    if (peeks < 3 && Math.random() < 0.3) { await say(pick('mada', LINES.mada)); await ma(); }
+    if (mada) { await say(pick('mada', LINES.mada)); minDone = true; await ma(); }
 
     // ばあの直前：声を出さずに、いちばん長くためる（1つぶんは、もう上の ma() で あいている）
     for (let i = 1; i < (peeks ? MA_BEFORE_BA_CHIRA : MA_BEFORE_BA); i++) {
@@ -480,7 +486,7 @@ function onTap(e) {
   const now = Date.now();
   // さいていの時間がすぎていれば、さわると つぎへ
   // いないいない〜・ちらっ を言いおわって、間があくまでは、どんなに さわっても ばあしない
-  if (state === 'tame' && now - since >= TAP_NEXT_MS.tame && quiet()) { baa(); return; }
+  if (state === 'tame' && minDone && now - since >= TAP_NEXT_MS.tame && quiet()) { baa(); return; }
   if (state === 'open' && now - since >= TAP_NEXT_MS[scene.classList.contains('jumbo') ? 'jumbo' : 'open']) { hide(); return; }
   if (now < quietUntil) return;
   quietUntil = now + 350;

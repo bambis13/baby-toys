@@ -207,7 +207,7 @@ module.exports = [
     must(await st() === 'tame', 'ためている途中で ばあした: ' + await st());
     await sleep(1600); await tap(t, 200, 400); await sleep(100);
     must(await t.p.evaluate(() => talkNo === 0 && state === 'tame'), 'いないいない〜 の前の 間に 話した・ばあした');
-    for (let i = 0; i < 200 && !(await t.p.evaluate(() => quiet() && state === 'tame' && Date.now() - since >= TAP_NEXT_MS.tame)); i++) await sleep(50);
+    for (let i = 0; i < 200 && !(await t.p.evaluate(() => quiet() && state === 'tame' && minDone && Date.now() - since >= TAP_NEXT_MS.tame)); i++) await sleep(50);
     await tap(t, 200, 400); await sleep(100);
     must(await st() === 'open', 'さわっても ばあしない: ' + await st());
     await t.p.evaluate(() => scene.classList.remove('jumbo'));
@@ -221,13 +221,23 @@ module.exports = [
       window.__bad = [];
       const real = speak;
       speak = (l, ms) => { if (!quiet()) __bad.push('声が重なった: ' + l.say); real(l, ms); };
+      let inai = 0, chira = 0;
+      const INAI = LINES.inai.flat().map(l => l.say), TAME = LINES.chira.concat(LINES.mada).map(l => l.say);
+      speak = ((s2) => (l, ms) => { if (INAI.includes(l.say)) inai++; if (TAME.includes(l.say)) chira++; s2(l, ms); })(speak);
       const realBaa = baa;
-      baa = () => { if (talking) __bad.push('話している途中で ばあ'); realBaa(); };
+      baa = () => {
+        if (talking) __bad.push('話している途中で ばあ');
+        if (inai < 2) __bad.push('いないいない〜 が ' + inai + ' 回で ばあ');
+        if (!chira && !minDone) __bad.push('タメなしで ばあ');
+        inai = 0; chira = 0;
+        realBaa();
+      };
     });
-    const end = Date.now() + 14000;
+    const end = Date.now() + 40000;
     while (Date.now() < end) { await tap(t, 120 + Math.random() * 150, 300 + Math.random() * 300); await sleep(90); }
     const bad = await t.p.evaluate(() => __bad);
     must(!bad.length, bad.join('\n'));
+    must(await t.p.evaluate(() => reveals) >= 2, 'ばあ が 2回も 出ない');
   })],
   ['オフラインでも、どの画面も ひらく', async ({ browser, serve, sleep }) => {
     const server = await serve(), base = `http://127.0.0.1:${server.address().port}/`;
