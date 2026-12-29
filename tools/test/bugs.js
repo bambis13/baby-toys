@@ -191,7 +191,7 @@ module.exports = [
     must(t.p.url() === base + 'toys/animals/', 'ホームへ行ってしまった: ' + t.p.url());
   })],
   ['どのおもちゃも、もどるボタンの長押しで ホームへ もどれる（ほかの指が触れていても）', async (o) => {
-    for (const u of ['phone', 'peekaboo', 'vehicles', 'toothbrush', 'ehon', 'animals', 'snowdome', 'music', 'mirror']) await using(`toys/${u}/`, async (t, { sleep, base }) => {
+    for (const u of ['phone', 'peekaboo', 'vehicles', 'toothbrush', 'ehon', 'animals', 'snowdome', 'music', 'mirror', 'puzzle']) await using(`toys/${u}/`, async (t, { sleep, base }) => {
       const sel = await t.p.evaluate(() => (document.querySelector('a.bt-hold') ? 'a.bt-hold' : '#home')), at = { ...await middle(t.p, sel), id: 1 }, kid = { x: 200, y: 600, id: 2 };
       await t.touch('touchStart', [kid]); await t.touch('touchStart', [kid, at]); await sleep(1700);
       // どうぶつ：子どもの指で大きい画面が開いていたら、1回目の長押しは一覧へ。もう1回でホームへ
@@ -239,6 +239,27 @@ module.exports = [
     must(!bad.length, bad.join('\n'));
     must(await t.p.evaluate(() => reveals) >= 2, 'ばあ が 2回も 出ない');
   })],
+  ['かたちパズル：引きずって はめられる。親指を のせたまま 連打しても、さいごまで行って つぎのパズルになる', using('toys/puzzle/', async (t, { sleep }) => {
+    const spots = () => t.p.evaluate(() => window.PuzzleSpots()), round = () => t.p.evaluate(() => document.getElementById('stage').dataset.round);
+    const until = async (f, why) => { for (let i = 0; i < 300; i++) { if (await f()) return; await sleep(100); } throw new Error(why); };
+    // 3D は この環境では とても遅いので、時間ではなく 様子を見て進める
+    await until(async () => (await spots()).length === 6, 'はじまらない');
+    let s = (await spots())[0]; await tap(t, s.at.x, s.at.y);
+    await until(async () => (await spots())[0].state === 'tray', 'タップで ぬけない');
+    s = (await spots())[0]; const y = s.hole.y + 40;
+    await t.touch('touchStart', [{ ...s.at, id: 1 }]);
+    for (let k = 1; k <= 6; k++) { await t.touch('touchMove', [{ x: s.at.x + (s.hole.x - s.at.x) * k / 6, y: s.at.y + (y - s.at.y) * k / 6, id: 1 }]); await sleep(60); }
+    await t.touch('touchEnd', []);
+    await until(async () => (await spots())[0].state === 'in', '引きずっても はまらない');
+    const thumb = { x: 380, y: 770, id: 5 };
+    await t.touch('touchStart', [thumb]);
+    for (let i = 0; i < 1500 && await round() === '0'; i++) {
+      const f = { x: 30 + Math.random() * 330, y: 90 + Math.random() * 640, id: 1 };
+      await t.touch('touchStart', [thumb, f]); await sleep(30); await t.touch('touchEnd', [f]); await sleep(30);
+    }
+    must(await round() === '1', 'つぎのパズルに ならない: ' + JSON.stringify((await spots()).map((p) => p.state + p.found)));
+    await t.touch('touchEnd', []);
+  })],
   ['オフラインでも、どの画面も ひらく', async ({ browser, serve, sleep }) => {
     const server = await serve(), base = `http://127.0.0.1:${server.address().port}/`;
     const ctx = await browser.newContext(), p = await ctx.newPage(), bad = [];
@@ -249,7 +270,7 @@ module.exports = [
       server.close(); server.closeAllConnections(); // サーバーごと止める
       p.on('requestfailed', (r) => { if (!/^blob:/.test(r.url())) bad.push(r.url()); });
       p.on('pageerror', (e) => bad.push(String(e)));
-      for (const u of ['', 'phone/', 'peekaboo/', 'vehicles/', 'toothbrush/', 'ehon/', 'animals/', 'snowdome/', 'music/', 'mirror/', 'mirror/album.html']) {
+      for (const u of ['', 'phone/', 'peekaboo/', 'vehicles/', 'toothbrush/', 'ehon/', 'animals/', 'snowdome/', 'music/', 'mirror/', 'puzzle/', 'mirror/album.html']) {
         await p.goto(base + (u && 'toys/' + u)); await sleep(700);
         if (!(await p.evaluate(() => !!window.BabyToys))) bad.push(u + ' が ひらかない');
       }
