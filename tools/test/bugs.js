@@ -207,8 +207,9 @@ module.exports = [
     must(await st() === 'tame', 'ためている途中で ばあした: ' + await st());
     await sleep(1600); await tap(t, 200, 400); await sleep(100);
     must(await t.p.evaluate(() => talkNo === 0 && state === 'tame'), 'いないいない〜 の前の 間に 話した・ばあした');
-    for (let i = 0; i < 200 && !(await t.p.evaluate(() => quiet() && state === 'tame' && minDone && Date.now() - since >= TAP_NEXT_MS.tame)); i++) await sleep(50);
-    await tap(t, 200, 400); await sleep(100);
+    // じらしの長さは 毎回ちがう（いないいない〜 2回以上＋タメで 10秒をこえることもある）。さわる直前に つぎの声が始まったら、言いおわるのを待って もう1回
+    const can = () => t.p.evaluate(() => quiet() && (state === 'ready' || (state === 'tame' && minDone && Date.now() - since >= TAP_NEXT_MS.tame)));
+    for (let i = 0; i < 800 && await st() !== 'open'; i++) { if (await can()) { await tap(t, 200, 400); await sleep(100); } else await sleep(50); }
     must(await st() === 'open', 'さわっても ばあしない: ' + await st());
     await t.p.evaluate(() => scene.classList.remove('jumbo'));
     await sleep(3000); await tap(t, 200, 400); await sleep(100);
