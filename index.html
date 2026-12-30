@@ -52,13 +52,12 @@
     .toy:nth-child(5) { --paint: var(--paint-orange); } .toy:nth-child(6) { --paint: var(--paint-green); }
     .toy:nth-child(7) { --paint: var(--paint-pink); }   .toy:nth-child(8) { --paint: var(--paint-purple); }
     .toy:nth-child(9) { --paint: #b5835a; }
-    /* 4段目は 横長の2まい（6列に分けて、上の3段は2列ずつ・4段目は3列ずつ）。低くして1画面に収める */
-    .toys { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)) auto; }
-    .toy { grid-column: span 2; }
-    .toy:nth-child(10) { --paint: #6f8f4e; } .toy:nth-child(11) { --paint: #6f8fb0; }
-    .toy.wide { grid-column: span 3; flex-direction: row; justify-content: center; gap: 8px; padding: 9px 4px 11px; }
+    /* 4段目は 低い3まい。1画面に収めるため、絵を小さくする */
+    .toys { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)) auto; }
+    .toy:nth-child(10) { --paint: #6f8f4e; } .toy:nth-child(11) { --paint: #6f8fb0; } .toy:nth-child(12) { --paint: #a8707f; }
+    .toy.wide { justify-content: center; gap: 3px; padding: 8px 4px 9px; }
     .toy.wide .ic { width: auto; height: clamp(26px, 4.4vh, 38px); }
-    .toy.wide .nm { font-size: clamp(12px, 3.6vw, 17px); letter-spacing: 0; }
+    .toy.wide .nm { font-size: clamp(11px, 3.4vw, 17px); letter-spacing: 0; }
     .ic .d { fill: rgba(74,58,44,.72); } .ic .c { fill: var(--cream); } .ic .s { fill: rgba(255,255,255,.55); } .ic .h { fill: #efc8a4; } .ic .b rect { fill: #a9c6de; }
     .foot { display: flex; flex-direction: column; align-items: center; gap: 8px; }
     .upd { white-space: nowrap; font: inherit; font-size: 11px;
@@ -154,6 +153,7 @@
       <a class="toy block" href="toys/mirror/"><svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><rect class="c" x="28" y="44" width="8" height="18" rx="4"/><ellipse class="c" cx="32" cy="26" rx="22" ry="24"/><ellipse cx="32" cy="26" rx="17" ry="19" fill="#a9c6de"/><path class="s" d="M20 20q3-9 10-11l-9 16z"/><g class="d"><circle cx="24.5" cy="25" r="6"/><circle cx="39.5" cy="25" r="6"/><rect x="29" y="23" width="6" height="3" rx="1.5"/></g><path d="M25 36q7 6 14 0" stroke="rgba(74,58,44,.72)" stroke-width="3" fill="none" stroke-linecap="round"/><path class="h" d="M32 6L20 0v12zM32 6l12-6v12z"/><circle class="h" cx="32" cy="6" r="3.5"/></svg><span class="nm">かがみ</span></a>
       <a class="toy block wide" href="toys/korokoro/"><svg class="ic" viewBox="0 0 150 64" aria-hidden="true"><rect class="d" x="4" y="54" width="142" height="7" rx="3.5"/><circle class="c" cx="20" cy="41" r="13"/><circle class="d" cx="15.5" cy="39" r="1.8"/><circle class="d" cx="24.5" cy="39" r="1.8"/><path d="M15 44q5 4 10 0" stroke="rgba(74,58,44,.72)" stroke-width="2" fill="none" stroke-linecap="round"/><g class="c"><rect x="46" y="12" width="10" height="42" rx="3" transform="rotate(24 56 54)"/><rect x="66" y="12" width="10" height="42" rx="3" transform="rotate(12 76 54)"/><rect x="88" y="12" width="10" height="42" rx="3"/><rect x="108" y="12" width="10" height="42" rx="3"/><rect x="128" y="12" width="10" height="42" rx="3"/></g></svg><span class="nm">ころころ</span></a>
       <a class="toy block wide" href="toys/puzzle/"><svg class="ic" viewBox="0 0 104 64" aria-hidden="true"><rect class="c" x="2" y="6" width="100" height="52" rx="12"/><circle cx="22" cy="32" r="13" fill="#cf5f4a"/><path d="M52 18q2 0 3 2l11 20q2 4-2 4H40q-4 0-2-4l11-20q1-2 3-2z" fill="#6e9c68"/><rect class="d" x="70" y="19" width="26" height="26" rx="5"/><g class="c"><circle cx="22" cy="32" r="4.5"/><circle cx="52" cy="35" r="4.5"/></g><circle cx="83" cy="29" r="9" fill="#efc653"/><g fill="#4a3a2c"><circle cx="80" cy="28" r="1.4"/><circle cx="86" cy="28" r="1.4"/></g><path d="M81.5 31h3l-1.5 2.6z" fill="#dc8a4f"/></svg><span class="nm">かたちパズル</span></a>
+      <a class="toy block wide" href="toys/korokoro3d/"><svg class="ic" viewBox="0 0 104 64" aria-hidden="true"><path d="M4 14q30 0 46 20t50 20" stroke="#fbf4e6" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M4 14q30 0 46 20t50 20" stroke="rgba(74,58,44,.35)" stroke-width="4" fill="none" stroke-linecap="round"/><rect class="d" x="20" y="28" width="6" height="34" rx="3"/><rect class="d" x="66" y="54" width="6" height="8" rx="3"/><circle cx="55" cy="19" r="15" fill="#efc653"/><circle class="s" cx="49" cy="12" r="4"/><g class="d"><circle cx="50.5" cy="19" r="2"/><circle cx="60" cy="19" r="2"/></g><path d="M50 24q5 4.5 10 0" stroke="rgba(74,58,44,.72)" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg><span class="nm">ころころ3D</span></a>
     </div>
     <div class="snd-wrap">
       <button class="snd" id="snd" type="button" aria-pressed="true"><span class="sw"></span><span id="sndLabel">おと あり</span></button>

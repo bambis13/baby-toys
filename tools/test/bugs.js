@@ -191,7 +191,7 @@ module.exports = [
     must(t.p.url() === base + 'toys/animals/', 'ホームへ行ってしまった: ' + t.p.url());
   })],
   ['どのおもちゃも、もどるボタンの長押しで ホームへ もどれる（ほかの指が触れていても）', async (o) => {
-    for (const u of ['phone', 'peekaboo', 'vehicles', 'toothbrush', 'ehon', 'animals', 'snowdome', 'music', 'mirror', 'puzzle']) await using(`toys/${u}/`, async (t, { sleep, base }) => {
+    for (const u of ['phone', 'peekaboo', 'vehicles', 'toothbrush', 'ehon', 'animals', 'snowdome', 'music', 'mirror', 'puzzle', 'korokoro3d']) await using(`toys/${u}/`, async (t, { sleep, base }) => {
       const sel = await t.p.evaluate(() => (document.querySelector('a.bt-hold') ? 'a.bt-hold' : '#home')), at = { ...await middle(t.p, sel), id: 1 }, kid = { x: 200, y: 600, id: 2 };
       await t.touch('touchStart', [kid]); await t.touch('touchStart', [kid, at]); await sleep(1700);
       // どうぶつ：子どもの指で大きい画面が開いていたら、1回目の長押しは一覧へ。もう1回でホームへ
@@ -271,7 +271,7 @@ module.exports = [
       server.close(); server.closeAllConnections(); // サーバーごと止める
       p.on('requestfailed', (r) => { if (!/^blob:/.test(r.url())) bad.push(r.url()); });
       p.on('pageerror', (e) => bad.push(String(e)));
-      for (const u of ['', 'phone/', 'peekaboo/', 'vehicles/', 'toothbrush/', 'ehon/', 'animals/', 'snowdome/', 'music/', 'mirror/', 'puzzle/', 'mirror/album.html']) {
+      for (const u of ['', 'phone/', 'peekaboo/', 'vehicles/', 'toothbrush/', 'ehon/', 'animals/', 'snowdome/', 'music/', 'mirror/', 'puzzle/', 'korokoro3d/', 'mirror/album.html']) {
         await p.goto(base + (u && 'toys/' + u)); await sleep(700);
         if (!(await p.evaluate(() => !!window.BabyToys))) bad.push(u + ' が ひらかない');
       }
@@ -350,5 +350,36 @@ module.exports = [
     }
     await sleep(1500);
     const s = await st(); must(s.mode !== 'next' && s.name !== first.name, '次のコースに ならない');
+  })],
+  ['ころころ3D：どのコースも 物理演算で とちゅうで止まらず さいごまで つながり、何回やっても同じ動きになる', using('toys/korokoro3d/', async ({ p }, { sleep }) => {
+    for (let i = 0; i < 60 && !(await p.evaluate(() => !!window.korokoro3d && window.korokoro3d.state().mode === 'ready')); i++) await sleep(500);
+    const n = await p.evaluate(() => window.korokoro3d.count), bad = [];
+    for (let i = 0; i < n; i++) bad.push(...await p.evaluate(async (i) => {
+      const { make, LIST } = await import(new URL('courses.js', location.href).href), out = [];
+      const play = () => { const c = make(i); c.go(); while (c.t < 60 && c.goalAt == null && !c.nudges) c.step(); const r = [c.goalAt, c.nudges, c.best]; c.free(); return r; };
+      const a = play(); if (a[0] == null || a[1]) out.push(LIST[i] + ' が ' + a[2].toFixed(1) + ' で止まる');
+      if (i % 6 === 0 && String(play()) !== String(a)) out.push(LIST[i] + ' が 毎回ちがう');
+      return out;
+    }, i));
+    must(!bad.length, bad.join(' / '));
+  })],
+  ['ころころ3D：指が ふれたままでも はじまり、連打しても 止まらず さいごまで行って 次のコースになる', using('toys/korokoro3d/', async ({ p, touch }, { sleep }) => {
+    const st = () => p.evaluate(() => window.korokoro3d ? window.korokoro3d.state() : {}), thumb = { x: 330, y: 740, id: 1 };
+    const until = async (f, sec, why) => { for (let i = 0; i < sec * 10; i++) { if (await f()) return; await sleep(100); } throw new Error(why); };
+    await until(async () => (await st()).mode === 'ready', 30, 'ひらかない');
+    await p.evaluate(() => window.korokoro3d.load(0, true)); await sleep(1500);
+    const at = await p.evaluate(() => window.korokoro3d.startAt());
+    await touch('touchStart', [thumb]); await sleep(300);
+    must((await st()).mode === 'ready', 'はじまり でないところで はじまった');
+    await touch('touchStart', [thumb, { ...at, id: 2 }]); await touch('touchEnd', [{ ...at, id: 2 }]); await sleep(300);
+    must((await st()).mode === 'run', 'はじまらない');
+    let t = 0, seen = null; const end = Date.now() + 240000; // 3D は この環境では とても遅い
+    for (;;) {
+      const f = { x: 80 + Math.random() * 300, y: Math.random() * 770, id: 2 };
+      await touch('touchStart', [thumb, f]); await touch('touchEnd', [f]); await sleep(120);
+      const s = await st(); if (s.mode !== 'run') { must(seen, 'とちゅうで おわった'); break; }
+      must(s.t >= t && !s.nudges, 'さわったら 止まった・もどった'); t = s.t; seen = s.goal; must(Date.now() < end, 'おわらない: ' + t);
+    }
+    await until(async () => (await st()).mode === 'ready', 20, '次のコースに ならない');
   })],
 ];

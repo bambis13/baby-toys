@@ -26,7 +26,7 @@ function staticChecks() {
   const missing = files.filter((f) => !fs.existsSync(path.join(ROOT, f)));
   report(!missing.length, 'sw.js の FILES にあるファイルが全部ある', missing.join(', '));
   // 1つでも入れ忘れると、オフラインのときに そのおもちゃが動かない
-  const need = ['shared', 'toys', 'icons'].flatMap(walk).filter((f) => !/\.(md|txt)$/.test(f) && !/three\.entry\.js$/.test(f));
+  const need = ['shared', 'toys', 'icons'].flatMap(walk).filter((f) => !/\.(md|txt)$/.test(f) && !/\.entry\.js$/.test(f));
   const forgot = need.filter((f) => !files.includes(f)).concat(TOYS.map((t) => `toys/${t}/`).filter((d) => !files.includes(d)));
   report(!forgot.length, 'アプリのファイルが全部 FILES に入っている', forgot.join(', '));
   report(new Set(files).size === files.length, 'FILES に同じものが2つない');
