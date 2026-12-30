@@ -83,6 +83,11 @@ module.exports = [
     await sleep(4000); await calm(t.p, 3);
   }, { init: spyVoice })],
   ['どうぶつ：親指を触れたまま連打しても、声と鳴き声が途切れず、次まで間があく', using('toys/animals/', async (t, { sleep }) => {
+    // 一覧の並びは毎回ちがう。うさぎは録音の鳴き声がなく（合成音）声に数えられないので、並んでいたら ほかの どうぶつに かえておく
+    await t.p.evaluate(() => {
+      const cards = [...document.querySelectorAll('.card')], shown = cards.map((c) => +c.dataset.i);
+      cards.filter((c) => !ANIMALS[c.dataset.i].snd).forEach((c) => setCard(c, ANIMALS.findIndex((a, i) => a.snd && !shown.includes(i))));
+    });
     const at = await middle(t.p, '.card'); await thumbAndTaps(t, 25000, sleep, at.x, at.y);
     await sleep(5000); await calm(t.p, 4);
   }, { init: spyVoice })],
