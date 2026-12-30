@@ -139,6 +139,7 @@ const FILES = [
   'toys/korokoro/',
   'toys/korokoro/index.html',
   'toys/korokoro/build.js',
+  'toys/korokoro/swap.js',
   'toys/korokoro/parts.js',
   'toys/korokoro/courses.js',
   'toys/korokoro/app.js',

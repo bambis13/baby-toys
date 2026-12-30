@@ -83,6 +83,11 @@ module.exports = [
     await sleep(4000); await calm(t.p, 3);
   }, { init: spyVoice })],
   ['どうぶつ：親指を触れたまま連打しても、声と鳴き声が途切れず、次まで間があく', using('toys/animals/', async (t, { sleep }) => {
+    // 一覧の並びは毎回ちがう。うさぎは録音の鳴き声がなく（合成音）声に数えられないので、並んでいたら ほかの どうぶつに かえておく
+    await t.p.evaluate(() => {
+      const cards = [...document.querySelectorAll('.card')], shown = cards.map((c) => +c.dataset.i);
+      cards.filter((c) => !ANIMALS[c.dataset.i].snd).forEach((c) => setCard(c, ANIMALS.findIndex((a, i) => a.snd && !shown.includes(i))));
+    });
     const at = await middle(t.p, '.card'); await thumbAndTaps(t, 25000, sleep, at.x, at.y);
     await sleep(5000); await calm(t.p, 4);
   }, { init: spyVoice })],
@@ -381,5 +386,13 @@ module.exports = [
       must(s.t >= t && !s.nudges, 'さわったら 止まった・もどった'); t = s.t; seen = s.goal; must(Date.now() < end, 'おわらない: ' + t);
     }
     await until(async () => (await st()).mode === 'ready', 20, '次のコースに ならない');
+  })],
+  ['ころころ：右上のボタンは タップでは変わらず、長押しで 2D と 3D が切り替わり、つぎに開いたときも 覚えている', using('toys/korokoro/', async (t, { sleep, base }) => {
+    const wait = async (u, why) => { for (let i = 0; i < 60 && t.p.url() !== base + u; i++) await sleep(200); must(t.p.url() === base + u, why + ': ' + t.p.url()); await sleep(1000); };
+    const at = await middle(t.p, '#swap'); await tap(t, at.x, at.y); await sleep(500);
+    must(t.p.url() === base + 'toys/korokoro/', 'タップで 切り替わった');
+    await hold(t, '#swap', 1700); await wait('toys/korokoro3d/', '3D に ならない');
+    await t.p.goto(base + 'toys/korokoro/').catch(() => {}); await wait('toys/korokoro3d/', '3D を 覚えていない');
+    await hold(t, '#swap', 1700); await wait('toys/korokoro/', '2D に もどらない');
   })],
 ];
