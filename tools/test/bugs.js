@@ -382,4 +382,12 @@ module.exports = [
     }
     await until(async () => (await st()).mode === 'ready', 20, '次のコースに ならない');
   })],
+  ['ころころ：右上のボタンは タップでは変わらず、長押しで 2D と 3D が切り替わり、つぎに開いたときも 覚えている', using('toys/korokoro/', async (t, { sleep, base }) => {
+    const wait = async (u, why) => { for (let i = 0; i < 60 && t.p.url() !== base + u; i++) await sleep(200); must(t.p.url() === base + u, why + ': ' + t.p.url()); await sleep(1000); };
+    const at = await middle(t.p, '#swap'); await tap(t, at.x, at.y); await sleep(500);
+    must(t.p.url() === base + 'toys/korokoro/', 'タップで 切り替わった');
+    await hold(t, '#swap', 1700); await wait('toys/korokoro3d/', '3D に ならない');
+    await t.p.goto(base + 'toys/korokoro/').catch(() => {}); await wait('toys/korokoro3d/', '3D を 覚えていない');
+    await hold(t, '#swap', 1700); await wait('toys/korokoro/', '2D に もどらない');
+  })],
 ];

@@ -31,7 +31,8 @@ function staticChecks() {
   report(!forgot.length, 'アプリのファイルが全部 FILES に入っている', forgot.join(', '));
   report(new Set(files).size === files.length, 'FILES に同じものが2つない');
   const top = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const noTile = TOYS.filter((t) => !top.includes(`href="toys/${t}/"`));
+  const INSIDE = ['korokoro3d']; // ころころ の画面の中から 切り替えて開く
+  const noTile = TOYS.filter((t) => !INSIDE.includes(t) && !top.includes(`href="toys/${t}/"`));
   report(!noTile.length, 'おもちゃが全部トップに並んでいる', noTile.join(', '));
 }
 
