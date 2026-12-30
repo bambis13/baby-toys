@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#d8e6ea">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ころころ3D</title>
+<link rel="stylesheet" href="../../shared/theme.css">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #d8e6ea; font-family: var(--font);
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  #cv { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #back { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 8px; z-index: 10;
+    width: 40px; height: 40px; font-size: 22px; line-height: 40px; text-align: center; text-decoration: none; }
+  #sorry { position: fixed; inset: 40% 24px auto; text-align: center; color: var(--ink); }
+  #here, #yay, .kira { position: fixed; left: 0; top: 0; pointer-events: none; }
+  #here[hidden], #yay[hidden] { display: none; }
+  #here i { position: absolute; left: -46px; top: -46px; width: 92px; height: 92px; box-sizing: border-box; border-radius: 50%; border: 6px solid var(--paint-yellow); box-shadow: 0 0 0 3px rgba(255,255,255,.8), inset 0 0 0 3px rgba(255,255,255,.8); animation: beat 1.1s ease-in-out infinite; }
+  #here i + i { border-color: #fff; box-shadow: none; animation: wave 1.4s ease-out infinite; }
+  #here b { position: absolute; left: -20px; top: 40px; font-size: 40px; line-height: 1; animation: poke 1.1s ease-in-out infinite; }
+  @keyframes beat { 50% { transform: scale(1.1); } }
+  @keyframes wave { from { transform: scale(.8); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+  @keyframes poke { 50% { transform: translateY(10px); } }
+  #yay { left: 0; right: 0; top: 13%; text-align: center; font-size: min(15vw, 84px); font-weight: 900; color: var(--paint-red); white-space: nowrap;
+    -webkit-text-stroke: .2em var(--cream); paint-order: stroke fill; filter: drop-shadow(0 .06em 0 var(--ink)); animation: yay .7s cubic-bezier(.3,1.8,.5,1); }
+  @keyframes yay { from { transform: scale(0) rotate(-12deg); } }
+  .kira { width: 0; height: 0; } .kira::before { content: "★"; position: absolute; left: -22px; top: -30px; font-size: 44px; line-height: 60px; color: var(--c); -webkit-text-stroke: 6px #fff; paint-order: stroke fill; animation: kira .5s ease-out forwards; }
+  @keyframes kira { from { transform: scale(.2) rotate(-40deg); opacity: 1; } to { transform: scale(1.5) rotate(30deg); opacity: 0; } }
+  #veil { position: fixed; inset: 0; background: var(--cream); pointer-events: none; transition: opacity .4s; opacity: 1; }
+  #veil.off { opacity: 0; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="here" hidden><i></i><i></i><b>👆</b></div>
+<div id="yay" hidden>やったー！</div>
+<div id="veil"></div>
+<p id="sorry" hidden>この端末では うごかせませんでした</p>
+<a id="back" href="../../" aria-label="もどる">‹</a>
+<script src="../../shared/common.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
